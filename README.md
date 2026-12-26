@@ -5,7 +5,7 @@ Aplicação em português para aprender funções e outros temas de Matemática,
 ## Abrir no Xcode (iPhone, iPad e Mac)
 
 1. Abrir `MathLearning.xcodeproj` (Xcode 16 ou mais recente).
-2. Escolher o destino (um simulador, o iPhone ou «My Mac»).
+2. Escolher o destino (um simulador, o iPhone ou «My Mac»). No Mac, a app é compilada para Apple Silicon (arm64).
 3. Carregar em ▶.
 
 ## Versão web

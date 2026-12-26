@@ -22,7 +22,10 @@ jobs:
           set -o pipefail
           xcodebuild build -scheme MathLearning -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|warning:|\*\*'
+      - name: Check the Mac app is arm64
+        run: lipo -archs build/Build/Products/Release/MathLearning.app/Contents/MacOS/MathLearning | tee /dev/stderr | grep -x arm64
       - name: Open the app and take a screenshot
+        if: matrix.os == 'macos-26'
         run: |
           cd build/Build/Products/Release
           test -f MathLearning.app/Contents/Resources/web/index.html

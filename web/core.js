@@ -92,7 +92,7 @@ function simpson(f, a, b, n = 2000) {
 
 /* ---------- gráficos ---------- */
 const PLOTS = new Set();
-const TRACE = 3000;
+const TRACE = 2200;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function niceStep(span, px) { const raw = span / Math.max(2, px / 70), p = 10 ** Math.floor(Math.log10(raw)), r = raw / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
 

@@ -1,7 +1,7 @@
 "use strict";
-/* O lápis: desenha cada palavra seguindo o traço das letras e acompanha os gráficos.
-   Para cada palavra calcula-se o «esqueleto» (a linha do meio do traço); o lápis percorre-o
-   e a tinta aparece por onde ele passa. */
+/* O lápis: desenha cada letra, traço a traço, e acompanha os gráficos.
+   Antes de escrever calcula-se o «esqueleto» de cada letra (a linha do meio do traço);
+   o lápis percorre-o e cada píxel de tinta aparece quando a ponta passa ali perto. */
 const CALM = window.matchMedia("(prefers-reduced-motion: reduce)");
 const PENCIL = `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M2 62L9 43L21 55Z" fill="#ecd0a4"/><path d="M2 62L5 54L10 59Z" fill="#2b2b33"/><path d="M9 43L44 8L56 20L21 55Z" fill="#f4b71f"/><path d="M9 43L44 8L48 12L13 47Z" fill="#ffd04a"/><path d="M44 8L49 3L61 15L56 20Z" fill="#b9bfca"/><path d="M49 3L52 1Q55 -1 58 2L62 6Q65 9 63 12L61 15Z" fill="#e8807d"/></svg>`;
 /* velocidade do lápis: quanto maior, mais devagar (guardada neste aparelho) */
@@ -17,13 +17,8 @@ if (speedSelect) {
 function pencil(host) {
   const p = document.createElement("span");
   p.className = "pencil"; p.innerHTML = PENCIL; host.appendChild(p);
-  /* a ponta do lápis fica em (x, y); inclina-se um pouco com o movimento */
-  let tilt = 0, last = null;
-  p.at = (x, y, lift = 0) => {
-    if (last !== null) tilt += (Math.max(-12, Math.min(12, (x - last) * 2.5)) - tilt) * .15;
-    last = x;
-    p.style.transform = `translate(${x - 2}px, ${y - 54 - lift}px) rotate(${tilt}deg)`;
-  };
+  /* a ponta do lápis fica em (x, y) */
+  p.at = (x, y) => { p.style.transform = `translate3d(${x - 2}px, ${y - 54}px, 0)`; };
   return p;
 }
 /* a folha acompanha o lápis, devagar, até o utilizador mexer no scroll */
@@ -35,7 +30,8 @@ function followPen(pageY) {
 }
 
 /* ---------- do que está no ecrã para traços ---------- */
-const SCALE = 2;
+const SCALE = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+const ease = t => t * t * (3 - 2 * t);
 /* afina a mancha até ficar uma linha com um píxel (Zhang–Suen) */
 function thin(a, w, h) {
   let pixels = [];
@@ -57,46 +53,44 @@ function thin(a, w, h) {
   }
   return pixels;
 }
-/* percorre o esqueleto como quem escreve: da esquerda para a direita, seguindo as curvas */
-function strokesFrom(a, w, pixels) {
-  const left = new Set(pixels), strokes = [];
-  const AROUND = [-w, -w + 1, 1, w + 1, w, w - 1, -1, -w - 1];
-  const xy = i => [i % w, Math.floor(i / w)];
-  const free = i => AROUND.map(d => i + d).filter(j => left.has(j));
-  const order = [...pixels].sort((p, q) => (p % w + p / w / w * .3) - (q % w + q / w / w * .3));
-  let first = 0;
+const around = w => [-w, 1, w, -1, -w + 1, w + 1, w - 1, -w - 1];
+/* do esqueleto de uma letra para traços: segue em frente nos cruzamentos e nunca volta atrás */
+function strokesOf(pixels, w, minLen) {
+  const left = new Set(pixels), all = new Set(pixels), out = [];
+  const D = around(w), X = i => i % w, Y = i => (i / w) | 0;
+  const near = (i, set) => D.map(d => i + d).filter(j => set.has(j));
   while (left.size) {
-    while (!left.has(order[first])) first++;
-    let start = order[first];
-    /* de preferência começa numa ponta do traço */
-    for (let k = first; k < order.length && order[k] % w <= order[first] % w + 7; k++) if (left.has(order[k]) && free(order[k]).length === 1) { start = order[k]; break; }
-    left.delete(start);
-    const path = [start];
-    let dx = 1, dy = 0, cur = start;
+    /* começa numa ponta, a mais alta e à esquerda; numa volta fechada, no cimo */
+    let start = null, best = 1e18;
+    for (const i of left) { const score = (near(i, left).length <= 1 ? 0 : 1e9) + Y(i) + X(i) * .7; if (score < best) { best = score; start = i; } }
+    const path = [start]; left.delete(start); let cur = start;
     for (;;) {
-      let next = null, best = -Infinity;
-      const [cx, cy] = xy(cur);
-      for (const j of free(cur)) {
-        const [x, y] = xy(j), score = ((x - cx) * dx + (y - cy) * dy) / Math.hypot(x - cx, y - cy);
-        if (score > best) { best = score; next = j; }
-      }
-      if (next === null) {
-        /* sem saída: volta atrás por cima do traço até à bifurcação mais próxima */
-        let back = -1;
-        for (let k = path.length - 2; k >= 0 && k >= path.length - 40; k--) if (free(path[k]).length) { back = k; break; }
-        if (back < 0) break;
-        for (let k = path.length - 2; k >= back; k--) path.push(path[k]);
-        cur = path[path.length - 1];
-        continue;
-      }
-      const [nx, ny] = xy(next);
-      dx = dx * .65 + (nx - cx) * .35; dy = dy * .65 + (ny - cy) * .35;
-      const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+      const from = path[Math.max(0, path.length - 7)];
+      let dx = X(cur) - X(from), dy = Y(cur) - Y(from);
+      if (!dx && !dy) { dx = -1; dy = .5; }                 /* as voltas começam para a esquerda, como num «o» */
+      const m = Math.hypot(dx, dy);
+      let next = null, top = -1e9;
+      const score = j => { const ex = X(j) - X(cur), ey = Y(j) - Y(cur); return (ex * dx + ey * dy) / (m * Math.hypot(ex, ey) || 1); };
+      for (const j of near(cur, left)) if (score(j) > top) { top = score(j); next = j; }
+      /* salta os píxeis soltos de um cruzamento */
+      if (next === null) for (const d of D) for (const e of D) { const j = cur + d + e; if (left.has(j) && score(j) > top && score(j) > .5) { top = score(j); next = j; } }
+      if (next === null) break;
       left.delete(next); path.push(next); cur = next;
     }
-    strokes.push(path.filter((_, k) => k % 2 === 0 || k === path.length - 1).map(i => [(i % w) / SCALE, Math.floor(i / w) / SCALE]));
+    /* fecha a junção ao traço de onde saiu */
+    let joined = false;
+    for (const [end, add] of [[path[0], "unshift"], [path[path.length - 1], "push"]]) {
+      const j = near(end, all).find(j => !path.includes(j));
+      if (j !== undefined) { joined = true; if (path.length > 2) path[add](j); }
+    }
+    out.push({ path, joined });
   }
-  return strokes;
+  /* as sobras dos cruzamentos não contam; um ponto solto (no «i») conta */
+  return out.filter(s => !s.joined || s.path.length >= minLen).map(({ path }) => {
+    const pts = path.map(i => [X(i), Y(i)]);
+    for (let r = 0; r < 3; r++) for (let k = 1; k < pts.length - 1; k++) pts[k] = [(pts[k - 1][0] + pts[k][0] * 2 + pts[k + 1][0]) / 4, (pts[k - 1][1] + pts[k][1] * 2 + pts[k + 1][1]) / 4];
+    return pts;
+  });
 }
 /* escreve uma palavra numa tela auxiliar, tal como está no ecrã */
 function drawWord(ctx, u, x, y) {
@@ -109,15 +103,82 @@ function drawWord(ctx, u, x, y) {
   ctx.restore();
 }
 const MARGIN = 6;
-function skeleton(u) {
-  const w = Math.ceil((u.w + MARGIN * 2) * SCALE), h = Math.ceil((u.h + MARGIN * 2) * SCALE);
+/* prepara uma palavra: os traços do lápis e o instante em que cada píxel de tinta aparece.
+   As distâncias vão em píxeis da tela (SCALE por cada píxel do ecrã). */
+function planWord(u) {
+  const w = Math.ceil((u.w + MARGIN * 2) * SCALE), h = Math.ceil((u.h + MARGIN * 2) * SCALE), N = w * h;
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   ctx.scale(SCALE, SCALE);
-  drawWord(ctx, { ...u, color: "#000" }, MARGIN, MARGIN);
-  const data = ctx.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) a[i] = data[i * 4 + 3] > 90 ? 1 : 0;
-  return strokesFrom(a, w, thin(a, w, h)).map(s => s.map(([x, y]) => [x - MARGIN, y - MARGIN]));
+  drawWord(ctx, u, MARGIN, MARGIN);
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const solid = new Uint8Array(N);
+  for (let i = 0; i < N; i++) solid[i] = data[i * 4 + 3] > 80 ? 1 : 0;
+  const skeleton = thin(solid.slice(), w, h), D = around(w);
+  /* manchas que o afinar apagou (pontos pequenos) ficam com um ponto no meio */
+  const seen = new Uint8Array(N), has = new Uint8Array(N);
+  skeleton.forEach(i => { has[i] = 1; });
+  for (let i = 0; i < N; i++) {
+    if (!solid[i] || seen[i]) continue;
+    const blob = [i]; seen[i] = 1;
+    for (let k = 0; k < blob.length; k++) for (const d of D) { const j = blob[k] + d; if (solid[j] && !seen[j]) { seen[j] = 1; blob.push(j); } }
+    if (!blob.some(j => has[j])) skeleton.push(blob[blob.length >> 1]);
+  }
+  /* onde começa cada letra */
+  ctx.font = u.font;
+  const full = ctx.measureText(u.text).width || 1, chars = [...u.text];
+  const starts = chars.map((_, k) => (MARGIN + ctx.measureText(chars.slice(0, k).join("")).width * u.w / full) * SCALE);
+  const byLetter = chars.map(() => []);
+  for (const i of skeleton) { let k = 0; while (k < starts.length - 1 && i % w >= starts[k + 1] - 1) k++; byLetter[k].push(i); }
+  const time = new Float32Array(N).fill(-1), seeds = [], strokes = [], size = u.size * SCALE;
+  let t = 0, at = null;
+  for (const px of byLetter) {
+    if (!px.length) continue;
+    const list = strokesOf(px, w, Math.round(size * .09));
+    if (!list.length) continue;
+    /* primeiro o corpo da letra, da esquerda para a direita; pontos, acentos e til no fim */
+    const ys = list.flat().map(p => p[1]), top = Math.min(...ys), bottom = Math.max(...ys);
+    const mark = s => Math.max(...s.map(p => p[1])) < top + (bottom - top) * .25 && s.length < size * .45 ? 1 : 0;
+    const left = s => Math.min(...s.map(p => p[0]));
+    list.sort((p, q) => mark(p) - mark(q) || left(p) - left(q) || p[0][1] - q[0][1]);
+    for (const pts of list) {
+      if (at) t += Math.min(size, Math.hypot(pts[0][0] - at[0], pts[0][1] - at[1])) * .35;
+      const len = [0];
+      for (let k = 1; k < pts.length; k++) len.push(len[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+      const total = Math.max(len[len.length - 1], size * .08);
+      strokes.push({ pts, len, total, t0: t });
+      pts.forEach((p, k) => { const i = Math.round(p[1]) * w + Math.round(p[0]); if (time[i] < 0) { time[i] = t + len[k]; seeds.push(i); } });
+      t += total; at = pts[pts.length - 1];
+    }
+  }
+  for (let k = 0; k < seeds.length; k++) { const i = seeds[k]; for (const d of D) { const j = i + d; if (j >= 0 && j < N && time[j] < 0 && data[j * 4 + 3] > 6) { time[j] = time[i]; seeds.push(j); } } }
+  const px = [];
+  for (let i = 0; i < N; i++) if (data[i * 4 + 3] > 6) { if (time[i] < 0) time[i] = t; px.push(i); }
+  px.sort((p, q) => time[p] - time[q]);
+  return { w, h, data, strokes, total: Math.max(t, 2), px: Int32Array.from(px), t: Float32Array.from(px, i => time[i]) };
+}
+/* traços de fração e raízes: o lápis segue a própria linha */
+function planPath(u) {
+  const pts = u.path.map(([x, y]) => [(x + MARGIN) * SCALE, (y + MARGIN) * SCALE]), len = [0];
+  for (let k = 1; k < pts.length; k++) len.push(len[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  const total = Math.max(len[len.length - 1], 2);
+  return { w: Math.ceil((u.w + MARGIN * 2) * SCALE), h: Math.ceil((u.h + MARGIN * 2) * SCALE), strokes: [{ pts, len, total, t0: 0 }], total };
+}
+/* onde está a ponta do lápis no instante d (e se vai no ar, entre dois traços) */
+function tipAt(plan, d, from) {
+  let s = from;
+  while (s < plan.strokes.length - 1 && plan.strokes[s + 1].t0 <= d) s++;
+  const S = plan.strokes[s];
+  if (!S) return { s: 0, x: plan.w / 2, y: plan.h / 2 };
+  const along = d - S.t0, next = plan.strokes[s + 1];
+  if (along > S.total && next) {
+    const f = ease(Math.min(1, (along - S.total) / Math.max(1, next.t0 - S.t0 - S.total))), A = S.pts[S.pts.length - 1], B = next.pts[0];
+    return { s, x: A[0] + (B[0] - A[0]) * f, y: A[1] + (B[1] - A[1]) * f - Math.sin(f * Math.PI) * 5 * SCALE };
+  }
+  let k = 1;
+  while (k < S.len.length - 1 && S.len[k] < along) k++;
+  const A = S.pts[k - 1] || S.pts[0], B = S.pts[k] || A, f = Math.max(0, Math.min(1, (along - S.len[k - 1]) / ((S.len[k] - S.len[k - 1]) || 1)));
+  return { s, x: A[0] + (B[0] - A[0]) * f, y: A[1] + (B[1] - A[1]) * f };
 }
 /* palavras, traços de fração e raízes de um elemento, pela ordem em que se escrevem */
 function pieces(node) {
@@ -160,20 +221,6 @@ function pieces(node) {
   for (const u of units) { if (mid !== null && u.mid - mid >= gap) line++; u.line = line; mid = u.mid; }
   return units.sort((a, b) => a.line - b.line || a.key - b.key || a.sub - b.sub || a.x - b.x);
 }
-/* comprimento de cada traço, contando um salto curto no ar entre traços */
-function measure(u, from) {
-  const steps = [];
-  let at = from, length = 0;
-  for (const s of u.path ? [u.path] : skeleton(u)) {
-    s.forEach(([x, y], k) => {
-      const p = [u.x + x, u.y + y];
-      const d = at ? Math.hypot(p[0] - at[0], p[1] - at[1]) : 0;
-      length += k ? d : Math.min(d, 60) * .3;
-      steps.push({ x, y, move: !k, length }); at = p;
-    });
-  }
-  return { steps, length: Math.max(length, 2), end: at };
-}
 /* escreve o elemento; devolve uma função que interrompe (e mostra tudo) */
 function write(node, done, { quick = false } = {}) {
   const field = node.tagName === "MATH-FIELD";
@@ -181,84 +228,79 @@ function write(node, done, { quick = false } = {}) {
   node.classList.remove("writing");
   const units = CALM.matches ? [] : pieces(node);
   if (!units.length) { done?.(); return () => {}; }
+  /* tudo o que é pesado faz-se antes de o lápis começar a mexer */
+  const plans = units.map(u => u.path ? planPath(u) : planWord(u));
   node.classList.add("writing"); if (field) node.style.color = "transparent";
   const dialog = node.closest("dialog"), host = dialog || document.body;
-  const pad = 14, ratio = window.devicePixelRatio || 1;
-  const layer = () => { const c = document.createElement("canvas"); return [c, c.getContext("2d")]; };
-  const [view, vctx] = layer(), [ink, ictx] = layer(), [word, wctx] = layer();
-  const size = node.getBoundingClientRect(), W = size.width + pad * 2, H = size.height + pad * 2;
-  [view, ink].forEach(c => { c.width = W * ratio; c.height = H * ratio; });
-  view.className = "inklayer"; view.style.width = W + "px"; view.style.height = H + "px";
-  host.appendChild(view);
+  const layer = document.createElement("div");
+  layer.className = "inklayer"; host.appendChild(layer);
   const pen = pencil(host);
-  const origin = () => {
+  let place = "", left = 0, top = 0;
+  const moveLayer = () => {
     const r = node.getBoundingClientRect();
-    if (!dialog) return [r.left + scrollX, r.top + scrollY];
-    const d = dialog.getBoundingClientRect();
-    return [r.left - d.left - dialog.clientLeft + dialog.scrollLeft, r.top - d.top - dialog.clientTop + dialog.scrollTop];
+    if (!dialog) { left = r.left + scrollX; top = r.top + scrollY; }
+    else {
+      const d = dialog.getBoundingClientRect();
+      left = r.left - d.left - dialog.clientLeft + dialog.scrollLeft; top = r.top - d.top - dialog.clientTop + dialog.scrollTop;
+    }
+    const at = `translate(${left}px, ${top}px)`;
+    if (at !== place) layer.style.transform = place = at;
   };
-  /* px por milissegundo; textos longos escrevem-se um pouco mais depressa */
-  const total = units.reduce((s, u) => s + (u.path ? u.w : u.w * 3.4), 0);
-  const speed = Math.max((quick ? 1.6 : 1.3) / slow(), total / (quick ? 3000 : 2800 * slow()));
-  const full = (ctx, u) => {
-    if (!u.path) return drawWord(ctx, u, u.x + pad, u.y + pad);
-    ctx.strokeStyle = u.color; ctx.lineWidth = u.width; ctx.beginPath(); u.path.forEach(([x, y], k) => ctx[k ? "lineTo" : "moveTo"](u.x + pad + x, u.y + pad + y)); ctx.stroke();
-  };
-  let index = 0, done_ = 0, current = null, previous = null, raf = 0, tip = null;
-  ictx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  /* píxeis do ecrã por milissegundo; textos longos escrevem-se um pouco mais depressa */
+  const total = plans.reduce((s, p) => s + p.total, 0) / SCALE;
+  const speed = Math.max(.47 / slow(), total / (quick ? 3000 : 3400 * slow())) * SCALE;
+  let index = 0, clock = 0, cur = null, raf = 0, tip = null, before = null;
   const end = () => {
-    cancelAnimationFrame(raf); view.remove(); pen.remove();
+    cancelAnimationFrame(raf); layer.remove(); pen.remove();
     node.classList.remove("writing"); if (field) node.style.color = "";
   };
-  /* traça o caminho até à distância d e devolve a posição da ponta */
-  const trace = (ctx, steps, d, ox, oy) => {
-    let last = null;
-    ctx.beginPath();
-    for (const s of steps) {
-      if (s.length > d) {
-        if (last && !s.move) { const t = (d - last.length) / (s.length - last.length || 1), x = last.x + (s.x - last.x) * t, y = last.y + (s.y - last.y) * t; ctx.lineTo(ox + x, oy + y); return { x, y, air: false }; }
-        return { x: s.x, y: s.y, air: true };
-      }
-      if (s.move) { ctx.moveTo(ox + s.x, oy + s.y); ctx.lineTo(ox + s.x + .1, oy + s.y); } else ctx.lineTo(ox + s.x, oy + s.y);
-      last = s;
-    }
-    return last && { x: last.x, y: last.y, air: false };
+  const open = () => {
+    const u = units[index], plan = plans[index];
+    const c = document.createElement("canvas"); c.width = plan.w; c.height = plan.h;
+    c.style.cssText = `left:${u.x - MARGIN}px;top:${u.y - MARGIN}px;width:${plan.w / SCALE}px;height:${plan.h / SCALE}px`;
+    layer.appendChild(c);
+    const ctx = c.getContext("2d");
+    if (u.path) { ctx.strokeStyle = u.color; ctx.lineWidth = u.width * SCALE; }
+    return { u, plan, ctx, out: u.path ? null : ctx.createImageData(plan.w, plan.h), n: 0, s: 0 };
   };
-  let before = null;
+  /* revela a tinta até ao instante d, mexendo só no que é novo */
+  const ink = (w, d) => {
+    const { plan, ctx, out } = w;
+    if (w.u.path) {
+      const { pts, len } = plan.strokes[0], p = tipAt(plan, d, 0);
+      ctx.clearRect(0, 0, plan.w, plan.h); ctx.beginPath(); ctx.moveTo(...pts[0]);
+      for (let k = 1; k < pts.length && len[k] <= d; k++) ctx.lineTo(...pts[k]);
+      ctx.lineTo(p.x, p.y); ctx.stroke();
+      return;
+    }
+    const src = plan.data;
+    let x0 = plan.w, x1 = -1, y0 = plan.h, y1 = -1;
+    for (; w.n < plan.px.length && plan.t[w.n] <= d; w.n++) {
+      const i = plan.px[w.n], o = i * 4, x = i % plan.w, y = (i / plan.w) | 0;
+      out.data[o] = src[o]; out.data[o + 1] = src[o + 1]; out.data[o + 2] = src[o + 2]; out.data[o + 3] = src[o + 3];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 >= 0) ctx.putImageData(out, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+  };
   const frame = now => {
     if (!node.isConnected) return end();
-    let budget = speed * Math.min(40, before === null ? 16 : now - before); before = now;
-    const prepared = performance.now();
+    const dt = before === null ? 16 : Math.min(40, now - before); before = now;
+    let budget = speed * dt;
+    moveLayer();
     while (index < units.length) {
-      const u = units[index];
-      if (!current) { current = measure(u, previous); done_ = 0; }
-      if (done_ + budget < current.length) { done_ += budget; break; }
-      budget -= current.length - done_;
-      full(ictx, u); previous = current.end; current = null; index++;
-      if (performance.now() - prepared > 10) break;
+      cur ||= open();
+      const rest = cur.plan.total - clock;
+      if (budget < rest) { clock += budget; break; }
+      budget -= rest; ink(cur, cur.plan.total); index++; cur = null; clock = 0;
     }
-    vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.clearRect(0, 0, view.width, view.height); vctx.drawImage(ink, 0, 0);
-    const [left, top] = origin();
-    view.style.left = left - pad + "px"; view.style.top = top - pad + "px";
     if (index >= units.length) { end(); done?.(); return; }
-    const u = units[index];
-    if (current) {
-      const brush = u.path ? u.width + .6 : Math.max(3.4, u.size * .24);
-      const ww = Math.ceil((u.w + MARGIN * 2) * ratio), wh = Math.ceil((u.h + MARGIN * 2) * ratio);
-      if (word.width !== ww || word.height !== wh) { word.width = ww; word.height = wh; }
-      wctx.setTransform(ratio, 0, 0, ratio, 0, 0); wctx.globalCompositeOperation = "source-over"; wctx.clearRect(0, 0, ww, wh);
-      wctx.strokeStyle = u.color; wctx.lineWidth = brush; wctx.lineCap = "round"; wctx.lineJoin = "round";
-      const p = trace(wctx, current.steps, done_, MARGIN, MARGIN);
-      wctx.stroke();
-      if (!u.path) { wctx.globalCompositeOperation = "source-in"; drawWord(wctx, u, MARGIN, MARGIN); }
-      vctx.drawImage(word, Math.round((u.x + pad - MARGIN) * ratio), Math.round((u.y + pad - MARGIN) * ratio));
-      if (p) {
-        const x = left + u.x + p.x, y = top + u.y + p.y;
-        tip = tip ? [tip[0] + (x - tip[0]) * .6, tip[1] + (y - tip[1]) * .6] : [x, y];
-        pen.at(tip[0], tip[1], p.air ? 3 : 0);
-        if (!dialog) followPen(y);
-      }
-    }
+    ink(cur, clock);
+    const p = tipAt(cur.plan, clock, cur.s); cur.s = p.s;
+    const x = left + cur.u.x - MARGIN + p.x / SCALE, y = top + cur.u.y - MARGIN + p.y / SCALE;
+    const f = 1 - Math.exp(-dt / 14);
+    tip = tip ? [tip[0] + (x - tip[0]) * f, tip[1] + (y - tip[1]) * f] : [x, y];
+    pen.at(tip[0], tip[1]);
+    if (!dialog) followPen(y);
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);

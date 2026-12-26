@@ -155,7 +155,7 @@ th{background:var(--blue-soft);font-weight:400}
 .tile canvas{background:var(--paper)}
 .tile .sym{font:700 3rem var(--display);background:var(--note)}
 .tile span{font-weight:400;font-size:1.1rem}
-.inklayer{position:absolute;pointer-events:none;z-index:6}
+.inklayer{position:absolute;left:0;top:0;pointer-events:none;z-index:6}.inklayer canvas{position:absolute}
 .writing,.writing *{color:transparent!important;text-shadow:none!important;caret-color:transparent}
 .writing .katex *{border-color:transparent!important}.writing .katex svg{opacity:0}.writing b,.writing strong{background:none!important}
 #letraBtn{background:var(--card);color:var(--ink);padding:0 12px;font-size:1.05rem}#letraBtn::after{content:" ▾"}

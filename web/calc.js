@@ -135,7 +135,7 @@ function analyse(node) {
 }
 
 function calculator() {
-  main.innerHTML = `<h1>Calculadora gráfica</h1><p>Escreve uma função, uma equação, uma inequação ou uma conta. Carrega em <strong>Resolver</strong> para veres o gráfico e a resolução passo a passo.</p>
+  main.innerHTML = `${licao("Exercícios")}<h1>Calculadora gráfica</h1><p>Escreve uma função, uma equação, uma inequação ou uma conta. Carrega em <strong>Resolver</strong> para veres o gráfico e a resolução passo a passo.</p>
   <div class="card"><form id="cf" novalidate><div id="rows"></div>
   <div class="row"><button type="submit" class="primary">Resolver</button><button type="button" id="addf">+ Comparar outra função</button></div><div class="row arrows"><button type="button" data-act="moveToPreviousChar" aria-label="Mover o cursor para a esquerda">←</button><button type="button" data-act="moveToNextChar" aria-label="Mover o cursor para a direita">→</button><button type="button" data-act="moveUp" aria-label="Subir (numerador)">↑</button><button type="button" data-act="moveDown" aria-label="Descer (denominador)">↓</button><button type="button" data-act="deleteBackward" aria-label="Apagar">⌫</button><button type="button" data-act="clear">Limpar</button></div></form>
   <p class="hint">Escreve como no caderno: <b>/</b> ou <b>a⁄b</b> abre uma fração, <b>^</b> sobe para o expoente e <b>→</b> sai de lá.</p>
@@ -177,7 +177,7 @@ function calculator() {
     save();
   });
   $("#addf").onclick = () => { active = addRow(""); active.focus(); save(); };
-  CALC_EXAMPLES.forEach(([name, src]) => { const b = el(`<button type="button">${name}</button>`); b.title = src; b.onclick = () => { const mf = fields()[0]; mf.value = textToLatex(src); active = mf; show(); }; $(".chips").appendChild(b); });
+  CALC_EXAMPLES.forEach(([name, src]) => { const b = el(`<button type="button">${name}</button>`); b.title = src; b.onclick = () => { const mf = fields()[0]; mf.value = textToLatex(src); active = mf; mf.scrollIntoView({ behavior: "smooth", block: "nearest" }); write(mf, show); }; $(".chips").appendChild(b); });
 
   const list = (title, steps, open) => {
     const d = el(`<details class="card"><summary>${title}</summary><ol class="steps">${steps.map(s => `<li>${s}</li>`).join("")}</ol></details>`);

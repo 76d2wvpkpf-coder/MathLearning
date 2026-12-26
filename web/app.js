@@ -84,7 +84,7 @@ function example(host, ex) {
         if (view.spanY) { p.opt.free = true; p.home.spanY = p.view.spanY = view.spanY; }
         p.set(r);
       }
-      if (animate) reveal(out);
+      reveal(out, { follow: animate });
     } catch (e) { err.textContent = e.message; }
   };
   card.querySelector("form").onsubmit = e => { e.preventDefault(); run(); };
@@ -94,10 +94,14 @@ function example(host, ex) {
 }
 
 /* ---------- páginas ---------- */
+/* cabeçalho de cada folha: número da lição e data, como no caderno */
+const licao = titulo => `<p class="licao"><span>${titulo}</span><span>${new Date().toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" })}</span></p>`;
 const TABS = [["perceber", "Perceber"], ["explorar", "Explorar"], ["exemplo", "Exemplo"], ["teste", "Teste"]];
 function topicPage(t, tab) {
   if (!TABS.some(x => x[0] === tab)) tab = "perceber";
-  main.innerHTML = `<h1>${t.title}</h1><p>${t.sub}</p><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-k="${k}">${l}</button>`).join("")}</div><div id="pane"></div>`;
+  main.innerHTML = `${licao(`Lição n.º ${TOPICS.indexOf(t) + 1}`)}<h1>${t.title}</h1><p><b>Sumário:</b> ${t.sub}.</p><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-k="${k}">${l}</button>`).join("")}</div><div id="pane"></div>`;
+  /* as fórmulas do tema também se escrevem */
+  queueMicrotask(() => writeAll(main.querySelectorAll("#pane .formula")));
   main.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { location.hash = `${t.id}-${b.dataset.k}`; });
   const pane = document.getElementById("pane"), idx = TOPICS.indexOf(t);
   if (tab === "perceber") {
@@ -111,7 +115,7 @@ function topicPage(t, tab) {
 }
 function home() {
   const done = TOPICS.filter(t => best[t.id] >= 70).length;
-  main.innerHTML = `<h1>Aprende matemática a ver as funções mexer</h1><p>Em cada tema: percebe a ideia, explora o gráfico, cria um exemplo e faz o teste. Já passaste <strong>${done}</strong> de ${TOPICS.length} testes com 70% ou mais.</p><a class="card calclink" href="#laboratorio"><strong>Calculadora gráfica</strong><span>Escreve uma função ou equação e vê a resolução passo a passo e o gráfico.</span></a>` +
+  main.innerHTML = `${licao("Caderno de Matemática")}<h1>Aprende matemática a ver as funções mexer</h1><p>Em cada tema: percebe a ideia, explora o gráfico, cria um exemplo e faz o teste. Já passaste <strong>${done}</strong> de ${TOPICS.length} testes com 70% ou mais.</p><a class="card calclink" href="#laboratorio"><strong>Calculadora gráfica</strong><span>Escreve uma função ou equação e vê a resolução passo a passo e o gráfico.</span></a>` +
     GROUPS.map(g => `<h2>${g}</h2><div class="tiles">${TOPICS.filter(t => t.group === g).map(t => `<a class="tile" href="#${t.id}">${t.thumb ? `<canvas data-id="${t.id}"></canvas>` : `<div class="sym" aria-hidden="true">${t.sym}</div>`}<span>${t.title}</span><small>${t.sub}${best[t.id] !== undefined ? ` · ${best[t.id]}%` : ""}</small></a>`).join("")}</div>`).join("");
   thumbs();
 }
@@ -122,7 +126,7 @@ function thumbs() {
   });
 }
 function general() {
-  main.innerHTML = `<h1>Teste geral</h1><p>Doze perguntas misturadas de todos os temas.</p><div id="pane"></div>`;
+  main.innerHTML = `${licao("Ficha de avaliação")}<h1>Teste geral</h1><p>Doze perguntas misturadas de todos os temas.</p><div id="pane"></div>`;
   quiz(document.getElementById("pane"), "geral", shuffle(TOPICS).slice(0, 12).map(t => () => pick(t.quiz)()), 12);
 }
 function render() {
@@ -137,3 +141,5 @@ window.addEventListener("hashchange", () => { const id = route().id; render(); i
 window.addEventListener("resize", thumbs);
 lastId = route().id;
 render();
+/* os gráficos usam a letra do caderno assim que ela carrega */
+document.fonts?.load('14px "Patrick Hand"').then(() => { PLOTS.forEach(p => p.draw()); thumbs(); });

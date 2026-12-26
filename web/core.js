@@ -92,6 +92,7 @@ function simpson(f, a, b, n = 2000) {
 
 /* ---------- gráficos ---------- */
 const PLOTS = new Set();
+const TRACE = 2200;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function niceStep(span, px) { const raw = span / Math.max(2, px / 70), p = 10 ** Math.floor(Math.log10(raw)), r = raw / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
 
@@ -102,7 +103,7 @@ function paint(ctx, w, h, view, data, opt = {}) {
   const X = x => (x - cx) * sx + w / 2, Y = y => h / 2 - (y - cy) * sy;
   const x0 = cx - w / 2 / sx, x1 = cx + w / 2 / sx, y0 = cy - h / 2 / sy, y1 = cy + h / 2 / sy;
   ctx.clearRect(0, 0, w, h);
-  ctx.font = "12px sans-serif"; ctx.lineWidth = 1;
+  ctx.font = '14px "Patrick Hand", sans-serif'; ctx.lineWidth = 1;
   const stepX = opt.piAxis ? Math.PI / 2 * Math.max(1, Math.round(niceStep(x1 - x0, w) / (Math.PI / 2))) : niceStep(x1 - x0, w);
   const stepY = niceStep(y1 - y0, h);
   const line = (a, b, c, d, col, lw = 1) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
@@ -121,21 +122,35 @@ function paint(ctx, w, h, view, data, opt = {}) {
     ctx.fillStyle = ink; ctx.fillText("x", w - 6, Math.min(Math.max(Y(0) - 10, 10), h - 10));
   }
   const api = { X, Y, x0, x1, y0, y1, w, h, ctx, line };
-  if (data.under) data.under(api);
-  (data.fns || []).forEach(fn => {
-    ctx.strokeStyle = css(fn.color || "--coral"); ctx.lineWidth = fn.width || 2.6; ctx.setLineDash(fn.dash || []); ctx.lineJoin = "round";
-    ctx.beginPath(); let prev = null;
+  if (data.under && (opt.progress ?? 1) >= 1) data.under(api);
+  /* progress < 1: o gráfico ainda está a ser traçado a lápis */
+  const progress = opt.progress ?? 1, fns = data.fns || [];
+  fns.forEach((fn, k) => {
+    const part = Math.max(0, Math.min(1, progress * fns.length - k));
+    if (!part) return;
+    const path = []; let prev = null, length = 0;
     for (let px = 0; px <= w; px += .5) {
       const y = fn.f(x0 + px / sx);
       if (!isFinite(y)) { prev = null; continue; }
       const py = Y(y), c = Math.max(-h, Math.min(2 * h, py));
       /* salto de um extremo ao outro = assíntota: não unir */
       const jump = prev !== null && Math.abs(py - prev) > h && (py < 0 || py > h || prev < 0 || prev > h) && Math.sign(y) !== Math.sign(fn.f(x0 + (px - .5) / sx));
-      if (prev === null || jump) ctx.moveTo(px, c); else ctx.lineTo(px, c);
+      const move = prev === null || jump, last = path[path.length - 1];
+      /* só conta o que se vê, para o lápis andar sempre dentro da folha */
+      if (!move && c >= 0 && c <= h) length += Math.hypot(px - last.x, c - last.y);
+      path.push({ x: px, y: c, move, length });
       prev = py;
+    }
+    ctx.strokeStyle = css(fn.color || "--coral"); ctx.lineWidth = fn.width || 2.6; ctx.setLineDash(fn.dash || []); ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (const q of path) {
+      if (part < 1 && q.length > length * part) break;
+      if (q.move) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+      if (part < 1 && q.y >= 0 && q.y <= h) api.tip = q;
     }
     ctx.stroke(); ctx.setLineDash([]);
   });
+  if (progress < 1) return api;
   (data.points || []).forEach(p => {
     if (!isFinite(p.x) || !isFinite(p.y)) return;
     ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 7); ctx.fillStyle = p.hollow ? css("--card") : css(p.color || "--blue"); ctx.fill();
@@ -153,7 +168,8 @@ function sizeCanvas(cv, h) {
 }
 class Plot {
   constructor(host, opt = {}) {
-    this.opt = opt; this.data = { fns: [] };
+    this.opt = opt; this.data = { fns: [] }; this.host = host;
+    this.progress = CALM.matches ? 1 : 0;
     this.home = { cx: opt.cx || 0, cy: opt.cy || 0, span: opt.span || 14 }; this.view = { ...this.home };
     host.classList.add("plot");
     host.innerHTML = `<canvas role="img" aria-label="${opt.label || "Gráfico da função"}"></canvas><div class="zoom"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button><button type="button" aria-label="Repor vista">⟲</button></div><div class="read"></div>`;
@@ -162,7 +178,7 @@ class Plot {
     zi.onclick = () => this.zoom(.7); zo.onclick = () => this.zoom(1 / .7); zr.onclick = () => { this.view = { ...this.home }; this.draw(); };
     const pts = new Map(); let pinch = 0;
     const cv = this.cv;
-    cv.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); };
+    cv.onpointerdown = e => { if (this.progress < 1) this.finish(); pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); };
     cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
     cv.onpointerleave = () => { this.read.textContent = ""; };
     cv.onpointermove = e => {
@@ -179,9 +195,13 @@ class Plot {
     };
     cv.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
     this.ro = new ResizeObserver(() => { if (cv.clientWidth !== this.w) this.draw(); }); this.ro.observe(host);
-    PLOTS.add(this);
+    PLOTS.add(this); host.plot = this;
+    if (this.progress === 0) {
+      this.io = new IntersectionObserver(seen => { if (seen.some(s => s.isIntersecting && s.intersectionRatio > .3)) { this.io.disconnect(); this.trace(); } }, { threshold: [.3, .6] });
+      this.io.observe(host);
+    }
   }
-  zoom(k) { this.view.span = Math.min(2000, Math.max(.05, this.view.span * k)); this.draw(); }
+  zoom(k) { if (this.progress < 1) this.finish(); this.view.span = Math.min(2000, Math.max(.05, this.view.span * k)); this.draw(); }
   set(data) { this.data = data; this.draw(); }
   draw() {
     if (!this.cv.isConnected || !this.cv.clientWidth) return;
@@ -190,7 +210,27 @@ class Plot {
     /* garante uma altura mínima visível, mesmo em ecrãs largos */
     const fit = this.opt.fitY ?? 11;
     const span = this.opt.free ? this.view.span : Math.max(this.view.span, fit * w / h * (this.view.span / this.home.span));
-    this.api = paint(ctx, w, h, { ...this.view, span }, this.data, this.opt);
+    this.api = paint(ctx, w, h, { ...this.view, span }, this.data, { ...this.opt, progress: this.progress });
+    this.pen?.at(this.cv.offsetLeft + (this.api.tip?.x ?? -99), this.cv.offsetTop + (this.api.tip?.y ?? -99));
+  }
+  /* da primeira vez que se vê, o gráfico é traçado a lápis */
+  trace() {
+    if (this.progress !== 0 || this.pen) return;
+    if (!(this.data.fns || []).length) return this.finish();
+    this.pen = pencil(this.host);
+    let start = null;
+    const frame = now => {
+      if (!this.cv.isConnected || this.progress === 1) return;
+      start ??= now;
+      this.progress = Math.min(1, (now - start) / TRACE);
+      if (this.progress === 1) return this.finish();
+      this.draw(); this.raf = requestAnimationFrame(frame);
+    };
+    this.raf = requestAnimationFrame(frame);
+  }
+  finish() {
+    cancelAnimationFrame(this.raf); this.io?.disconnect(); this.pen?.remove(); this.pen = null;
+    this.progress = 1; this.draw();
   }
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => PLOTS.forEach(p => p.draw()));
@@ -232,9 +272,9 @@ function QN(q, right, wrong, why, graph) {
   return Q(q, `$${T(right)}$`, all, why, graph);
 }
 
-/* ---------- resolução linha por linha, como quem escreve no caderno ---------- */
-const PACE = 450;
-function reveal(root) {
+/* ---------- resolução linha por linha, escrita a lápis ---------- */
+const PACE = 120;
+function reveal(root, { follow = true } = {}) {
   root.reveal?.stop();
   const queue = [];
   for (const node of root.children) {
@@ -242,30 +282,36 @@ function reveal(root) {
     else if (node.matches("ol")) queue.push(...node.children);
     else if (!node.matches(".skip")) queue.push(node);
   }
-  if (queue.length < 2) return;
+  if (!queue.length || CALM.matches) return;
   queue.forEach(n => n.classList.add("pending"));
   const skip = el(`<button type="button" class="skip">Mostrar tudo</button>`); root.appendChild(skip);
-  let timer, follow = true;
+  let timer, cancel = () => {};
   const unfollow = () => { follow = false; };
-  const stop = () => { clearTimeout(timer); skip.remove(); ["wheel", "touchmove"].forEach(e => removeEventListener(e, unfollow)); };
-  const showNode = n => { n.classList.remove("pending"); n.classList.add("appear"); };
+  const stop = () => { clearTimeout(timer); cancel(); skip.remove(); ["wheel", "touchmove"].forEach(e => removeEventListener(e, unfollow)); };
+  const showNode = n => n.classList.remove("pending");
+  /* mostra um elemento: os gráficos traçam-se, as contas escrevem-se */
+  const draw = (n, done) => {
+    showNode(n);
+    if (follow && n.getBoundingClientRect().bottom > innerHeight - 60) n.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const graph = n.querySelector(".plot");
+    if (graph) { graph.plot?.trace(); const t = setTimeout(done, TRACE + 100); return () => clearTimeout(t); }
+    return write(n.matches("details") ? n.querySelector("summary") : n, done);
+  };
   const next = () => {
     if (!skip.isConnected) return stop();
     const n = queue.shift(); if (!n) return stop();
-    showNode(n);
-    if (follow && n.getBoundingClientRect().bottom > innerHeight - 60) n.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    timer = setTimeout(next, PACE);
+    cancel = draw(n, () => { timer = setTimeout(next, PACE); });
   };
   ["wheel", "touchmove"].forEach(e => addEventListener(e, unfollow, { passive: true }));
-  skip.onclick = () => { queue.splice(0).forEach(showNode); stop(); };
+  skip.onclick = () => { stop(); queue.splice(0).forEach(showNode); root.querySelectorAll(".plot").forEach(g => g.plot?.finish()); };
   root.reveal = { stop };
   next();
-  /* secções fechadas: também aparecem linha por linha quando se abrem */
+  /* secções fechadas: também se escrevem quando se abrem */
   root.querySelectorAll(":scope > details:not([open])").forEach(d => d.addEventListener("toggle", () => {
     if (!d.open) return;
     const items = [...d.querySelectorAll(":scope > ol > li")];
     items.forEach(li => li.classList.add("pending"));
-    const step = () => { const li = items.shift(); if (li && d.isConnected) { showNode(li); setTimeout(step, PACE); } };
+    const step = () => { const li = items.shift(); if (li && d.isConnected) { showNode(li); write(li, step); } };
     step();
   }, { once: true }));
 }

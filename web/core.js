@@ -1,0 +1,233 @@
+"use strict";
+/* ---------- números ---------- */
+function fmt(n, d = 3) {
+  if (!isFinite(n)) return Number.isNaN(n) ? "indefinido" : (n > 0 ? "+∞" : "−∞");
+  let v = Number(n.toFixed(d));
+  if (Object.is(v, -0)) v = 0;
+  return String(v).replace(".", ",").replace("-", "−");
+}
+/* número para LaTeX */
+function T(n, d = 3) { return fmt(n, d).replace("−", "-").replace(",", "{,}").replace("+∞", "+\\infty").replace("-∞", "-\\infty"); }
+/* número entre parênteses quando negativo */
+function P(n) { return n < 0 ? `(${T(n)})` : T(n); }
+/* "+ 3" ou "- 3" */
+function S(n) { return n < 0 ? `- ${T(-n)}` : `+ ${T(n)}`; }
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; }
+function frac(p, q) {
+  if (q < 0) { p = -p; q = -q; }
+  const g = gcd(p, q); p /= g; q /= g;
+  return q === 1 ? T(p) : `${p < 0 ? "-" : ""}\\frac{${Math.abs(p)}}{${q}}`;
+}
+/* coeficientes do grau mais alto para o mais baixo */
+function poly(cs, x = "x") {
+  const n = cs.length - 1; let out = "";
+  cs.forEach((c, i) => {
+    if (!c) return;
+    const g = n - i, a = Math.abs(c);
+    const coef = (a === 1 && g > 0) ? "" : T(a);
+    const v = g === 0 ? "" : g === 1 ? x : `${x}^{${g}}`;
+    out += out ? (c < 0 ? " - " : " + ") : (c < 0 ? "-" : "");
+    out += coef + v;
+  });
+  return out || "0";
+}
+function parseNum(s) {
+  s = String(s).trim().replace(/−/g, "-").replace(/,/g, ".");
+  const f = s.match(/^(-?\d*\.?\d+)\s*\/\s*(-?\d*\.?\d+)$/);
+  if (f) return Number(f[1]) / Number(f[2]);
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const rnz = (a, b) => { let v = 0; while (!v) v = rint(a, b); return v; };
+const pick = arr => arr[rint(0, arr.length - 1)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- leitor de expressões (sem eval) ---------- */
+const FUNS = { sin: Math.sin, sen: Math.sin, cos: Math.cos, tan: Math.tan, tg: Math.tan, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, raiz: Math.sqrt, abs: Math.abs, exp: Math.exp };
+function compile(src) {
+  const s = String(src).toLowerCase().replace(/−/g, "-").replace(/π/g, "pi").replace(/·|×/g, "*").replace(/÷/g, "/").replace(/²/g, "^2").replace(/³/g, "^3").replace(/√/g, "sqrt").replace(/(\d),(\d)/g, "$1.$2");
+  const tk = []; const re = /\s*(\d+\.?\d*|\.\d+|sqrt|raiz|sin|sen|cos|tan|tg|ln|log|abs|exp|pi|x|e|[-+*/^()|])/y;
+  let m, pos = 0;
+  while (pos < s.trimEnd().length) { re.lastIndex = pos; m = re.exec(s); if (!m) throw new Error(`Não reconheço «${s.slice(pos).trim().slice(0, 8)}».`); tk.push(m[1]); pos = re.lastIndex; }
+  if (!tk.length) throw new Error("Escreve uma expressão, por exemplo x^2 - 4.");
+  let i = 0, bars = 0;
+  const peek = () => tk[i];
+  const need = t => { if (tk[i++] !== t) throw new Error(`Falta «${t}».`); };
+  const starts = t => t !== undefined && (/^[\d.a-z(]/.test(t) || (t === "|" && !bars));
+  function expr() { let a = term(); while (peek() === "+" || peek() === "-") { const op = tk[i++], b = term(), l = a; a = op === "+" ? x => l(x) + b(x) : x => l(x) - b(x); } return a; }
+  function term() {
+    let a = unary();
+    for (;;) {
+      const t = peek(), l = a;
+      if (t === "*") { i++; const b = unary(); a = x => l(x) * b(x); }
+      else if (t === "/") { i++; const b = unary(); a = x => l(x) / b(x); }
+      else if (starts(t)) { const b = power(); a = x => l(x) * b(x); }
+      else return a;
+    }
+  }
+  function unary() { if (peek() === "-") { i++; const a = unary(); return x => -a(x); } if (peek() === "+") { i++; return unary(); } return power(); }
+  function power() { const b = primary(); if (peek() === "^") { i++; const e = unary(); return x => Math.pow(b(x), e(x)); } return b; }
+  function primary() {
+    const t = tk[i++];
+    if (t === undefined) throw new Error("A expressão está incompleta.");
+    if (/^[\d.]/.test(t)) { const v = Number(t); return () => v; }
+    if (t === "x") return x => x;
+    if (t === "pi") return () => Math.PI;
+    if (t === "e") return () => Math.E;
+    if (t === "(") { const a = expr(); need(")"); return a; }
+    if (t === "|") { bars++; const a = expr(); need("|"); bars--; return x => Math.abs(a(x)); }
+    if (FUNS[t]) { const f = FUNS[t]; need("("); const a = expr(); need(")"); return x => f(a(x)); }
+    throw new Error(`«${t}» está num sítio inesperado.`);
+  }
+  const f = expr();
+  if (i < tk.length) throw new Error(`Sobra «${tk[i]}» no fim.`);
+  return f;
+}
+const deriv = (f, x, h = 1e-5) => (f(x + h) - f(x - h)) / (2 * h);
+function simpson(f, a, b, n = 2000) {
+  const h = (b - a) / n; let s = f(a) + f(b);
+  for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2);
+  return s * h / 3;
+}
+
+/* ---------- gráficos ---------- */
+const PLOTS = new Set();
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function niceStep(span, px) { const raw = span / Math.max(2, px / 70), p = 10 ** Math.floor(Math.log10(raw)), r = raw / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
+
+/* desenha num canvas já dimensionado; devolve as transformações */
+function paint(ctx, w, h, view, data, opt = {}) {
+  let { cx, cy, span } = view;
+  const sx = w / span, sy = opt.free ? h / view.spanY : sx;
+  const X = x => (x - cx) * sx + w / 2, Y = y => h / 2 - (y - cy) * sy;
+  const x0 = cx - w / 2 / sx, x1 = cx + w / 2 / sx, y0 = cy - h / 2 / sy, y1 = cy + h / 2 / sy;
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px sans-serif"; ctx.lineWidth = 1;
+  const stepX = opt.piAxis ? Math.PI / 2 * Math.max(1, Math.round(niceStep(x1 - x0, w) / (Math.PI / 2))) : niceStep(x1 - x0, w);
+  const stepY = niceStep(y1 - y0, h);
+  const line = (a, b, c, d, col, lw = 1) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
+  const piLabel = k => k === 0 ? "0" : (k % 2 === 0 ? `${k / 2 === 1 ? "" : k / 2 === -1 ? "−" : fmt(k / 2)}π` : `${k === 1 ? "" : k === -1 ? "−" : fmt(k)}π/2`);
+  const grid = css("--grid"), ink = css("--ink"), muted = css("--muted");
+  for (let k = Math.ceil(x0 / stepX); k * stepX <= x1; k++) line(X(k * stepX), 0, X(k * stepX), h, grid);
+  for (let k = Math.ceil(y0 / stepY); k * stepY <= y1; k++) line(0, Y(k * stepY), w, Y(k * stepY), grid);
+  line(0, Y(0), w, Y(0), muted, 1.4); line(X(0), 0, X(0), h, muted, 1.4);
+  if (!opt.bare) {
+    ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    const ly = Math.min(Math.max(Y(0) + 4, 2), h - 16);
+    for (let k = Math.ceil(x0 / stepX); k * stepX <= x1; k++) if (k && X(k * stepX) > 12 && X(k * stepX) < w - 14) ctx.fillText(opt.piAxis ? piLabel(Math.round(k * stepX / (Math.PI / 2))) : fmt(k * stepX), X(k * stepX), ly);
+    const lx = Math.min(Math.max(X(0) - 5, 26), w - 4);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let k = Math.ceil(y0 / stepY); k * stepY <= y1; k++) if (k) ctx.fillText(fmt(k * stepY), lx, Y(k * stepY));
+    ctx.fillStyle = ink; ctx.fillText("x", w - 6, Math.min(Math.max(Y(0) - 10, 10), h - 10));
+  }
+  const api = { X, Y, x0, x1, y0, y1, w, h, ctx, line };
+  if (data.under) data.under(api);
+  (data.fns || []).forEach(fn => {
+    ctx.strokeStyle = css(fn.color || "--coral"); ctx.lineWidth = fn.width || 2.6; ctx.setLineDash(fn.dash || []); ctx.lineJoin = "round";
+    ctx.beginPath(); let prev = null;
+    for (let px = 0; px <= w; px += .5) {
+      const y = fn.f(x0 + px / sx);
+      if (!isFinite(y)) { prev = null; continue; }
+      const py = Y(y), c = Math.max(-h, Math.min(2 * h, py));
+      /* salto de um extremo ao outro = assíntota: não unir */
+      const jump = prev !== null && Math.abs(py - prev) > h && (py < 0 || py > h || prev < 0 || prev > h) && Math.sign(y) !== Math.sign(fn.f(x0 + (px - .5) / sx));
+      if (prev === null || jump) ctx.moveTo(px, c); else ctx.lineTo(px, c);
+      prev = py;
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+  (data.points || []).forEach(p => {
+    if (!isFinite(p.x) || !isFinite(p.y)) return;
+    ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 7); ctx.fillStyle = p.hollow ? css("--card") : css(p.color || "--blue"); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = css(p.color || "--blue"); ctx.stroke();
+    if (p.label) { ctx.fillStyle = ink; ctx.textAlign = X(p.x) > w - 90 ? "right" : "left"; ctx.textBaseline = "bottom"; ctx.fillText(p.label, X(p.x) + (X(p.x) > w - 90 ? -7 : 7), Y(p.y) - 4); }
+  });
+  if (data.over) data.over(api);
+  return api;
+}
+function sizeCanvas(cv, h) {
+  const w = cv.clientWidth || 300, r = window.devicePixelRatio || 1;
+  cv.style.height = h + "px"; cv.width = w * r; cv.height = h * r;
+  const ctx = cv.getContext("2d"); ctx.setTransform(r, 0, 0, r, 0, 0);
+  return { ctx, w, h };
+}
+class Plot {
+  constructor(host, opt = {}) {
+    this.opt = opt; this.data = { fns: [] };
+    this.home = { cx: opt.cx || 0, cy: opt.cy || 0, span: opt.span || 14 }; this.view = { ...this.home };
+    host.classList.add("plot");
+    host.innerHTML = `<canvas role="img" aria-label="${opt.label || "Gráfico da função"}"></canvas><div class="zoom"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button><button type="button" aria-label="Repor vista">⟲</button></div><div class="read"></div>`;
+    this.cv = host.querySelector("canvas"); this.read = host.querySelector(".read");
+    const [zi, zo, zr] = host.querySelectorAll(".zoom button");
+    zi.onclick = () => this.zoom(.7); zo.onclick = () => this.zoom(1 / .7); zr.onclick = () => { this.view = { ...this.home }; this.draw(); };
+    const pts = new Map(); let pinch = 0;
+    const cv = this.cv;
+    cv.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); };
+    cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
+    cv.onpointerleave = () => { this.read.textContent = ""; };
+    cv.onpointermove = e => {
+      const r = cv.getBoundingClientRect(), old = pts.get(e.pointerId);
+      if (old) {
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.zoom(pinch / d); pinch = d; return; }
+        const k = this.api ? (this.api.x1 - this.api.x0) / r.width : this.view.span / r.width; this.view.cx -= (e.clientX - old[0]) * k; this.view.cy += (e.clientY - old[1]) * k; this.draw();
+      }
+      if (!this.api) return;
+      const x = this.api.x0 + (e.clientX - r.left) / r.width * (this.api.x1 - this.api.x0);
+      const fn = (this.data.fns || [])[0];
+      this.read.textContent = fn ? `x = ${fmt(x, 2)}   f(x) = ${fmt(fn.f(x), 2)}` : "";
+    };
+    cv.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
+    this.ro = new ResizeObserver(() => { if (cv.clientWidth !== this.w) this.draw(); }); this.ro.observe(host);
+    PLOTS.add(this);
+  }
+  zoom(k) { this.view.span = Math.min(2000, Math.max(.05, this.view.span * k)); this.draw(); }
+  set(data) { this.data = data; this.draw(); }
+  draw() {
+    if (!this.cv.isConnected || !this.cv.clientWidth) return;
+    const h = this.opt.height || Math.round(Math.min(380, Math.max(250, this.cv.clientWidth * .62)));
+    const { ctx, w } = sizeCanvas(this.cv, h); this.w = w;
+    /* garante uma altura mínima visível, mesmo em ecrãs largos */
+    const fit = this.opt.fitY ?? 11;
+    const span = this.opt.free ? this.view.span : Math.max(this.view.span, fit * w / h * (this.view.span / this.home.span));
+    this.api = paint(ctx, w, h, { ...this.view, span }, this.data, this.opt);
+  }
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => PLOTS.forEach(p => p.draw()));
+new MutationObserver(() => PLOTS.forEach(p => p.draw())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+/* ---------- peças de interface ---------- */
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function tex(node) {
+  if (window.renderMathInElement) renderMathInElement(node, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+}
+let uid = 0;
+function sliders(host, list, onChange) {
+  const vals = {}; const box = el(`<div class="ctls"></div>`); host.appendChild(box);
+  const inputs = {};
+  list.forEach(([key, label, min, max, step, val]) => {
+    const id = "s" + (++uid);
+    const c = el(`<div class="ctl"><label for="${id}"><span>${label}</span><output>${fmt(val)}</output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`);
+    vals[key] = val; const inp = c.querySelector("input"), out = c.querySelector("output"); inputs[key] = { inp, out };
+    inp.oninput = () => { vals[key] = Number(inp.value); out.textContent = fmt(vals[key]); onChange(vals); };
+    box.appendChild(c);
+  });
+  vals.set = (k, v) => { vals[k] = v; inputs[k].inp.value = v; inputs[k].out.textContent = fmt(v); };
+  return vals;
+}
+function facts(node, list) { node.innerHTML = list.map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join(""); tex(node); }
+
+/* pergunta de escolha múltipla: certa + distratores, sem repetições */
+function Q(q, right, wrong, why, graph) {
+  const opts = [right];
+  for (const w of wrong) if (!opts.includes(w) && opts.length < 4) opts.push(w);
+  const sh = shuffle(opts);
+  return { q, opts: sh, ok: sh.indexOf(right), why, graph };
+}
+/* respostas numéricas: completa distratores próximos */
+function QN(q, right, wrong, why, graph) {
+  const w = wrong.filter(v => Math.abs(v - right) > 1e-9);
+  const all = [...new Set(w.map(v => `$${T(v)}$`))];
+  for (let k = 1; all.length < 3; k++) for (const v of [right + k, right - k]) { const s = `$${T(v)}$`; if (!all.includes(s) && all.length < 3) all.push(s); }
+  return Q(q, `$${T(right)}$`, all, why, graph);
+}

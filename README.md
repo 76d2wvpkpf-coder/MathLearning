@@ -1,0 +1,22 @@
+# MathLearning
+
+Aplicação em português para aprender funções e outros temas de Matemática, com explicações intuitivas, gráficos interativos, exemplos resolvidos e testes.
+
+## Abrir no Xcode (iPhone, iPad e Mac)
+
+1. Abrir `MathLearning.xcodeproj` (Xcode 16 ou mais recente).
+2. Escolher o destino (um simulador, o iPhone ou «My Mac»).
+3. Carregar em ▶.
+
+## Versão web
+
+A pasta `web` é a aplicação completa. Abre `web/index.html` num navegador.
+
+## Temas
+
+- Funções: conceito, 1.º, 2.º e 3.º grau, módulo, exponencial, logarítmica, raiz, racional, trigonométricas
+- Trigonometria, dízimas periódicas, π, e, números complexos
+- Limites, derivadas, integrais
+- Laboratório de gráficos e teste geral
+
+As fórmulas usam [KaTeX](https://katex.org) (licença MIT, em `web/vendor/LICENSE`).

@@ -8,7 +8,7 @@ function saveBest(id, pct) { if (!(best[id] >= pct)) { best[id] = pct; try { loc
 function drawNav() {
   const cur = route().id;
   const link = (id, label, extra = "") => `<a href="#${id}" ${cur === id ? 'aria-current="page"' : ""}><span>${label}</span>${extra}</a>`;
-  nav.innerHTML = link("inicio", "Início") + link("laboratorio", "Laboratório de gráficos") + link("teste-geral", "Teste geral") +
+  nav.innerHTML = link("inicio", "Início") + link("laboratorio", "Calculadora gráfica") + link("teste-geral", "Teste geral") +
     GROUPS.map(g => `<h3>${g}</h3>` + TOPICS.filter(t => t.group === g).map(t => link(t.id, t.title, best[t.id] !== undefined ? `<small>${best[t.id]}%</small>` : "")).join("")).join("");
 }
 menuBtn.onclick = () => { const o = nav.classList.toggle("open"); menuBtn.setAttribute("aria-expanded", o); if (o) window.scrollTo(0, 0); };
@@ -56,7 +56,7 @@ function quiz(host, id, gens, total) {
 
 /* ---------- exemplo ---------- */
 function example(host, ex) {
-  const card = el(`<div class="card"><h2>Cria o teu exemplo</h2><p>Escreve os valores (podes usar vírgula ou frações como 1/2) e vê a resolução passo a passo.</p><form novalidate><div class="fields"></div><div class="row"><button type="submit" class="primary">Resolver</button><button type="button" class="rand">Gerar ao acaso</button></div></form><p class="error" role="alert"></p><div class="out" aria-live="polite"></div></div>`);
+  const card = el(`<div class="card"><h2>Cria o teu exemplo</h2><p>Escreve os valores (podes usar vírgula ou frações como 1/2) e vê a resolução passo a passo.</p><form novalidate><div class="fields"></div><div class="row"><button type="submit" class="primary">Resolver</button><button type="button" class="rand">Gerar ao acaso</button>${(ex.presets || []).map(p => `<button type="button" class="preset">${p[0].replace(/</g, "&lt;")}</button>`).join("")}</div></form><p class="error" role="alert"></p><div class="out" aria-live="polite"></div></div>`);
   host.appendChild(card);
   const box = card.querySelector(".fields"), err = card.querySelector(".error"), out = card.querySelector(".out");
   const inputs = {};
@@ -80,7 +80,7 @@ function example(host, ex) {
       if (r.fns || r.over || r.under) {
         const g = el(`<div></div>`); out.appendChild(g);
         const view = r.view || {};
-        const p = new Plot(g, { cx: view.cx, cy: view.cy, span: view.span, piAxis: r.piAxis, fitY: r.view ? 0 : undefined });
+        const p = new Plot(g, { cx: view.cx, cy: r.cy ?? view.cy, span: view.span, piAxis: r.piAxis, fitY: r.view ? 0 : undefined });
         if (view.spanY) { p.opt.free = true; p.home.spanY = p.view.spanY = view.spanY; }
         p.set(r);
       }
@@ -88,6 +88,7 @@ function example(host, ex) {
   };
   card.querySelector("form").onsubmit = e => { e.preventDefault(); run(); };
   card.querySelector(".rand").onclick = () => { const v = ex.rand(); for (const k in v) inputs[k].value = v[k]; run(); };
+  card.querySelectorAll(".preset").forEach((b, n) => b.onclick = () => { const v = ex.presets[n][1]; for (const k in v) inputs[k].value = v[k]; run(); });
   run();
 }
 
@@ -109,7 +110,7 @@ function topicPage(t, tab) {
 }
 function home() {
   const done = TOPICS.filter(t => best[t.id] >= 70).length;
-  main.innerHTML = `<h1>Aprende matemática a ver as funções mexer</h1><p>Em cada tema: percebe a ideia, explora o gráfico, cria um exemplo e faz o teste. Já passaste <strong>${done}</strong> de ${TOPICS.length} testes com 70% ou mais.</p>` +
+  main.innerHTML = `<h1>Aprende matemática a ver as funções mexer</h1><p>Em cada tema: percebe a ideia, explora o gráfico, cria um exemplo e faz o teste. Já passaste <strong>${done}</strong> de ${TOPICS.length} testes com 70% ou mais.</p><a class="card calclink" href="#laboratorio"><strong>Calculadora gráfica</strong><span>Escreve uma função ou equação e vê a resolução passo a passo e o gráfico.</span></a>` +
     GROUPS.map(g => `<h2>${g}</h2><div class="tiles">${TOPICS.filter(t => t.group === g).map(t => `<a class="tile" href="#${t.id}">${t.thumb ? `<canvas data-id="${t.id}"></canvas>` : `<div class="sym" aria-hidden="true">${t.sym}</div>`}<span>${t.title}</span><small>${t.sub}${best[t.id] !== undefined ? ` · ${best[t.id]}%` : ""}</small></a>`).join("")}</div>`).join("");
   thumbs();
 }
@@ -119,37 +120,6 @@ function thumbs() {
     paint(ctx, w, h, { cx: 0, cy: 0, span: 12 }, { fns: [{ f: t.thumb, width: 2.6 }] }, { bare: true });
   });
 }
-function lab() {
-  main.innerHTML = `<h1>Laboratório de gráficos</h1><p>Escreve qualquer função de x. Podes comparar duas, ver a derivada e calcular a área.</p><div class="card">
-  <form id="lf" novalidate><div class="fields"><label>f(x) =<input id="lab-f" class="wide" value="x^3/3 - 2x" autocomplete="off"></label><label>g(x) = (opcional)<input id="lab-g" class="wide" value="" autocomplete="off"></label></div>
-  <div class="fields"><label>Área de a<input id="lab-a" value="0"></label><label>até b<input id="lab-b" value="2"></label></div>
-  <div class="row"><label><input type="checkbox" id="lab-d"> Mostrar f ′</label><label><input type="checkbox" id="lab-i"> Mostrar área</label><button type="submit" class="primary">Desenhar</button></div></form>
-  <p>Podes usar: + − * / ^, |x|, sqrt(x), sin, cos, tan, ln, log, exp, pi, e.</p><div class="row" id="chips"></div><p class="error" role="alert" id="lerr"></p><div id="lg"></div><div class="facts" id="li"></div></div>`;
-  const $ = id => document.getElementById(id), plot = new Plot($("lg"));
-  const draw = () => {
-    $("lerr").textContent = "";
-    try {
-      const f = compile($("lab-f").value), g = $("lab-g").value.trim() ? compile($("lab-g").value) : null;
-      const fns = [{ f }]; if (g) fns.push({ f: g, color: "--blue" }); if ($("lab-d").checked) fns.push({ f: x => deriv(f, x), color: "--green", width: 1.8 });
-      const info = [["f(0)", fmt(f(0))]]; let under;
-      const zeros = []; for (let x = -20, p = f(x); x < 20; x += .01) { const q = f(x + .01); if (p === 0 || (p * q < 0 && Math.abs(p - q) < 1)) { const z = p === 0 ? x : x - p * .01 / (q - p); if (!zeros.length || Math.abs(z - zeros[zeros.length - 1]) > .02) zeros.push(z); } p = q; }
-      info.push(["Zeros entre −20 e 20", zeros.length ? zeros.slice(0, 8).map(z => fmt(z, 2)).join("; ") + (zeros.length > 8 ? "…" : "") : "nenhum com mudança de sinal"]);
-      if ($("lab-i").checked) {
-        const a = parseNum($("lab-a").value), b = parseNum($("lab-b").value);
-        if (!isFinite(a) || !isFinite(b)) throw new Error("Os limites a e b têm de ser números.");
-        let bad = false; for (let k = 0; k <= 400; k++) { const y = f(a + (b - a) * k / 400); if (!isFinite(y) || Math.abs(y) > 1e6) bad = true; }
-        const v = simpson(f, a, b);
-        info.push(["Integral de a até b", bad || !isFinite(v) ? "não calculado: a função não está definida em todo o intervalo" : "≈ " + fmt(v, 4)]);
-        if (!bad) under = rects(f, a, b, 80);
-      }
-      plot.set({ fns, under }); facts($("li"), info);
-    } catch (e) { $("lerr").textContent = e.message; }
-  };
-  ["x^2 - 4", "|x^2 - 4|", "1/x", "sin(x)/x", "e^(-x^2)", "ln(x)", "2^x"].forEach(s => { const b = el(`<button type="button">${s}</button>`); b.onclick = () => { $("lab-f").value = s; draw(); }; $("chips").appendChild(b); });
-  $("lf").onsubmit = e => { e.preventDefault(); draw(); };
-  $("lab-d").onchange = $("lab-i").onchange = draw;
-  draw();
-}
 function general() {
   main.innerHTML = `<h1>Teste geral</h1><p>Doze perguntas misturadas de todos os temas.</p><div id="pane"></div>`;
   quiz(document.getElementById("pane"), "geral", shuffle(TOPICS).slice(0, 12).map(t => () => pick(t.quiz)()), 12);
@@ -158,7 +128,7 @@ function render() {
   PLOTS.forEach(p => p.ro.disconnect()); PLOTS.clear();
   const r = route(), t = TOPICS.find(x => x.id === r.id);
   nav.classList.remove("open"); menuBtn.setAttribute("aria-expanded", false);
-  if (t) topicPage(t, r.tab); else if (r.id === "laboratorio") lab(); else if (r.id === "teste-geral") general(); else home();
+  if (t) topicPage(t, r.tab); else if (r.id === "laboratorio") calculator(); else if (r.id === "teste-geral") general(); else home();
   drawNav();
 }
 let lastId = "";

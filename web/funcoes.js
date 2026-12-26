@@ -10,6 +10,7 @@ function fnLab(host, ctrls, make, plotOpt) {
   const update = () => {
     const r = make(vals);
     eq.innerHTML = `$${r.eq}$`; tex(eq);
+    if (r.cy !== undefined) plot.home.cy = plot.view.cy = r.cy;
     plot.set({ fns: r.fns, points: r.points, under: r.under, over: r.over });
     facts(info, r.facts);
   };
@@ -18,6 +19,7 @@ function fnLab(host, ctrls, make, plotOpt) {
   info = el(`<div class="facts"></div>`); host.appendChild(info);
   plot = new Plot(g, plotOpt);
   update();
+  return o => { for (const k in o) vals.set(k, o[k]); update(); };
 }
 const pt = (x, y, label) => ({ x, y, label: label ?? `(${fmt(x, 2)}; ${fmt(y, 2)})` });
 const dashed = f => ({ f, color: "--muted", dash: [6, 5], width: 1.6 });
@@ -85,41 +87,78 @@ tema({
   ]
 });
 
+/* sem zeros, sobe ou desce a vista para se ver a parábola e o eixo */
+const alturaVista = y => Math.max(-4, Math.min(4, y));
+
 /* ===== 2.º grau ===== */
 tema({
   id: "grau2", group: "Funções", title: "Função do 2.º grau", sub: "A parábola", thumb: x => .35 * x * x - 2,
   intro: String.raw`<p class="idea">Atira uma bola ao ar: sobe, abranda, para no ponto mais alto e desce. Esse caminho é uma <strong>parábola</strong>.</p>
 <div class="formula">$f(x)=ax^2+bx+c\qquad (a\neq 0)$</div>
 <ul><li>$a\gt 0$: abre para cima (sorri). $a\lt 0$: abre para baixo. Quanto maior $|a|$, mais apertada.</li><li>$c$ é onde corta o eixo $y$.</li><li>O <strong>vértice</strong> é o ponto mais baixo ou mais alto: $x_v=-\dfrac{b}{2a}$, $y_v=f(x_v)$.</li><li>O sinal do <strong>discriminante</strong> $\Delta=b^2-4ac$ diz quantos zeros há: $\Delta\gt0$ dois, $\Delta=0$ um, $\Delta\lt0$ nenhum (real).</li></ul>
-<div class="formula">Fórmula resolvente: $x=\dfrac{-b\pm\sqrt{b^2-4ac}}{2a}$</div>`,
+<div class="formula">Fórmula resolvente: $x=\dfrac{-b\pm\sqrt{b^2-4ac}}{2a}$</div>
+<h3>E quando o delta é negativo ($\Delta\lt0$)?</h3>
+<p>Imagina uma bola atirada por baixo de um teto que está mais alto do que ela consegue chegar. Perguntar «quando é que toca no teto?» não tem resposta: a parábola <strong>nunca cruza o eixo $x$</strong>.</p>
+<ul><li>Não há zeros reais, porque na fórmula aparece a raiz quadrada de um número negativo.</li><li>A função tem <strong>sempre o sinal de $a$</strong>: se $a\gt0$ é sempre positiva; se $a\lt0$ é sempre negativa.</li><li>O vértice fica do lado de cima do eixo ($a\gt0$) ou do lado de baixo ($a\lt0$).</li><li>Nos <strong>números complexos</strong> há duas soluções, uma o conjugado da outra, usando $i^2=-1$.</li></ul>
+<div class="formula">$x=\dfrac{-b}{2a}\pm\dfrac{\sqrt{-\Delta}}{2a}\,i$</div>
+<p>Exemplo: em $x^2-2x+5=0$ temos $\Delta=4-20=-16$. Como $\sqrt{-16}=4i$, vem $x=\dfrac{2\pm 4i}{2}$, ou seja, $1+2i$ e $1-2i$.</p>`,
   lab(host) {
-    fnLab(host, [["a", "a", -3, 3, .25, 1], ["b", "b", -8, 8, .5, -2], ["c", "c", -8, 8, .5, -3]], ({ a, b, c }) => {
-      const f = x => a * x * x + b * x + c, D = b * b - 4 * a * c;
+    const casos = el(`<div class="row"><span>Experimenta:</span><button type="button">Δ &gt; 0 (dois zeros)</button><button type="button">Δ = 0 (um zero)</button><button type="button">Δ &lt; 0 (nenhum zero real)</button></div>`);
+    host.appendChild(casos);
+    const extra = el(`<div hidden><h3 style="margin-top:18px">As duas raízes no plano complexo</h3><p>Na horizontal está a parte real, na vertical a parte imaginária. São o reflexo uma da outra.</p><div></div></div>`);
+    let plano;
+    const set = fnLab(host, [["a", "a", -3, 3, .25, 1], ["b", "b", -8, 8, .5, -2], ["c", "c", -8, 8, .5, -3]], ({ a, b, c }) => {
+      const f = x => a * x * x + b * x + c, D = b * b - 4 * a * c, complexo = a !== 0 && D < 0;
+      extra.hidden = !complexo;
       if (!a) return { eq: `f(x)=${poly([b, c])}`, fns: [{ f }], facts: [["Atenção", "Com a = 0 já não é do 2.º grau: é uma reta."]] };
       const xv = -b / (2 * a), yv = f(xv), r = D < 0 ? [] : [...new Set([(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)])].sort((p, q) => p - q);
-      return { eq: `f(x)=${poly([a, b, c])}`, fns: [{ f }], points: [{ x: xv, y: yv, label: "vértice", color: "--blue" }, ...r.map(x => ({ x, y: 0, color: "--green" }))], under: vline(xv),
-        facts: [["Δ", `$${T(D)}$`], ["Zeros", r.length ? r.map(x => `$${T(x)}$`).join(" e ") : "não há zeros reais"], ["Vértice", `$(${T(xv)};\\,${T(yv)})$`], ["Contradomínio", a > 0 ? `$[${T(yv)};\\,+\\infty[$` : `$]-\\infty;\\,${T(yv)}]$`]] };
+      const im = complexo ? Math.sqrt(-D) / (2 * Math.abs(a)) : 0;
+      if (complexo && plano) plano(xv, im);
+      return { eq: `f(x)=${poly([a, b, c])}`, cy: complexo ? alturaVista(yv) : 0, fns: [{ f }], points: [{ x: xv, y: yv, label: "vértice", color: "--blue" }, ...r.map(x => ({ x, y: 0, color: "--green" }))], under: vline(xv),
+        facts: [["Δ", `$${T(D)}$`], ["Zeros", r.length ? r.map(x => `$${T(x)}$`).join(" e ") : "não há zeros reais"], ...(complexo ? [["Raízes complexas", `$${T(xv)}\\pm ${T(im)}\\,i$`], ["Sinal", a > 0 ? "sempre positiva" : "sempre negativa"]] : []), ["Vértice", `$(${T(xv)};\\,${T(yv)})$`], ["Contradomínio", a > 0 ? `$[${T(yv)};\\,+\\infty[$` : `$]-\\infty;\\,${T(yv)}]$`]] };
     });
+    host.appendChild(extra);
+    const p = new Plot(extra.lastElementChild, { span: 12, fitY: 10, height: 300, label: "Raízes no plano complexo" });
+    plano = (re, im) => {
+      const R = Math.max(Math.abs(re), im, 2);
+      p.home = { cx: 0, cy: 0, span: R * 3 }; p.view = { ...p.home }; p.opt.fitY = R * 3.4;
+      p.set({ fns: [], points: [{ x: re, y: im, label: "x₁" }, { x: re, y: -im, label: "x₂", color: "--green" }], under: vline(re) });
+    };
+    const [c1, c2, c3] = casos.querySelectorAll("button");
+    c1.onclick = () => set({ a: 1, b: -2, c: -3 });
+    c2.onclick = () => set({ a: 1, b: -4, c: 4 });
+    c3.onclick = () => set({ a: 1, b: -2, c: 5 });
   },
   example: {
     fields: [["a", "a", "1"], ["b", "b", "-5"], ["c", "c", "6"]],
+    presets: [["Caso Δ < 0", { a: "1", b: "-2", c: "5" }], ["Caso Δ = 0", { a: "1", b: "-4", c: "4" }]],
     rand: () => { const r = rint(-5, 5), s = rint(-5, 5), a = pick([1, 1, -1, 2]); return { a: String(a), b: String(-a * (r + s)), c: String(a * r * s) }; },
     make({ a, b, c }) {
       if (!a) throw new Error("Numa função do 2.º grau, a não pode ser 0.");
       const D = b * b - 4 * a * c, f = x => a * x * x + b * x + c, xv = -b / (2 * a);
       const steps = [`Função: $f(x)=${poly([a, b, c])}$. A parábola abre para <strong>${a > 0 ? "cima" : "baixo"}</strong>.`, `Discriminante: $\\Delta=${P(b)}^2-4\\cdot${P(a)}\\cdot${P(c)}=${T(D)}$.`];
       const points = [{ x: xv, y: f(xv), label: "vértice" }];
-      if (D < 0) steps.push(`Como $\\Delta\\lt0$, não há zeros reais (há dois zeros complexos: $${T(xv)}\\pm ${T(Math.sqrt(-D) / (2 * Math.abs(a)))}\\,i$).`);
+      if (D < 0) {
+        const raiz = Math.sqrt(-D), im = raiz / (2 * Math.abs(a)), exata = Math.abs(raiz - Math.round(raiz)) < 1e-9;
+        steps.push(`Como $\\Delta\\lt0$, <strong>não há zeros reais</strong>: a parábola não toca no eixo $x$ e a função é sempre <strong>${a > 0 ? "positiva" : "negativa"}</strong>.`,
+          `Nos números complexos: $\\sqrt{${T(D)}}=\\sqrt{${T(-D)}}\\cdot\\sqrt{-1}${exata ? "=" : "\\approx "}${T(raiz)}\\,i$.`,
+          `Fórmula resolvente: $x=\\dfrac{${T(-b)}\\pm i\\sqrt{${T(-D)}}}{${T(2 * a)}}$.`,
+          `As duas raízes são conjugadas: $x_1${exata ? "=" : "\\approx "}${T(xv)}+${T(im)}\\,i$ e $x_2${exata ? "=" : "\\approx "}${T(xv)}-${T(im)}\\,i$.`,
+          `Confirmação: a soma é $-\\dfrac{b}{a}=${T(-b / a)}$ e o produto é $\\dfrac{c}{a}=${T(c / a)}$.`);
+      }
       else { const x1 = (-b - Math.sqrt(D)) / (2 * a), x2 = (-b + Math.sqrt(D)) / (2 * a); steps.push(`Fórmula resolvente: $x=\\dfrac{${T(-b)}\\pm\\sqrt{${T(D)}}}{${T(2 * a)}}$, logo $x_1=${T(x1)}$ e $x_2=${T(x2)}$.`); points.push(pt(x1, 0), pt(x2, 0)); }
       steps.push(`Vértice: $x_v=-\\dfrac{b}{2a}=${T(xv)}$ e $y_v=f(x_v)=${T(f(xv))}$.`, `Corta o eixo $y$ em $(0;\\,${T(c)})$.`);
-      return { steps, fns: [{ f }], points };
+      return { steps, fns: [{ f }], points, cy: D < 0 ? alturaVista(f(xv)) : 0 };
     }
   },
   quiz: [
     () => { const r = rint(-5, 2), s = r + rint(1, 5); return Q(`Quais são os zeros de $f(x)=${poly([1, -(r + s), r * s])}$?`, `$${r}$ e $${s}$`, [`$${-r}$ e $${-s}$`, `$${r}$ e $${-s}$`, `$${r + 1}$ e $${s + 1}$`], `Fatorizando: $(x ${S(-r)})(x ${S(-s)})=0$.`); },
     () => { const h = rnz(-4, 4), k = rint(-5, 5), a = pick([1, -1, 2]); return Q(`Qual é o vértice de $f(x)=${poly([a, -2 * a * h, a * h * h + k])}$?`, `$(${h};\\,${k})$`, [`$(${-h};\\,${k})$`, `$(${h};\\,${a * h * h + k})$`, `$(${k};\\,${h})$`], `$x_v=-\\dfrac{b}{2a}=${h}$ e $f(${h})=${k}$.`); },
     () => { const a = rnz(-3, 3), b = rint(-6, 6), c = rint(-6, 6), D = b * b - 4 * a * c; return Q(`Quantos zeros reais tem $f(x)=${poly([a, b, c])}$?`, D > 0 ? "Dois" : D === 0 ? "Um" : "Nenhum", ["Dois", "Um", "Nenhum", "Três"], `$\\Delta=${D}$.`); },
-    () => { const a = pick([1, -1]), h = rint(-3, 3), k = rint(-3, 3), f = x => a * (x - h) ** 2 + k, F = (A, H, K) => `$f(x)=${poly([A, -2 * A * H, A * H * H + K])}$`; return Q("Que função está no gráfico?", F(a, h, k), [F(-a, h, k), F(a, h + 2, k), F(a, h, k + 2)], `O vértice é $(${h};${k})$ e abre para ${a > 0 ? "cima" : "baixo"}.`, { fns: [{ f }], span: 16 }); }
+    () => { const a = pick([1, -1]), h = rint(-3, 3), k = rint(-3, 3), f = x => a * (x - h) ** 2 + k, F = (A, H, K) => `$f(x)=${poly([A, -2 * A * H, A * H * H + K])}$`; return Q("Que função está no gráfico?", F(a, h, k), [F(-a, h, k), F(a, h + 2, k), F(a, h, k + 2)], `O vértice é $(${h};${k})$ e abre para ${a > 0 ? "cima" : "baixo"}.`, { fns: [{ f }], span: 16 }); },
+    () => { const h = rnz(-4, 4), k = rint(1, 5); return Q(`Quais são as soluções complexas de $${poly([1, -2 * h, h * h + k * k])}=0$?`, `$${T(h)}\\pm ${k}i$`, [`$${T(-h)}\\pm ${k}i$`, `$${T(h)}\\pm ${2 * k}i$`, `$${T(h)}\\pm ${k * k + 1}i$`], `$\\Delta=${-4 * k * k}$ e $\\sqrt{\\Delta}=${2 * k}i$, logo $x=\\dfrac{${2 * h}\\pm ${2 * k}i}{2}$.`); },
+    () => { const a = pick([1, 2, -1, -3]), h = rint(-4, 4), k = rint(1, 6) * Math.sign(a), f = poly([a, -2 * a * h, a * h * h + k]); return Q(`$f(x)=${f}$ tem $\\Delta\\lt0$. O que se pode dizer do seu sinal?`, a > 0 ? "É sempre positiva" : "É sempre negativa", ["É sempre positiva", "É sempre negativa", "Muda de sinal duas vezes", "É sempre zero"], "Sem zeros reais, a parábola fica toda do mesmo lado do eixo: o do sinal de $a$."); },
+    () => { const h = rnz(-5, 5), q = h * h; return Q(`Para que valores de $c$ a equação $${poly([1, -2 * h, 0])}+c=0$ <strong>não</strong> tem soluções reais?`, `$c\\gt ${q}$`, [`$c\\lt ${q}$`, `$c=${q}$`, `$c\\gt ${4 * q}$`], `$\\Delta=${4 * q}-4c\\lt0$ quando $c\\gt ${q}$.`); }
   ]
 });
 
@@ -152,6 +191,94 @@ tema({
     () => Q("Quantos zeros reais tem, no mínimo, uma função do 3.º grau?", "1", ["0", "2", "3"], "Os extremos vão para lados opostos, por isso a curva tem de atravessar o eixo."),
     () => { const a = rnz(-4, 4); return Q(`Para $f(x)=${poly([a, 2, -1, 1])}$, o que acontece quando $x\\to+\\infty$?`, a > 0 ? "$f(x)\\to+\\infty$" : "$f(x)\\to-\\infty$", ["$f(x)\\to+\\infty$", "$f(x)\\to-\\infty$", "$f(x)\\to 0$", "$f(x)\\to 1$"], "Para valores grandes manda o termo de maior grau."); },
     () => { const a = pick([1, -1]), F = A => `$f(x)=${poly([A, 0, -4 * A, 0])}$`; return Q("Que função está no gráfico?", F(a), [F(-a), `$f(x)=${poly([a, 0, 4 * a, 0])}$`, `$f(x)=${poly([a, -4 * a, 0])}$`], "Os zeros são −2, 0 e 2, e o sinal de $a$ vê-se no extremo direito.", { fns: [{ f: x => a * (x ** 3 - 4 * x) }], span: 12 }); }
+  ]
+});
+
+/* ===== Polinómios ===== */
+const semZeros = cs => { const i = cs.findIndex(c => c !== 0); return i < 0 ? [0] : cs.slice(i); };
+const valor = (cs, x) => cs.reduce((s, c) => s * x + c, 0);
+function ruffini(cs, k) {
+  const soma = [cs[0]], prod = [];
+  for (let i = 1; i < cs.length; i++) { prod.push(soma[i - 1] * k); soma.push(cs[i] + prod[i - 1]); }
+  return { prod, q: soma.slice(0, -1), r: soma[soma.length - 1], soma };
+}
+const zero = v => Math.abs(v) < 1e-7;
+/* raízes racionais p/q (coeficientes inteiros), com multiplicidade */
+function fatorizar(cs) {
+  let resto = cs.slice(); const raizes = [];
+  if (!cs.every(Number.isInteger)) return { raizes, resto };
+  const divs = n => { const out = []; for (let d = 1; d <= Math.min(Math.abs(n), 1000); d++) if (n % d === 0) out.push(d); return out; };
+  while (resto.length > 1) {
+    const ult = resto[resto.length - 1];
+    let achou = null;
+    if (zero(ult)) achou = [0, 1];
+    else for (const p of divs(Math.round(ult))) { for (const q of divs(cs[0])) { for (const s of [p, -p]) if (zero(valor(resto, s / q))) { achou = [s, q]; break; } if (achou) break; } if (achou) break; }
+    if (!achou) break;
+    raizes.push(achou);
+    resto = ruffini(resto, achou[0] / achou[1]).q.map(v => Math.abs(v - Math.round(v)) < 1e-7 ? Math.round(v) : v);
+  }
+  return { raizes, resto };
+}
+function zerosReais(cs) {
+  const f = x => valor(cs, x), out = [], junta = z => { if (!out.some(o => Math.abs(o - z) < .05)) out.push(z); };
+  fatorizar(cs).raizes.forEach(([p, q]) => junta(p / q));
+  for (let k = -2000; k <= 2000; k++) {
+    const x = k / 100, a = f(x), b = f(x + .01);
+    if (Math.abs(a) < 1e-9) junta(x);
+    else if (a * b < 0) { let l = x, r = x + .01; for (let n = 0; n < 40; n++) { const m = (l + r) / 2; if (f(l) * f(m) <= 0) r = m; else l = m; } junta((l + r) / 2); }
+  }
+  return out.sort((p, q) => p - q);
+}
+const tabelaRuffini = (cs, k) => { const r = ruffini(cs, k); return `<div class="tablewrap"><table><tr><th></th>${cs.map(c => `<td>${fmt(c)}</td>`).join("")}</tr><tr><th>${fmt(k)}</th><td></td>${r.prod.map(v => `<td>${fmt(v)}</td>`).join("")}</tr><tr><th></th>${r.soma.map((v, i) => `<td>${i === r.soma.length - 1 ? `<strong>${fmt(v)}</strong>` : fmt(v)}</td>`).join("")}</tr></table></div>`; };
+tema({
+  id: "polinomios", group: "Funções", title: "Polinómios", sub: "Somas de potências de x", thumb: x => .06 * (x + 4) * (x + 1) * (x - 2) * (x - 4),
+  intro: String.raw`<p class="idea">Um polinómio é como um conjunto de peças de Lego: cada peça é um número vezes uma potência de $x$. Juntas, desenham curvas suaves, sem saltos nem bicos.</p>
+<div class="formula">$P(x)=a_nx^n+a_{n-1}x^{n-1}+\dots+a_1x+a_0\qquad(a_n\neq0)$</div>
+<ul><li>O <strong>grau</strong> é o maior expoente. Cada parcela é um <strong>monómio</strong>.</li><li>$a_n$ é o coeficiente principal; $a_0$ é o termo independente, e $P(0)=a_0$.</li><li><strong>Somar</strong>: junta os termos com o mesmo expoente. <strong>Multiplicar</strong>: todos por todos, e os graus somam-se.</li><li>Um polinómio de grau $n$ tem no máximo $n$ zeros reais (e exatamente $n$ nos complexos, contando repetições).</li></ul>
+<h3>Divisão e zeros</h3>
+<div class="formula">$P(x)=(x-k)\,Q(x)+R$</div>
+<ul><li><strong>Teorema do resto</strong>: o resto da divisão por $x-k$ é $P(k)$.</li><li><strong>Teorema do fator</strong>: se $P(k)=0$, então $x-k$ é um fator e $k$ é um zero.</li><li>A <strong>regra de Ruffini</strong> faz esta divisão só com os coeficientes.</li><li>Com coeficientes inteiros, os zeros inteiros são divisores de $a_0$.</li></ul>
+<h3>Produtos notáveis</h3>
+<div class="formula">$(a\pm b)^2=a^2\pm2ab+b^2\qquad (a-b)(a+b)=a^2-b^2$</div>`,
+  lab(host) {
+    fnLab(host, [["a", "a (x⁴)", -2, 2, .25, .25], ["b", "b (x³)", -3, 3, .5, 0], ["c", "c (x²)", -6, 6, .5, -2], ["d", "d (x)", -6, 6, .5, 0], ["e", "e (termo independente)", -8, 8, .5, 2], ["k", "k (dividir por x − k)", -5, 5, .5, 1]], ({ a, b, c, d, e, k }) => {
+      const cs = semZeros([a, b, c, d, e]), n = cs.length - 1, f = x => valor(cs, x), z = n ? zerosReais(cs) : [];
+      return { eq: `P(x)=${poly(cs)}`, fns: [{ f }], points: [...z.map(x => ({ x, y: 0, color: "--green" })), pt(k, f(k), `P(${fmt(k)}) = ${fmt(f(k), 2)}`)],
+        facts: [["Grau", cs.length === 1 && !cs[0] ? "não definido (polinómio nulo)" : `$${n}$`], ["Zeros reais (verde)", z.length ? z.map(x => `$${T(x, 2)}$`).join("; ") : n || !cs[0] ? (cs[0] ? "nenhum" : "todos") : "nenhum"], ["Resto de P(x) ÷ (x − k)", `$P(${T(k)})=${T(f(k))}$`], ["Termo independente", `$P(0)=${T(f(0))}$`]] };
+    });
+  },
+  example: {
+    fields: [["a", "x⁴", "0"], ["b", "x³", "1"], ["c", "x²", "-2"], ["d", "x", "-5"], ["e", "termo indep.", "6"], ["k", "dividir por x − k, k =", "1"]],
+    rand: () => { const r = [rint(-3, -1), rint(1, 2), rint(3, 4)], k = pick([...r, rnz(-3, 3)]); return { a: "0", b: "1", c: String(-(r[0] + r[1] + r[2])), d: String(r[0] * r[1] + r[0] * r[2] + r[1] * r[2]), e: String(-r[0] * r[1] * r[2]), k: String(k) }; },
+    make({ a, b, c, d, e, k }) {
+      const cs = semZeros([a, b, c, d, e]), n = cs.length - 1, f = x => valor(cs, x);
+      if (!n) throw new Error("Escreve pelo menos um coeficiente de x diferente de 0.");
+      const { q, r } = ruffini(cs, k);
+      const steps = [`Polinómio: $P(x)=${poly(cs)}$, de grau $${n}$.`, `Regra de Ruffini para dividir por $x ${S(-k)}$:${tabelaRuffini(cs, k)}`,
+        `Quociente $Q(x)=${poly(q)}$ e resto $R=${T(r)}$, ou seja: $P(x)=(x ${S(-k)})(${poly(q)}) ${S(r)}$.`,
+        zero(r) ? `Como o resto é 0, $x ${S(-k)}$ é um <strong>fator</strong> e $${T(k)}$ é um zero.` : `Pelo teorema do resto, $P(${T(k)})=${T(r)}$. Não é 0, logo $${T(k)}$ não é um zero.`];
+      const { raizes, resto } = fatorizar(cs);
+      if (raizes.length) {
+        const vezes = new Map();
+        raizes.forEach(([p, m]) => { const nome = p === 0 ? "x" : `\\left(x ${p / m < 0 ? "+" : "-"} ${frac(Math.abs(p), Math.abs(m))}\\right)`; vezes.set(nome, (vezes.get(nome) || 0) + 1); });
+        const fatores = [...vezes].map(([nome, n]) => n > 1 ? `${nome}^{${n}}` : nome);
+        const lider = resto.length === 1 ? (resto[0] === 1 ? "" : resto[0] === -1 ? "-" : T(resto[0])) : "";
+        steps.push(`Fatorização: $P(x)=${lider}${fatores.join("")}${resto.length > 1 ? `\\left(${poly(resto)}\\right)` : ""}$.`);
+      }
+      const z = zerosReais(cs);
+      steps.push(z.length ? `Zeros reais (entre −20 e 20): ${z.map(x => `$${T(x)}$`).join(", ")}.` : "Não tem zeros reais entre −20 e 20.");
+      if (resto.length === 3 && resto[1] ** 2 - 4 * resto[0] * resto[2] < 0) steps.push(`O fator $${poly(resto)}$ tem $\\Delta\\lt0$: não se decompõe mais nos reais (ver a função do 2.º grau).`);
+      return { steps, fns: [{ f }], points: [...z.map(x => ({ x, y: 0, color: "--green" })), pt(k, f(k))] };
+    }
+  },
+  quiz: [
+    () => { const n = rint(2, 4), m = rint(1, 3); return QN(`Se $P$ tem grau $${n}$ e $Q$ tem grau $${m}$, qual é o grau de $P\\cdot Q$?`, n + m, [n * m, Math.max(n, m), n + m + 1], "Os termos de maior grau multiplicam-se e os expoentes somam-se."); },
+    () => { const cs = [1, rint(-3, 3), rint(-4, 4), rint(-5, 5)], k = rnz(-3, 3), v = valor(cs, k); return QN(`Qual é o resto da divisão de $${poly(cs)}$ por $x ${S(-k)}$?`, v, [valor(cs, -k), cs[3], v + k], `Teorema do resto: $R=P(${k})=${v}$.`); },
+    () => { const r = rnz(-4, 4), s = rnz(-4, 4); return Q(`Quanto é $(x ${S(r)})(x ${S(s)})$?`, `$${poly([1, r + s, r * s])}$`, [`$${poly([1, r * s, r + s])}$`, `$${poly([1, 0, r * s])}$`, `$${poly([1, r + s, -r * s])}$`, `$${poly([1, -(r + s), r * s])}$`], "Multiplica todos os termos por todos."); },
+    () => { const m = rint(2, 7); return Q(`Como se fatoriza $x^2-${m * m}$?`, `$(x-${m})(x+${m})$`, [`$(x-${m})^2$`, `$(x+${m})^2$`, `$(x-${m * m})(x+1)$`], "Diferença de quadrados."); },
+    () => { const k = rnz(-3, 3), b = rint(-4, 4), m = -(k * k + b * k); return QN(`Para que valor de $m$ o polinómio $${poly([1, b, 0])}+m$ é divisível por $x ${S(-k)}$?`, m, [-m, k, m + k], `É preciso $P(${k})=0$, ou seja, $${k * k} ${S(b * k)}+m=0$.`); },
+    () => { const a = rnz(-4, 4), b = rnz(-5, 5), c = rnz(-4, 4), d = rnz(-5, 5); return Q(`Quanto é $(${poly([a, b, 0])})+(${poly([c, d])})$?`, `$${poly([a, b + c, d])}$`, [`$${poly([a + c, b + d, 0])}$`, `$${poly([a, b - c, d])}$`, `$${poly([a, b + c, -d])}$`, `$${poly([a + c, b, d])}$`], "Só se juntam termos com o mesmo expoente."); },
+    () => { const r = rint(-4, -1), s = rint(1, 4), f = x => .5 * (x - r) * (x - s) * (x - s - 2), F = (p, q, t) => `$(x ${S(-p)})(x ${S(-q)})(x ${S(-t)})$`; return Q("Que fatores correspondem aos zeros do gráfico?", F(r, s, s + 2), [F(-r, -s, -s - 2), F(r - 1, s, s + 2), F(r, s + 1, s + 3)], `A curva corta o eixo em $${r}$, $${s}$ e $${s + 2}$.`, { fns: [{ f }], span: 18 }); }
   ]
 });
 

@@ -14,7 +14,8 @@ A pasta `web` é a aplicação completa. Abre `web/index.html` num navegador.
 
 ## Temas
 
-- Funções: conceito, 1.º, 2.º e 3.º grau, módulo, exponencial, logarítmica, raiz, racional, trigonométricas
+- **Calculadora gráfica**: teclado matemático, funções, equações, inequações e contas com resolução passo a passo (`web/cas.js`), gráfico, domínio, zeros, assíntotas, derivada, extremos, concavidade, área, interseções e tabela de valores
+- Funções: conceito, 1.º, 2.º (incluindo Δ negativo e raízes complexas) e 3.º grau, polinómios, módulo, exponencial, logarítmica, raiz, racional, trigonométricas
 - Trigonometria, dízimas periódicas, π, e, números complexos
 - Limites, derivadas, integrais
 - Laboratório de gráficos e teste geral

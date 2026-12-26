@@ -63,6 +63,18 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 .error{color:var(--red);font-weight:700}
 .tablewrap{overflow-x:auto}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border:1px solid var(--line);padding:5px 12px;text-align:right}
+.steps table{margin-top:8px}
+[hidden]{display:none!important}
+.calclink{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);border-color:var(--blue);background:var(--blue-soft)}
+.crow{margin-bottom:10px}.cline{display:flex;gap:8px;align-items:center}.cline input{flex:1;font:1.3rem ui-monospace,monospace;padding:10px 12px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.preview{min-height:1.6em;padding:4px 20px;font-size:1.2rem;overflow-x:auto}.preview.bad{color:var(--muted);font-size:.9rem}
+#kb{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0}.kgroup{flex:1 1 220px}.kgroup.nums{flex:2 1 300px}.kgroup h3{font-size:.8rem;color:var(--muted);font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}.nums .keys{grid-template-columns:repeat(6,1fr)}
+.keys button{padding:9px 2px;font-size:1.05rem}
+.answer{border-color:var(--green);background:var(--green-soft);overflow-x:auto}.answer b{display:block;font-size:.85rem;color:var(--muted);font-weight:400}.answer div{font-size:1.2rem}
+summary{cursor:pointer;font:600 1.1rem var(--display)}details[open]>summary{margin-bottom:12px}
+#out{scroll-margin-top:64px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:26px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);overflow:hidden;display:flex;flex-direction:column}
 .tile:hover{border-color:var(--blue)}

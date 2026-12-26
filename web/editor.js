@@ -5,7 +5,7 @@
 function latexToText(latex) {
   const tk = String(latex).match(/\\[a-zA-Z]+|\\.|[^\s]/g) || [];
   let i = 0;
-  const FN = { sin: "sin", cos: "cos", tan: "tan", tg: "tan", ln: "ln", log: "log", exp: "exp", arcsin: "asin", arccos: "acos", arctan: "atan", pi: "pi" };
+  const FN = { sin: "sin", cos: "cos", tan: "tan", tg: "tan", ln: "ln", log: "log", exp: "exp", arcsin: "asin", arccos: "acos", arctan: "atan", pi: "pi", cot: "cot", sec: "sec", csc: "csc", sinh: "sinh", cosh: "cosh", tanh: "tanh" };
   const SYM = { cdot: "*", times: "*", ast: "*", div: "/", colon: "/", le: "≤", leq: "≤", leqslant: "≤", ge: "≥", geq: "≥", geqslant: "≥", lt: "<", gt: ">", degree: "°", circ: "°", exponentialE: " e ", lvert: "|", rvert: "|", vert: "|", mid: "|", lbrack: "(", rbrack: ")", lparen: "(", rparen: ")", minus: "-" };
   const SPACE = [",", ";", ":", "!", " "];
   const word = () => { let w = ""; if (tk[i] === "{") { i++; while (i < tk.length && tk[i] !== "}") w += tk[i++]; i++; } else w = tk[i++] || ""; return w; };
@@ -20,6 +20,8 @@ function latexToText(latex) {
     if (t[0] !== "\\") return t;
     const c = t.slice(1);
     if (c === "frac" || c === "dfrac" || c === "tfrac") { const a = arg(), b = arg(); if (!a.trim() || !b.trim()) throw new Error("Falta preencher a fração."); return `((${a})/(${b}))`; }
+    if (c === "binom") { const a = arg(), b = arg(); if (!a.trim() || !b.trim()) throw new Error("Falta um dos números da combinação."); return ` comb(${a})(${b})`; }
+    if (c === "exclam") return "!";
     if (c === "sqrt") {
       let n = "";
       if (tk[i] === "[") { i++; n = list("]").trim(); i++; }
@@ -72,7 +74,7 @@ function leaveGroups(mf) {
 function setupMathField(mf, latex) {
   mf.menuItems = [];
   mf.smartMode = false;
-  const short = { ...mf.inlineShortcuts, log: "\\log", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", sen: "\\sin", tg: "\\tan", raiz: "\\sqrt{#?}", "<=": "\\le", ">=": "\\ge" };
+  const short = { ...mf.inlineShortcuts, log: "\\log", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", sen: "\\sin", tg: "\\tan", raiz: "\\sqrt{#?}", cot: "\\cot", sec: "\\sec", cosec: "\\csc", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh", "<=": "\\le", ">=": "\\ge" };
   delete short.xx;
   mf.inlineShortcuts = short;
   mf.value = latex;

@@ -3,7 +3,6 @@
    Antes de escrever calcula-se o «esqueleto» de cada letra (a linha do meio do traço);
    o lápis percorre-o e cada píxel de tinta aparece quando a ponta passa ali perto. */
 const CALM = window.matchMedia("(prefers-reduced-motion: reduce)");
-const PENCIL = `<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M2 62L9 43L21 55Z" fill="#ecd0a4"/><path d="M2 62L5 54L10 59Z" fill="#2b2b33"/><path d="M9 43L44 8L56 20L21 55Z" fill="#f4b71f"/><path d="M9 43L44 8L48 12L13 47Z" fill="#ffd04a"/><path d="M44 8L49 3L61 15L56 20Z" fill="#b9bfca"/><path d="M49 3L52 1Q55 -1 58 2L62 6Q65 9 63 12L61 15Z" fill="#e8807d"/></svg>`;
 /* velocidade do lápis: quanto maior, mais devagar (guardada neste aparelho) */
 const SPEEDS = { devagar: 3, normal: 1.8, rapido: 1 };
 let speedName = "normal";
@@ -13,13 +12,6 @@ const speedSelect = document.getElementById("speed");
 if (speedSelect) {
   speedSelect.value = speedName;
   speedSelect.onchange = () => { speedName = speedSelect.value; try { localStorage.setItem("mathlearning.lapis", speedName); } catch (e) {} };
-}
-function pencil(host) {
-  const p = document.createElement("span");
-  p.className = "pencil"; p.innerHTML = PENCIL; host.appendChild(p);
-  /* a ponta do lápis fica em (x, y) */
-  p.at = (x, y) => { p.style.transform = `translate3d(${x - 2}px, ${y - 54}px, 0)`; };
-  return p;
 }
 /* a folha acompanha o lápis, devagar, até o utilizador mexer no scroll */
 let FOLLOW = false;
@@ -182,7 +174,7 @@ function tipAt(plan, d, from) {
 }
 /* palavras, traços de fração e raízes de um elemento, pela ordem em que se escrevem */
 function pieces(node) {
-  const root = node.shadowRoot || node, box = node.getBoundingClientRect(), units = [], range = document.createRange();
+  const field = !!node.shadowRoot, root = node.shadowRoot || node, box = node.getBoundingClientRect(), units = [], range = document.createRange();
   const rel = r => ({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height });
   const place = (u, el) => {
     /* numerador, traço e denominador escrevem-se juntos, por esta ordem */
@@ -204,16 +196,18 @@ function pieces(node) {
       range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length);
       const r = range.getClientRects()[0];
       if (!r || r.width < 1 || r.height < 6 || r.right <= box.left || r.left >= box.right) continue;
-      place({ text: m[0], font, size, color: cs.color, ...rel(r) }, el);
+      /* contas a lápis, títulos a caneta vermelha, texto a caneta azul */
+    const tool = el.closest(".katex, math-field") || field ? "lapis" : el.closest("h1, h2, h3, summary, .answer b, .s1") ? "vermelha" : "azul";
+    place({ text: m[0], font, size, color: cs.color, tool, ...rel(r) }, el);
     }
   }
   root.querySelectorAll(".katex .frac-line, .katex .overline-line").forEach(el => {
     const r = rel(el.getBoundingClientRect()), cs = getComputedStyle(el), width = Math.max(1, parseFloat(cs.borderBottomWidth));
-    place({ ...r, color: cs.color, width, path: [[0, r.h - width / 2], [r.w, r.h - width / 2]] }, el);
+    place({ ...r, tool: "lapis", color: cs.color, width, path: [[0, r.h - width / 2], [r.w, r.h - width / 2]] }, el);
   });
   root.querySelectorAll(".katex .sqrt .hide-tail").forEach(el => {
     const r = rel(el.getBoundingClientRect()), k = r.h;
-    place({ ...r, color: getComputedStyle(el).color, width: 1.3, path: [[0, k * .62], [Math.min(3, k * .12), k * .55], [Math.min(k * .3, 7), k - 1], [Math.min(k * .55, 14), 1], [r.w, 1]] }, el);
+    place({ ...r, tool: "lapis", color: getComputedStyle(el).color, width: 1.3, path: [[0, k * .62], [Math.min(3, k * .12), k * .55], [Math.min(k * .3, 7), k - 1], [Math.min(k * .55, 14), 1], [r.w, 1]] }, el);
   });
   const gap = (parseFloat(getComputedStyle(node).lineHeight) || 28) * .6;
   units.sort((a, b) => a.mid - b.mid);
@@ -249,8 +243,10 @@ function write(node, done, { quick = false } = {}) {
   /* píxeis do ecrã por milissegundo; textos longos escrevem-se um pouco mais depressa */
   const total = plans.reduce((s, p) => s + p.total, 0) / SCALE;
   const speed = Math.max(.47 / slow(), total / (quick ? 3000 : 3400 * slow())) * SCALE;
-  let index = 0, clock = 0, cur = null, raf = 0, tip = null, before = null;
+  let index = 0, clock = 0, cur = null, raf = 0, tip = null, before = null, marking = null;
+  const marks = [...node.querySelectorAll("b, strong")].filter(el => !el.closest(".facts, .kgroup, .calclink"));
   const end = () => {
+    marking?.(); marking = null;
     cancelAnimationFrame(raf); layer.remove(); pen.remove();
     node.classList.remove("writing"); if (field) node.style.color = "";
   };
@@ -293,7 +289,13 @@ function write(node, done, { quick = false } = {}) {
       if (budget < rest) { clock += budget; break; }
       budget -= rest; ink(cur, cur.plan.total); index++; cur = null; clock = 0;
     }
-    if (index >= units.length) { end(); done?.(); return; }
+    if (index >= units.length) {
+      end();
+      /* no fim passa o marca-texto pelo que é importante */
+      marking = highlight(marks, host, slow(), () => { marking = null; done?.(); });
+      return;
+    }
+    pen.use(cur.u.tool);
     ink(cur, clock);
     const p = tipAt(cur.plan, clock, cur.s); cur.s = p.s;
     const x = left + cur.u.x - MARGIN + p.x / SCALE, y = top + cur.u.y - MARGIN + p.y / SCALE;

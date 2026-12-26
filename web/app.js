@@ -138,7 +138,7 @@ function render() {
   if (t) topicPage(t, r.tab); else if (r.id === "laboratorio") calculator(); else if (r.id === "teste-geral") general(); else home();
   drawNav();
   const page = route().id;
-  if (page !== render.page) { main.classList.remove("turn"); void main.offsetWidth; main.classList.add("turn"); }
+  if (page !== render.page && !document.startViewTransition) { main.classList.remove("turn"); void main.offsetWidth; main.classList.add("turn"); }
   render.page = page;
   rise(main.querySelectorAll(".tile"));
 }
@@ -149,7 +149,11 @@ function rise(nodes) {
   nodes.forEach(n => { n.classList.add("wait"); riser.observe(n); });
 }
 let lastId = "";
-window.addEventListener("hashchange", () => { const id = route().id; render(); if (id !== lastId) window.scrollTo(0, 0); lastId = id; });
+window.addEventListener("hashchange", () => {
+  const id = route().id, change = () => { render(); if (id !== lastId) window.scrollTo(0, 0); lastId = id; };
+  /* entre páginas diferentes, a folha vira */
+  if (document.startViewTransition && !CALM.matches && id !== lastId) document.startViewTransition(change); else change();
+});
 window.addEventListener("resize", thumbs);
 lastId = route().id;
 render();

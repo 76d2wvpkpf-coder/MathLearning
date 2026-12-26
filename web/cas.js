@@ -11,8 +11,8 @@ const CAS = (() => {
 
   /* ---------- leitura ---------- */
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹", SUB = "₀₁₂₃₄₅₆₇₈₉";
-  const NAMES = ["arcsin", "arccos", "arctan", "arcsen", "arctg", "asin", "acos", "atan", "sqrt", "cbrt", "raiz", "sin", "sen", "cos", "tan", "tg", "log", "ln", "abs", "exp", "pi"];
-  const ALIAS = { arcsin: "asin", arcsen: "asin", arccos: "acos", arctan: "atan", arctg: "atan", raiz: "sqrt", sen: "sin", tg: "tan" };
+  const NAMES = ["comb", "sinh", "senh", "cosh", "tanh", "tgh", "cosec", "cotg", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "arcsen", "arctg", "asin", "acos", "atan", "sqrt", "cbrt", "raiz", "sin", "sen", "cos", "tan", "tg", "log", "ln", "abs", "exp", "pi"];
+  const ALIAS = { arcsin: "asin", arcsen: "asin", arccos: "acos", arctan: "atan", arctg: "atan", raiz: "sqrt", sen: "sin", tg: "tan", senh: "sinh", tgh: "tanh", cosec: "csc", cotg: "cot" };
   function normalize(src) {
     return String(src).trim().toLowerCase()
       .replace(/sin⁻¹|sen⁻¹/g, "asin").replace(/cos⁻¹/g, "acos").replace(/tan⁻¹|tg⁻¹/g, "atan")
@@ -33,7 +33,7 @@ const CAS = (() => {
       if (name) { out.push({ k: name === "pi" ? "const" : "fn", v: ALIAS[name] || name }); i += name.length; continue; }
       if (c === "x") { out.push({ k: "x" }); i++; continue; }
       if (c === "e") { out.push({ k: "const", v: "e" }); i++; continue; }
-      if ("+-*/^()|_°".includes(c)) { out.push({ k: c }); i++; continue; }
+      if ("+-*/^()|_°!".includes(c)) { out.push({ k: c }); i++; continue; }
       if (c === "y" || c === "t") throw new Error("Usa x como variável.");
       throw new Error(`Não reconheço «${s.slice(i, i + 6)}».`);
     }
@@ -59,7 +59,7 @@ const CAS = (() => {
     const unary = () => { if (peek() === "-") { i++; return neg(unary()); } if (peek() === "+") { i++; return unary(); } return power(); };
     const power = () => {
       let b = primary();
-      while (peek() === "°") { i++; b = div(mul(b, PI), num(180)); }
+      while (peek() === "°" || peek() === "!") b = tk[i++].k === "!" ? fn("fact", b) : div(mul(b, PI), num(180));
       if (peek() === "^") { i++; return pow(b, unary()); }
       return b;
     };
@@ -73,7 +73,10 @@ const CAS = (() => {
       else if (t.k === "const") r = t.v === "e" ? E : PI;
       else if (t.k === "(") { r = expr(); close(")"); }
       else if (t.k === "|") { bars++; r = fn("abs", expr()); close("|"); bars--; }
-      else if (t.k === "fn") {
+      else if (t.k === "fn" && t.v === "comb") {
+        const arg = () => { if (peek() !== "(") throw new Error("Falta um dos números da combinação."); i++; const r = expr(); close(")"); return r; };
+        const a = arg(); r = bin("comb", a, arg());
+      } else if (t.k === "fn") {
         let name = t.v, base, exp;
         if (name === "log" && peek() === "_") { i++; const b = tk[i++]; if (!b || b.k !== "num" || b.v <= 0 || b.v === 1) throw new Error("A base do logaritmo tem de ser um número positivo diferente de 1."); name = "logb"; base = b.v; }
         if (peek() === "^") { i++; exp = primary(); }
@@ -105,6 +108,10 @@ const CAS = (() => {
     return { kind: hasX(lhs) ? "fun" : "expr", lhs };
   }
 
+  /* ---------- fatorial e combinações (só inteiros não negativos) ---------- */
+  const fact = n => { if (!Number.isInteger(n) || n < 0 || n > 170) return NaN; let r = 1; for (let k = 2; k <= n; k++) r *= k; return r; };
+  const comb = (n, k) => { if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || n < 0 || k > n || n > 1000) return NaN; let r = 1; for (let i = 1; i <= Math.min(k, n - k); i++) r = r * (n - i + 1) / i; return Math.round(r); };
+
   /* ---------- avaliar ---------- */
   function ev(n, x) {
     switch (n.t) {
@@ -116,6 +123,7 @@ const CAS = (() => {
       case "sub": return ev(n.a, x) - ev(n.b, x);
       case "mul": return ev(n.a, x) * ev(n.b, x);
       case "div": { const b = ev(n.b, x); return Math.abs(b) < 1e-13 ? NaN : ev(n.a, x) / b; }
+      case "comb": return comb(ev(n.a, x), ev(n.b, x));
       case "pow": {
         const a = ev(n.a, x), b = ev(n.b, x);
         if (a < 0 && !Number.isInteger(b)) { const q = ratio(b, 99); return q && q[1] % 2 ? (q[0] % 2 ? -1 : 1) * Math.pow(-a, b) : NaN; }
@@ -137,6 +145,13 @@ const CAS = (() => {
           case "asin": return Math.asin(a);
           case "acos": return Math.acos(a);
           case "atan": return Math.atan(a);
+          case "cot": return Math.abs(Math.sin(a)) < 1e-12 ? NaN : Math.cos(a) / Math.sin(a);
+          case "sec": return Math.abs(Math.cos(a)) < 1e-12 ? NaN : 1 / Math.cos(a);
+          case "csc": return Math.abs(Math.sin(a)) < 1e-12 ? NaN : 1 / Math.sin(a);
+          case "sinh": return Math.sinh(a);
+          case "cosh": return Math.cosh(a);
+          case "tanh": return Math.tanh(a);
+          case "fact": return fact(a);
         }
       }
     }
@@ -192,6 +207,7 @@ const CAS = (() => {
         return dot ? `${a}\\cdot ${b}` : `${a}${n.a.t === "num" || b.startsWith("\\left") ? "" : "\\,"}${b}`;
       }
       case "div": return `\\dfrac{${tex(n.a)}}{${tex(n.b)}}`;
+      case "comb": return `\\dbinom{${tex(n.a)}}{${tex(n.b)}}`;
       case "pow": {
         const b = n.a.t === "fn" && n.a.n !== "abs" && n.a.n !== "sqrt" || prec(n.a) < 9 ? wrap(tex(n.a)) : tex(n.a);
         return `${b}^{${tex(n.b)}}`;
@@ -201,7 +217,8 @@ const CAS = (() => {
         if (n.n === "sqrt") return `\\sqrt{${a}}`;
         if (n.n === "cbrt") return `\\sqrt[3]{${a}}`;
         if (n.n === "abs") return `\\left|${a}\\right|`;
-        const name = { sin: "\\sin", cos: "\\cos", tan: "\\tan", ln: "\\ln", log: "\\log", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan" }[n.n] || `\\log_{${T(n.base)}}`;
+        if (n.n === "fact") return `${prec(n.a) < 9 ? wrap(a) : a}!`;
+        const name = { sin: "\\sin", cos: "\\cos", tan: "\\tan", ln: "\\ln", log: "\\log", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", cot: "\\cot", sec: "\\sec", csc: "\\csc", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh" }[n.n] || `\\log_{${T(n.base)}}`;
         return `${name}${wrap(a)}`;
       }
     }
@@ -275,6 +292,7 @@ const CAS = (() => {
   function derive(n, log) {
     const note = (name, rule, result) => { if (log) log.push({ name, rule, from: tex(n), to: tex(result) }); return result; };
     if (!hasX(n)) return num(0);
+    if (n.t === "comb" || (n.t === "fn" && n.n === "fact")) throw new Error("Os fatoriais e as combinações só existem em números inteiros: não se derivam.");
     switch (n.t) {
       case "x": return num(1);
       case "neg": return simp(neg(derive(n.a, log)));
@@ -321,7 +339,13 @@ const CAS = (() => {
           abs: ["(|u|)' = \\tfrac{u}{|u|}\\,u'", () => simp(mul(div(u, n), du))],
           asin: ["(\\arcsin u)' = \\tfrac{u'}{\\sqrt{1-u^2}}", () => over(fn("sqrt", sub(num(1), pow(u, num(2)))))],
           acos: ["(\\arccos u)' = -\\tfrac{u'}{\\sqrt{1-u^2}}", () => neg(over(fn("sqrt", sub(num(1), pow(u, num(2))))))],
-          atan: ["(\\arctan u)' = \\tfrac{u'}{1+u^2}", () => over(add(num(1), pow(u, num(2))))]
+          atan: ["(\\arctan u)' = \\tfrac{u'}{1+u^2}", () => over(add(num(1), pow(u, num(2))))],
+          cot: ["(\\cot u)' = -\\tfrac{u'}{\\sin^2 u}", () => neg(over(pow(fn("sin", u), num(2))))],
+          sec: ["(\\sec u)' = u'\\sec u\\tan u", () => chain(mul(fn("sec", u), fn("tan", u)))],
+          csc: ["(\\csc u)' = -u'\\csc u\\cot u", () => simp(neg(chain(mul(fn("csc", u), fn("cot", u)))))],
+          sinh: ["(\\sinh u)' = u'\\cosh u", () => chain(fn("cosh", u))],
+          cosh: ["(\\cosh u)' = u'\\sinh u", () => chain(fn("sinh", u))],
+          tanh: ["(\\tanh u)' = \\tfrac{u'}{\\cosh^2 u}", () => over(pow(fn("cosh", u), num(2)))]
         }[n.n];
         return note("Função composta", table[0], table[1]());
       }
@@ -527,6 +551,21 @@ const CAS = (() => {
           if (!ok) return none("Esse valor está fora do que a função inversa pode dar.");
           return next(a, clean(u.n === "asin" ? Math.sin(v) : u.n === "acos" ? Math.cos(v) : Math.tan(v)), "Aplicamos a função trigonométrica");
         }
+        case "sec": case "csc": case "cot": {
+          if (v === 0) return u.n === "cot" ? isolate(fn("cos", a), 0, steps, state, depth + 1) : none("Essa função nunca é zero.");
+          const other = u.n === "sec" ? "cos" : u.n === "csc" ? "sin" : "tan";
+          return next(fn(other, a), 1 / v, "Usamos o inverso");
+        }
+        case "sinh": return next(a, Math.asinh(v), "Aplicamos a função inversa do seno hiperbólico");
+        case "tanh": return Math.abs(v) >= 1 ? none("A tangente hiperbólica está sempre entre −1 e 1.") : next(a, Math.atanh(v), "Aplicamos a função inversa da tangente hiperbólica");
+        case "cosh": {
+          if (v < 1) return none("O cosseno hiperbólico nunca é menor que 1.");
+          const w = Math.acosh(v);
+          if (w < 1e-9) return next(a, 0, "O mínimo do cosseno hiperbólico é em 0");
+          steps.push(`O cosseno hiperbólico é par: $${tex(a)}=\\pm ${nice(w)}$.`);
+          const p = isolate(a, w, steps, state, depth + 1), q = isolate(a, -w, steps, state, depth + 1);
+          return p && q ? [...p, ...q] : null;
+        }
         case "sin": case "cos": case "tan": {
           const line = toPoly(a);
           if (!line || line.length !== 2 || depth > 0 && state.periodic) return null;
@@ -618,7 +657,8 @@ const CAS = (() => {
       if (k.t === "fn") {
         if (k.n === "sqrt") put(k.a, "≥", `${tex(k.a)}\\ge 0`);
         if (["ln", "log", "logb"].includes(k.n)) put(k.a, ">", `${tex(k.a)}\\gt 0`);
-        if (k.n === "tan") put(fn("cos", k.a), "≠", `\\cos\\left(${tex(k.a)}\\right)\\neq 0`);
+        if (k.n === "tan" || k.n === "sec") put(fn("cos", k.a), "≠", `\\cos\\left(${tex(k.a)}\\right)\\neq 0`);
+        if (k.n === "cot" || k.n === "csc") put(fn("sin", k.a), "≠", `\\sin\\left(${tex(k.a)}\\right)\\neq 0`);
         if (k.n === "asin" || k.n === "acos") put(sub(num(1), fn("abs", k.a)), "≥", `-1\\le ${tex(k.a)}\\le 1`);
       }
       if (k.t === "pow") {
@@ -659,7 +699,7 @@ const CAS = (() => {
     const conds = conditions(node);
     const ok = x => conds.every(c => test(c, x)) && isFinite(ev(node, x));
     if (!conds.length) return { conds, tex: "\\mathbb{R}", list: [{ a: -Infinity, b: Infinity }], breaks: [] };
-    const periodic = conds.some(c => some(c.arg, k => k.t === "fn" && ["sin", "cos", "tan"].includes(k.n)));
+    const periodic = conds.some(c => some(c.arg, k => k.t === "fn" && ["sin", "cos", "tan", "cot", "sec", "csc"].includes(k.n)));
     let breaks = [];
     for (const c of conds) { const p = toPoly(c.arg); breaks.push(...(p && p.length > 1 ? solvePoly(p, []).sols : scan(x => ev(c.arg, x)))); }
     breaks = uniq(breaks);

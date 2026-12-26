@@ -8,9 +8,12 @@ try { const s = JSON.parse(localStorage.getItem("mathlearning.calc") || "null");
 const KEYS = [
   { title: "Números e operações", cls: "nums", keys: [["7"], ["8"], ["9"], ["÷", "\\div "], ["(", "("], [")", ")"], ["4"], ["5"], ["6"], ["×", "\\times "], ["x", "x", "variável x"], ["^", "#@^{#?}", "elevado a"], ["1"], ["2"], ["3"], ["−", "-"], ["π", "\\pi ", "pi"], ["e", "e", "número e"], ["0"], [",", "{,}"], ["="], ["+"], ["<"], [">"]] },
   { title: "Frações, potências e raízes", keys: [["a⁄b", "\\frac{#@}{#?}", "fração"], ["x²", "#@^{2}", "ao quadrado"], ["x³", "#@^{3}", "ao cubo"], ["xⁿ", "#@^{#?}", "potência"], ["x⁻¹", "#@^{-1}", "inverso"], ["√", "\\sqrt{#0}", "raiz quadrada"], ["∛", "\\sqrt[3]{#0}", "raiz cúbica"], ["|x|", "\\left|#0\\right|", "módulo"], ["eˣ", "e^{#?}", "exponencial"], ["10ˣ", "10^{#?}", "potência de 10"], ["°", "^{\\circ}", "graus"], ["≤", "\\le "], ["≥", "\\ge "]] },
-  { title: "Funções", keys: [["ln", "\\ln\\left(#0\\right)"], ["log", "\\log\\left(#0\\right)"], ["log₂", "\\log_{2}\\left(#0\\right)"], ["sin", "\\sin\\left(#0\\right)"], ["cos", "\\cos\\left(#0\\right)"], ["tan", "\\tan\\left(#0\\right)"], ["sin⁻¹", "\\arcsin\\left(#0\\right)"], ["cos⁻¹", "\\arccos\\left(#0\\right)"], ["tan⁻¹", "\\arctan\\left(#0\\right)"]] }
+  { title: "Funções", keys: [["ln", "\\ln\\left(#0\\right)"], ["log", "\\log\\left(#0\\right)"], ["log₂", "\\log_{2}\\left(#0\\right)"], ["sin", "\\sin\\left(#0\\right)"], ["cos", "\\cos\\left(#0\\right)"], ["tan", "\\tan\\left(#0\\right)"], ["sin⁻¹", "\\arcsin\\left(#0\\right)"], ["cos⁻¹", "\\arccos\\left(#0\\right)"], ["tan⁻¹", "\\arctan\\left(#0\\right)"]] },
+  { title: "Mais trigonometria", keys: [["cot", "\\cot\\left(#0\\right)", "cotangente"], ["sec", "\\sec\\left(#0\\right)", "secante"], ["cosec", "\\csc\\left(#0\\right)", "cossecante"], ["sinh", "\\sinh\\left(#0\\right)", "seno hiperbólico"], ["cosh", "\\cosh\\left(#0\\right)", "cosseno hiperbólico"], ["tanh", "\\tanh\\left(#0\\right)", "tangente hiperbólica"]] },
+  { title: "Cálculo", keys: [["d⁄dx", "\\frac{d}{dx}\\left(#0\\right)", "derivada"], ["∫", "\\int #0\\,dx", "primitiva"], ["∫ₐᵇ", "\\int_{#?}^{#?}#?\\,dx", "integral definido"], ["lim", "\\lim_{x\\to #?}\\left(#?\\right)", "limite"], ["Σ", "\\sum_{n=#?}^{#?}#?", "somatório"], ["n", "n", "índice do somatório"], ["∞", "\\infty", "infinito"]] },
+  { title: "Outras operações", keys: [["n!", "#@!", "fatorial"], ["Cⁿₖ", "\\binom{#?}{#?}", "combinações"], ["ⁿ√", "\\sqrt[#?]{#?}", "raiz de índice n"], ["logₙ", "\\log_{#?}\\left(#?\\right)", "logaritmo de base n"]] }
 ];
-const CALC_EXAMPLES = [["Parábola", "x² − 2x − 3"], ["Δ negativo", "x² − 2x + 5 = 0"], ["Polinómio", "x³ − 2x² − 5x + 6"], ["Fração", "(x + 1)/(x − 2)"], ["Módulo", "|2x − 3| = 5"], ["Exponencial", "3·2^(x) − 1 = 23"], ["Logaritmo", "ln(x − 1) = 2"], ["Raiz", "√(x + 4)"], ["Trigonometria", "sin(x) = 1/2"], ["Inequação", "x² − 4 ≤ 0"], ["Conta", "(2 + 3)² × 4 − √(81)"]];
+const CALC_EXAMPLES = [["Parábola", "x² − 2x − 3"], ["Δ negativo", "x² − 2x + 5 = 0"], ["Polinómio", "x³ − 2x² − 5x + 6"], ["Fração", "(x + 1)/(x − 2)"], ["Módulo", "|2x − 3| = 5"], ["Exponencial", "3·2^(x) − 1 = 23"], ["Logaritmo", "ln(x − 1) = 2"], ["Raiz", "√(x + 4)"], ["Trigonometria", "sin(x) = 1/2"], ["Inequação", "x² − 4 ≤ 0"], ["Conta", "(2 + 3)² × 4 − √(81)"], ["Derivada", null, "\\frac{d}{dx}\\left(x^{3}-3x\\right)"], ["Integral", null, "\\int_{0}^{2}x^{2}\\,dx"], ["Limite", null, "\\lim_{x\\to 0}\\left(\\frac{\\sin\\left(x\\right)}{x}\\right)"], ["Somatório", null, "\\sum_{n=1}^{5}n^{2}"], ["Combinações", null, "\\binom{5}{2}+4!"]];
 
 /* janela do gráfico à volta dos pontos importantes */
 function calcView(fs, points) {
@@ -32,7 +35,7 @@ function analyse(node) {
   const has = names => (function walk(n) { return (n.t === "fn" && names.includes(n.n)) || [n.a, n.b].some(k => k && walk(k)); })(S);
   const expo = (function walk(n) { return (n.t === "pow" && CAS.hasX(n.b)) || [n.a, n.b].some(k => k && walk(k)); })(S);
   const kind = poly ? (poly.length <= 1 ? "constante" : poly.length === 2 ? "polinomial do 1.º grau (reta)" : poly.length === 3 ? "polinomial do 2.º grau (parábola)" : `polinomial de grau ${poly.length - 1}`)
-    : rat ? "racional (quociente de polinómios)" : has(["sin", "cos", "tan"]) ? "trigonométrica" : expo ? "exponencial" : has(["ln", "log", "logb"]) ? "logarítmica" : has(["sqrt", "cbrt"]) ? "com radicais" : has(["abs"]) ? "com módulo" : "composta";
+    : rat ? "racional (quociente de polinómios)" : has(["sin", "cos", "tan", "cot", "sec", "csc"]) ? "trigonométrica" : has(["sinh", "cosh", "tanh"]) ? "hiperbólica" : expo ? "exponencial" : has(["ln", "log", "logb"]) ? "logarítmica" : has(["sqrt", "cbrt"]) ? "com radicais" : has(["abs"]) ? "com módulo" : "composta";
   const sym = (() => {
     let even = true, odd = true, n = 0;
     for (const x of [.37, 1.13, 2.71, 4.9, 7.3]) { const a = f(x), b = f(-x); if (isFinite(a) !== isFinite(b)) return "nem par nem ímpar"; if (!isFinite(a)) continue; n++; const tol = 1e-8 * Math.max(1, Math.abs(a)); if (Math.abs(a - b) > tol) even = false; if (Math.abs(a + b) > tol) odd = false; }
@@ -89,7 +92,7 @@ function analyse(node) {
   if (dr && dr.q.length > 1) ds.push(`Desenvolvendo: $f'(x)=\\dfrac{${CAS.polyTex(dr.p)}}{${CAS.polyTex(dr.q)}}$.`);
   sections.push(["Derivada, passo a passo", ds]);
 
-  const periodic = dom.periodic || has(["sin", "cos", "tan"]);
+  const periodic = dom.periodic || has(["sin", "cos", "tan", "cot", "sec", "csc"]);
   const window_ = periodic ? [-10, 10] : [-60, 60];
   const scanD = g => { const p = CAS.toRat(g); if (p && p.p.length > 1) return CAS.solvePoly(p.p, []).sols; if (p) return []; return CAS.scan(x => CAS.ev(g, x), window_[0], window_[1], 12000); };
   const signTable = (g, breaks) => {
@@ -147,7 +150,14 @@ function calculator() {
   const fields = () => [...rows.querySelectorAll("math-field")];
   const textOf = mf => latexToText(mf.value);
   const save = () => { calcState.latex = fields().map(f => f.value); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} };
-  const show = () => { save(); run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  let erasing = false;
+  const show = () => {
+    const go = () => { erasing = false; if (!out.isConnected) return; run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    save();
+    if (erasing) return;
+    /* a resolução anterior apaga-se com a borracha antes de começar a nova */
+    if (out.children.length) { erasing = true; out.reveal?.stop(); erase(out, go); } else go();
+  };
   const addRow = latex => {
     const n = fields().length;
     const row = el(`<div class="crow"><div class="cline"><i class="dot" style="background:var(${CALC_COLORS[n]})"></i>${n ? `<button type="button" aria-label="Remover esta expressão">✕</button>` : ""}</div></div>`);
@@ -173,11 +183,16 @@ function calculator() {
   };
   main.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
     const mf = active || fields()[0]; mf.focus();
-    if (b.dataset.act === "clear") mf.value = ""; else mf.executeCommand(b.dataset.act);
+    if (b.dataset.act === "clear") {
+      const wipe = () => { mf.value = ""; save(); if (out.children.length) { out.reveal?.stop(); erase(out, () => { if (!out.isConnected) return; out.innerHTML = ""; PLOTS.forEach(p => p.ro.disconnect()); PLOTS.clear(); }); } };
+      if (mf.value) erase(mf, wipe); else wipe();
+      return;
+    }
+    mf.executeCommand(b.dataset.act);
     save();
   });
   $("#addf").onclick = () => { active = addRow(""); active.focus(); save(); };
-  CALC_EXAMPLES.forEach(([name, src]) => { const b = el(`<button type="button">${name}</button>`); b.title = src; b.onclick = () => { const mf = fields()[0]; mf.value = textToLatex(src); active = mf; mf.scrollIntoView({ behavior: "smooth", block: "nearest" }); write(mf, show); }; $(".chips").appendChild(b); });
+  CALC_EXAMPLES.forEach(([name, src, latex]) => { const b = el(`<button type="button">${name}</button>`); b.title = src || name; b.onclick = () => { const mf = fields()[0]; mf.value = latex || textToLatex(src); active = mf; mf.scrollIntoView({ behavior: "smooth", block: "nearest" }); write(mf, show); }; $(".chips").appendChild(b); });
 
   const list = (title, steps, open) => {
     const d = el(`<details class="card"><summary>${title}</summary><ol class="steps">${steps.map(s => `<li>${s}</li>`).join("")}</ol></details>`);
@@ -200,6 +215,13 @@ function calculator() {
   function run() {
     PLOTS.forEach(p => p.ro.disconnect()); PLOTS.clear(); out.innerHTML = "";
     const parsed = [];
+    const first = fields()[0];
+    if (first && first.value.trim()) {
+      try {
+        const op = OPS.parse(first.value);
+        if (op) { solveOp(op); reveal(out); return; }
+      } catch (e) { error(e.message); return; }
+    }
     for (const [n, mf] of fields().entries()) {
       if (!mf.value.trim()) continue;
       try { parsed.push({ ...CAS.parse(textOf(mf)), color: CALC_COLORS[n] }); }
@@ -208,6 +230,62 @@ function calculator() {
     if (!parsed.length) { if (!out.children.length) error("Escreve uma expressão primeiro."); return; }
     try { solveAll(parsed); } catch (e) { console.error(e); error("Não consegui resolver esta expressão. Experimenta escrevê-la de outra forma."); }
     reveal(out);
+  }
+  function solveOp(op) {
+    const f = x => CAS.ev(op.f, x), note = text => out.lastElementChild.appendChild(el(`<p>${text}</p>`));
+    const draw = (data, points, label) => graph(data, calcView(data.fns.map(q => q.f), points), label);
+    if (op.type === "deriv") {
+      const log = [], S = CAS.simp(op.f), d = CAS.simp(CAS.tidy(CAS.derive(S, log))), dp = CAS.toPoly(d);
+      const steps = [`Derivamos $f(x)=${CAS.tex(S)}$.`], used = new Set();
+      log.slice(-10).forEach(r => { if (used.has(r.name + r.from)) return; used.add(r.name + r.from); steps.push(`<em>${r.name}</em>, $${r.rule}$: a derivada de $${r.from}$ é $${r.to}$.`); });
+      const result = `$f'(x)=${dp ? CAS.polyTex(dp) : CAS.tex(d)}$`;
+      list("Derivada, passo a passo", [...steps, `<strong>Solução:</strong> ${result}.`], true);
+      answer(result);
+      draw({ fns: [{ f }, { f: x => CAS.ev(d, x), color: "--blue", dash: [6, 4] }] }, [], "Função e derivada");
+      note("Coral: a função. Azul tracejado: a derivada.");
+    } else if (op.type === "int") {
+      const r = OPS.antiderivative(op.f);
+      if (!r) return error("Não encontrei uma primitiva com as regras que conheço. Podes calcular um integral definido (∫ com limites): esse faz-se por aproximação.");
+      const result = `$\\displaystyle\\int ${CAS.tex(op.f)}\\,dx=${CAS.tex(r.F)}+C$`;
+      list("Primitiva, passo a passo", [`Procuramos uma função cuja derivada seja $${CAS.tex(op.f)}$.`, ...r.rules.map(x => `Usamos a regra $${x}$.`), `Conferimos: a derivada do resultado dá a função inicial. $C$ é uma constante qualquer.`, `<strong>Solução:</strong> ${result}.`], true);
+      answer(result);
+      draw({ fns: [{ f }, { f: x => CAS.ev(r.F, x), color: "--blue" }] }, [], "Função e primitiva");
+      note("Coral: a função. Azul: a primitiva com C = 0.");
+    } else if (op.type === "defint") {
+      const { a, b } = op, lo = Math.min(a, b), hi = Math.max(a, b);
+      if (!isFinite(a) || !isFinite(b)) return error("Ainda não calculo integrais com limites infinitos.");
+      let bad = CAS.domain(op.f).breaks.some(x => x >= lo && x <= hi && !isFinite(f(x)));
+      for (let k = 0; k <= 1000; k++) if (!isFinite(f(lo + (hi - lo) * k / 1000))) bad = true;
+      if (bad) return error("A função não está definida em todo o intervalo, por isso não calculo este integral.");
+      const r = OPS.antiderivative(op.f);
+      const approx = simpson(f, a, b), head = `\\displaystyle\\int_{${CAS.nice(a)}}^{${CAS.nice(b)}} ${CAS.tex(op.f)}\\,dx`;
+      let value = approx, exact = false;
+      const steps = [`Queremos $${head}$.`];
+      if (r) {
+        const Fa = CAS.ev(r.F, a), Fb = CAS.ev(r.F, b);
+        if (isFinite(Fa) && isFinite(Fb) && Math.abs(Fb - Fa - approx) < 1e-4 * Math.max(1, Math.abs(approx))) {
+          value = Fb - Fa; exact = true;
+          steps.push(...r.rules.map(x => `Usamos a regra $${x}$.`), `Uma primitiva é $F(x)=${CAS.tex(r.F)}$.`, `Pela fórmula de Barrow: $F(${CAS.nice(b)})-F(${CAS.nice(a)})=${CAS.nice(Fb)}-${Fa < 0 ? `(${CAS.nice(Fa)})` : CAS.nice(Fa)}=${CAS.nice(value)}$.`);
+        }
+      }
+      if (!exact) steps.push("Não uso uma primitiva aqui: somamos muitas fatias finas por baixo da curva (regra de Simpson), o que dá um valor <strong>aproximado</strong>.");
+      const result = `$${head}${exact ? `=${CAS.nice(value)}` : `\\approx ${T(value, 6)}`}$`;
+      list("Integral, passo a passo", [...steps, `<strong>Solução:</strong> ${result}.`], true);
+      answer(result);
+      const pts = [a, b].map(x => ({ x, y: f(x), color: "--green" }));
+      draw({ fns: [{ f }], points: pts, under: api => rects(f, a, b, 60)(api) }, [...pts, { x: lo, y: 0 }, { x: hi, y: 0 }], "Área do integral");
+      note("A área sombreada é o integral; o que fica abaixo do eixo conta como negativo.");
+    } else if (op.type === "lim") {
+      const r = OPS.limit(op.f, op.a, op.side);
+      list("Limite, passo a passo", r.steps, true);
+      answer(r.answer);
+      const pts = isFinite(op.a) && r.value !== null && isFinite(r.value) ? [{ x: op.a, y: r.value, hollow: !isFinite(f(op.a)), color: "--green" }] : [];
+      draw({ fns: [{ f }], points: pts }, isFinite(op.a) ? [{ x: op.a, y: pts[0]?.y ?? 0 }] : [], "Gráfico da função do limite");
+    } else {
+      const r = OPS.sum(op.f, op.a, op.b, op.v);
+      list("Somatório, passo a passo", r.steps, true);
+      answer(r.answer);
+    }
   }
   function solveAll(parsed) {
     const p = parsed[0];
@@ -228,6 +306,7 @@ function calculator() {
       const { card } = graph({ fns: [{ f }, ...(zeroRight ? [] : [{ f: g, color: "--blue" }])], points: pts, under }, view, "Gráfico da equação");
       card.appendChild(el(`<p>${zeroRight ? "As soluções são onde a curva cruza o eixo x." : "Coral: lado esquerdo. Azul: lado direito. As soluções são onde se cruzam."}${p.kind === "ineq" ? " A verde, a zona que respeita a inequação." : ""}</p>`));
     } else {
+      if (/"comb"|"fact"/.test(JSON.stringify(p.lhs))) return error("Os fatoriais e as combinações só existem em números inteiros: usa-os em contas ou no somatório, sem x.");
       const a = analyse(p.lhs), funs = parsed.filter(q => q.kind === "fun");
       const fns = funs.map(q => ({ f: x => CAS.ev(q.lhs, x), color: q.color }));
       const inter = [], points = a.points.slice();

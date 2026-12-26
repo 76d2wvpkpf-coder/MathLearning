@@ -117,6 +117,7 @@ function paint(ctx, w, h, view, data, opt = {}) {
   const ax = ease(part(0, .13)), ay = ease(part(.13, .26)), drawn = part(.26, 1);
   let tip = null;
   if (ax) line(0, Y(0), w * ax, Y(0), muted, 1.4);
+  const ruled = progress < .26 ? (ay ? { x: X(0), up: true } : { y: Y(0) }) : null;
   if (ay) line(X(0), h, X(0), h - h * ay, muted, 1.4);
   if (progress < 1) tip = ay ? { x: X(0), y: h - h * ay } : { x: w * ax, y: Y(0) };
   if (!opt.bare && progress >= .26) {
@@ -128,10 +129,11 @@ function paint(ctx, w, h, view, data, opt = {}) {
     for (let k = Math.ceil(y0 / stepY); k * stepY <= y1; k++) if (k) ctx.fillText(fmt(k * stepY), lx, Y(k * stepY));
     ctx.fillStyle = ink; ctx.fillText("x", w - 6, Math.min(Math.max(Y(0) - 10, 10), h - 10));
   }
-  const api = { X, Y, x0, x1, y0, y1, w, h, ctx, line, tip };
+  const api = { X, Y, x0, x1, y0, y1, w, h, ctx, line, tip, ruled };
   if (data.under && (opt.progress ?? 1) >= 1) data.under(api);
   const fns = data.fns || [];
   fns.forEach((fn, k) => {
+    if (drawn > 0 && drawn * fns.length > k && progress < 1) api.tool = (fn.color || "--coral") === "--blue" ? "azul" : "vermelha";
     const done = ease(Math.max(0, Math.min(1, drawn * fns.length - k)));
     if (!done) return;
     const path = []; let prev = null, length = 0;
@@ -217,7 +219,15 @@ class Plot {
     const fit = this.opt.fitY ?? 11;
     const span = this.opt.free ? this.view.span : Math.max(this.view.span, fit * w / h * (this.view.span / this.home.span));
     this.api = paint(ctx, w, h, { ...this.view, span }, this.data, { ...this.opt, progress: this.progress });
-    this.pen?.at(this.cv.offsetLeft + (this.api.tip?.x ?? -99), this.cv.offsetTop + (this.api.tip?.y ?? -99));
+    if (!this.pen) return;
+    const left = this.cv.offsetLeft, top = this.cv.offsetTop, r = this.api.ruled;
+    this.pen.use(this.api.tool || "lapis");
+    this.pen.at(left + (this.api.tip?.x ?? -99), top + (this.api.tip?.y ?? -99));
+    if (r) {
+      this.ruler ||= this.host.appendChild(Object.assign(document.createElement("span"), { className: "ruler" }));
+      this.ruler.style.cssText = r.up ? `left:${left + r.x}px;top:${top}px;width:30px;height:${h}px` : `left:${left}px;top:${top + r.y}px;width:${w}px;height:30px`;
+      this.ruler.classList.toggle("up", !!r.up);
+    } else { this.ruler?.remove(); this.ruler = null; }
   }
   /* da primeira vez que se vê, o gráfico é traçado a lápis */
   trace() {
@@ -235,7 +245,7 @@ class Plot {
     this.raf = requestAnimationFrame(frame);
   }
   finish() {
-    cancelAnimationFrame(this.raf); this.io?.disconnect(); this.pen?.remove(); this.pen = null;
+    cancelAnimationFrame(this.raf); this.io?.disconnect(); this.pen?.remove(); this.pen = null; this.ruler?.remove(); this.ruler = null;
     this.progress = 1; this.draw();
   }
 }

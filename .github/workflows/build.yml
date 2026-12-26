@@ -1,0 +1,37 @@
+name: MathLearning
+on:
+  push:
+    paths-ignore: ['README.md']  #'.github/workflows/mathlearning.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (macOS)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build -scheme MathLearning -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= 2>&1 | grep -E 'error:|warning:|\*\*'
+      - name: Build (iOS simulator)
+        run: |
+          set -o pipefail
+          xcodebuild build -scheme MathLearning -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E 'error:|warning:|\*\*'
+      - name: Open the app and take a screenshot
+        run: |
+          cd build/Build/Products/Release
+          test -f MathLearning.app/Contents/Resources/web/index.html
+          open MathLearning.app; sleep 8; pgrep -x MathLearning
+          screencapture -x "$GITHUB_WORKSPACE/build/screen.png" || true
+          ditto -c -k --keepParent MathLearning.app "$GITHUB_WORKSPACE/build/MathLearning.zip"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MathLearning
+          path: |
+            build/screen.png
+            build/MathLearning.zip

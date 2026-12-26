@@ -1,6 +1,6 @@
 # MathLearning
 
-Aplicação em português para aprender funções e outros temas de Matemática, com explicações intuitivas, gráficos interativos, exemplos resolvidos e testes.
+Aplicação para aprender funções e outros temas de Matemática, em português (de Portugal ou do Brasil), inglês ou espanhol, com explicações intuitivas, gráficos interativos, exemplos resolvidos e testes.
 
 ## Abrir no Xcode (iPhone, iPad e Mac)
 
@@ -14,10 +14,20 @@ A pasta `web` é a aplicação completa. Abre `web/index.html` num navegador.
 
 ## Temas
 
-- **Calculadora gráfica**: derivadas, primitivas e integrais, limites e somatórios (`web/operacoes.js`), trigonometria completa e hiperbólica, fatorial e combinações; escrita como no caderno (frações empilhadas, raízes e expoentes), resolução escrita a lápis linha por linha (e gráficos traçados a lápis), teclado matemático, funções, equações, inequações e contas com resolução passo a passo (`web/cas.js`), gráfico, domínio, zeros, assíntotas, derivada, extremos, concavidade, área, interseções e tabela de valores
+- **Calcular expressão**: derivadas, primitivas e integrais, limites e somatórios (`web/operacoes.js`), trigonometria completa e hiperbólica, fatorial e combinações; escrita como no caderno (frações empilhadas, raízes e expoentes), resolução escrita a lápis linha por linha (e gráficos traçados a lápis), teclado matemático, funções, equações, inequações e contas com resolução passo a passo (`web/cas.js`), gráfico, domínio, zeros, assíntotas, derivada, extremos, concavidade, área, interseções e tabela de valores
 - Funções: conceito, 1.º, 2.º (incluindo Δ negativo e raízes complexas) e 3.º grau, polinómios, módulo, exponencial, logarítmica, raiz, racional, trigonométricas
 - Trigonometria, dízimas periódicas, π, e, números complexos
 - Limites, derivadas, integrais
+- Álgebra linear: vetores, matrizes e determinantes
+- Em cada tema, uma página de teoria com teoremas, fórmulas explicadas e métodos de resolução
 - Laboratório de gráficos e teste geral
 
 As fórmulas usam [KaTeX](https://katex.org) (licença MIT, em `web/vendor/LICENSE`). O campo de escrita usa [MathLive](https://cortexjs.io/mathlive/) (licença MIT, em `web/vendor/mathlive/LICENSE.txt`). No topo escolhe-se a letra do caderno entre 24, com amostra de cada uma (por defeito, Playwrite PT), e a velocidade do lápis. O lápis segue o traço de cada letra (`web/lapis.js`). Escreve-se com o estojo completo (`web/materiais.js`): lápis nas contas, caneta azul no texto, vermelha nos títulos, marca-texto no que é importante, régua nos eixos e borracha a apagar. Ao mudar de página, a folha vira. As letras têm licença SIL Open Font License (`web/vendor/fonts-caderno/LICENSE.txt`).
+
+## Idiomas
+
+O texto de origem é o português de Portugal (`web/i18n.js`); as traduções estão em `web/i18n/` e só se carrega a do idioma escolhido.
+
+## Testar no iPhone ou no iPad
+
+No Xcode, escolher o aparelho (ligado por cabo, com o Modo de programador ativo em Definições › Privacidade e segurança) ou um simulador, e carregar em ▶.

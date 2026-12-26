@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MathLearning</title>
 <meta name="claude:search" content="MathLearning é uma aplicação em português para aprender funções, trigonometria, derivadas, integrais, números especiais e complexos. Tem uma calculadora gráfica com teclado matemático e resolução passo a passo. Cada tema tem explicação intuitiva, gráficos interativos, exemplos resolvidos que o utilizador cria e testes com correção.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,28 +15,31 @@
 <header class="top">
   <a class="brand" href="#inicio"><img src="icon.svg" alt="" width="36" height="36"><span>MathLearning</span></a>
   <div class="prefs">
-    <div class="pref"><span>Letra</span> <button type="button" id="letraBtn" aria-haspopup="dialog"><span></span></button></div>
-    <label class="pref"><span>Lápis</span> <select id="speed" aria-label="Velocidade do lápis"><option value="devagar">Devagar</option><option value="normal">Normal</option><option value="rapido">Rápido</option></select></label>
+    <label class="pref lang"><span data-tr="Idioma">Idioma</span> <select id="lang" data-tr-label="Idioma" aria-label="Idioma"></select></label>
+    <div class="pref"><span data-tr="Letra">Letra</span> <button type="button" id="letraBtn" aria-haspopup="dialog"><span></span></button></div>
+    <label class="pref"><span data-tr="Lápis">Lápis</span> <select id="speed" data-tr-label="Velocidade do lápis" aria-label="Velocidade do lápis"><option value="devagar" data-tr="Devagar">Devagar</option><option value="normal" data-tr="Normal">Normal</option><option value="rapido" data-tr="Rápido">Rápido</option></select></label>
   </div>
-  <button id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">Temas</button>
+  <button id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-tr="Temas">Temas</button>
 </header>
 <div class="shell">
-  <nav id="nav" aria-label="Temas"></nav>
+  <nav id="nav" aria-label="Temas" data-tr-label="Temas"></nav>
   <main id="main" tabindex="-1"></main>
 </div>
 <script src="vendor/katex.min.js"></script>
 <script src="vendor/auto-render.min.js"></script>
+<script src="i18n.js"></script>
 <script src="materiais.js"></script>
 <script src="lapis.js"></script>
 <script src="letras.js"></script>
 <script src="core.js"></script>
 <script src="funcoes.js"></script>
 <script src="temas.js"></script>
-<script src="vendor/mathlive/mathlive.min.js"></script>
+<script src="algebra.js"></script>
 <script src="cas.js"></script>
 <script src="editor.js"></script>
 <script src="operacoes.js"></script>
 <script src="calc.js"></script>
 <script src="app.js"></script>
+<script>translatePage();</script>
 </body>
 </html>

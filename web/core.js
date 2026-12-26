@@ -1,10 +1,10 @@
 "use strict";
 /* ---------- números ---------- */
 function fmt(n, d = 3) {
-  if (!isFinite(n)) return Number.isNaN(n) ? "indefinido" : (n > 0 ? "+∞" : "−∞");
+  if (!isFinite(n)) return Number.isNaN(n) ?  tr("indefinido") : (n > 0 ? "+∞" : "−∞");
   let v = Number(n.toFixed(d));
   if (Object.is(v, -0)) v = 0;
-  return String(v).replace(".", ",").replace("-", "−");
+  return String(v).replace(".", DEC).replace("-", "−");
 }
 /* número para LaTeX */
 function T(n, d = 3) { return fmt(n, d).replace("−", "-").replace(",", "{,}").replace("+∞", "+\\infty").replace("-∞", "-\\infty"); }
@@ -48,11 +48,11 @@ function compile(src) {
   const s = String(src).toLowerCase().replace(/−/g, "-").replace(/π/g, "pi").replace(/·|×/g, "*").replace(/÷/g, "/").replace(/²/g, "^2").replace(/³/g, "^3").replace(/√/g, "sqrt").replace(/(\d),(\d)/g, "$1.$2");
   const tk = []; const re = /\s*(\d+\.?\d*|\.\d+|sqrt|raiz|sin|sen|cos|tan|tg|ln|log|abs|exp|pi|x|e|[-+*/^()|])/y;
   let m, pos = 0;
-  while (pos < s.trimEnd().length) { re.lastIndex = pos; m = re.exec(s); if (!m) throw new Error(`Não reconheço «${s.slice(pos).trim().slice(0, 8)}».`); tk.push(m[1]); pos = re.lastIndex; }
-  if (!tk.length) throw new Error("Escreve uma expressão, por exemplo x^2 - 4.");
+  while (pos < s.trimEnd().length) { re.lastIndex = pos; m = re.exec(s); if (!m) throw new Error( tr`Não reconheço «${s.slice(pos).trim().slice(0, 8)}».`); tk.push(m[1]); pos = re.lastIndex; }
+  if (!tk.length) throw new Error( tr("Escreve uma expressão, por exemplo x^2 - 4."));
   let i = 0, bars = 0;
   const peek = () => tk[i];
-  const need = t => { if (tk[i++] !== t) throw new Error(`Falta «${t}».`); };
+  const need = t => { if (tk[i++] !== t) throw new Error( tr`Falta «${t}».`); };
   const starts = t => t !== undefined && (/^[\d.a-z(]/.test(t) || (t === "|" && !bars));
   function expr() { let a = term(); while (peek() === "+" || peek() === "-") { const op = tk[i++], b = term(), l = a; a = op === "+" ? x => l(x) + b(x) : x => l(x) - b(x); } return a; }
   function term() {
@@ -69,7 +69,7 @@ function compile(src) {
   function power() { const b = primary(); if (peek() === "^") { i++; const e = unary(); return x => Math.pow(b(x), e(x)); } return b; }
   function primary() {
     const t = tk[i++];
-    if (t === undefined) throw new Error("A expressão está incompleta.");
+    if (t === undefined) throw new Error( tr("A expressão está incompleta."));
     if (/^[\d.]/.test(t)) { const v = Number(t); return () => v; }
     if (t === "x") return x => x;
     if (t === "pi") return () => Math.PI;
@@ -77,10 +77,10 @@ function compile(src) {
     if (t === "(") { const a = expr(); need(")"); return a; }
     if (t === "|") { bars++; const a = expr(); need("|"); bars--; return x => Math.abs(a(x)); }
     if (FUNS[t]) { const f = FUNS[t]; need("("); const a = expr(); need(")"); return x => f(a(x)); }
-    throw new Error(`«${t}» está num sítio inesperado.`);
+    throw new Error( tr`«${t}» está num sítio inesperado.`);
   }
   const f = expr();
-  if (i < tk.length) throw new Error(`Sobra «${tk[i]}» no fim.`);
+  if (i < tk.length) throw new Error( tr`Sobra «${tk[i]}» no fim.`);
   return f;
 }
 const deriv = (f, x, h = 1e-5) => (f(x + h) - f(x - h)) / (2 * h);
@@ -180,7 +180,7 @@ class Plot {
     this.progress = CALM.matches ? 1 : 0;
     this.home = { cx: opt.cx || 0, cy: opt.cy || 0, span: opt.span || 14 }; this.view = { ...this.home };
     host.classList.add("plot");
-    host.innerHTML = `<canvas role="img" aria-label="${opt.label || "Gráfico da função"}"></canvas><div class="zoom"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button><button type="button" aria-label="Repor vista">⟲</button></div><div class="read"></div>`;
+    host.innerHTML = `<canvas role="img" aria-label="${opt.label ||  tr("Gráfico da função")}"></canvas><div class="zoom"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button><button type="button" aria-label="Repor vista">⟲</button></div><div class="read"></div>`;
     this.cv = host.querySelector("canvas"); this.read = host.querySelector(".read");
     const [zi, zo, zr] = host.querySelectorAll(".zoom button");
     zi.onclick = () => this.zoom(.7); zo.onclick = () => this.zoom(1 / .7); zr.onclick = () => { this.view = { ...this.home }; this.draw(); };
@@ -300,7 +300,7 @@ function reveal(root, { follow = true } = {}) {
   }
   if (!queue.length || CALM.matches) return;
   queue.forEach(n => n.classList.add("pending"));
-  const skip = el(`<button type="button" class="skip">Mostrar tudo</button>`); root.appendChild(skip);
+  const skip = el( tr`<button type="button" class="skip">Mostrar tudo</button>`); root.appendChild(skip);
   let timer, cancel = () => {};
   const stop = () => { clearTimeout(timer); cancel(); skip.remove(); };
   const showNode = n => n.classList.remove("pending");

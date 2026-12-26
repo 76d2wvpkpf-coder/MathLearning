@@ -34,17 +34,17 @@ const CAS = (() => {
       if (c === "x") { out.push({ k: "x" }); i++; continue; }
       if (c === "e") { out.push({ k: "const", v: "e" }); i++; continue; }
       if ("+-*/^()|_°!".includes(c)) { out.push({ k: c }); i++; continue; }
-      if (c === "y" || c === "t") throw new Error("Usa x como variável.");
-      throw new Error(`Não reconheço «${s.slice(i, i + 6)}».`);
+      if (c === "y" || c === "t") throw new Error( tr("Usa x como variável."));
+      throw new Error( tr`Não reconheço «${s.slice(i, i + 6)}».`);
     }
     return out;
   }
   function parseExpr(src) {
     const tk = tokenize(normalize(src));
-    if (!tk.length) throw new Error("Escreve uma expressão, por exemplo x² − 4.");
+    if (!tk.length) throw new Error( tr("Escreve uma expressão, por exemplo x² − 4."));
     let i = 0, bars = 0, depth = 0;
     const peek = () => tk[i] && tk[i].k;
-    const close = k => { if (peek() === k) i++; else if (i < tk.length || k === "|") throw new Error(`Falta «${k}».`); };
+    const close = k => { if (peek() === k) i++; else if (i < tk.length || k === "|") throw new Error( tr`Falta «${k}».`); };
     const starts = () => ["num", "x", "const", "fn", "("].includes(peek()) || (peek() === "|" && !bars);
     const expr = () => { let a = term(); while (peek() === "+" || peek() === "-") { const op = tk[i++].k; a = op === "+" ? add(a, term()) : sub(a, term()); } return a; };
     const term = () => {
@@ -65,8 +65,8 @@ const CAS = (() => {
     };
     const primary = () => {
       const t = tk[i++];
-      if (!t) throw new Error("A expressão está incompleta.");
-      if (++depth > 200) throw new Error("A expressão é demasiado complicada.");
+      if (!t) throw new Error( tr("A expressão está incompleta."));
+      if (++depth > 200) throw new Error( tr("A expressão é demasiado complicada."));
       let r;
       if (t.k === "num") r = num(t.v);
       else if (t.k === "x") r = X;
@@ -74,33 +74,33 @@ const CAS = (() => {
       else if (t.k === "(") { r = expr(); close(")"); }
       else if (t.k === "|") { bars++; r = fn("abs", expr()); close("|"); bars--; }
       else if (t.k === "fn" && t.v === "comb") {
-        const arg = () => { if (peek() !== "(") throw new Error("Falta um dos números da combinação."); i++; const r = expr(); close(")"); return r; };
+        const arg = () => { if (peek() !== "(") throw new Error( tr("Falta um dos números da combinação.")); i++; const r = expr(); close(")"); return r; };
         const a = arg(); r = bin("comb", a, arg());
       } else if (t.k === "fn") {
         let name = t.v, base, exp;
-        if (name === "log" && peek() === "_") { i++; const b = tk[i++]; if (!b || b.k !== "num" || b.v <= 0 || b.v === 1) throw new Error("A base do logaritmo tem de ser um número positivo diferente de 1."); name = "logb"; base = b.v; }
+        if (name === "log" && peek() === "_") { i++; const b = tk[i++]; if (!b || b.k !== "num" || b.v <= 0 || b.v === 1) throw new Error( tr("A base do logaritmo tem de ser um número positivo diferente de 1.")); name = "logb"; base = b.v; }
         if (peek() === "^") { i++; exp = primary(); }
         let arg;
         if (peek() === "(") { i++; arg = expr(); close(")"); }
         else if (starts()) arg = power();
-        else throw new Error("Falta o que vai dentro da função.");
+        else throw new Error( tr("Falta o que vai dentro da função."));
         r = name === "exp" ? pow(E, arg) : fn(name, arg, base);
         if (exp) r = pow(r, exp);
-      } else throw new Error(`«${t.k}» está num sítio inesperado.`);
+      } else throw new Error( tr`«${t.k}» está num sítio inesperado.`);
       depth--;
       return r;
     };
     const f = expr();
-    if (i < tk.length) throw new Error(`Sobra «${tk[i].v ?? tk[i].k}» no fim.`);
+    if (i < tk.length) throw new Error( tr`Sobra «${tk[i].v ?? tk[i].k}» no fim.`);
     return f;
   }
   /* devolve {kind: "expr"|"fun"|"eq"|"ineq", lhs, rhs, op} */
   function parse(src) {
     let s = normalize(src).replace(/^\s*(f\s*\(\s*x\s*\)|g\s*\(\s*x\s*\)|h\s*\(\s*x\s*\)|y)\s*=/, "");
     const parts = s.split(/(=|<|>|≤|≥)/);
-    if (parts.length > 3) throw new Error("Usa apenas um sinal =, <, >, ≤ ou ≥.");
+    if (parts.length > 3) throw new Error( tr("Usa apenas um sinal =, <, >, ≤ ou ≥."));
     if (parts.length === 3) {
-      if (!parts[0].trim() || !parts[2].trim()) throw new Error("Falta um dos lados.");
+      if (!parts[0].trim() || !parts[2].trim()) throw new Error( tr("Falta um dos lados."));
       const lhs = parseExpr(parts[0]), rhs = parseExpr(parts[2]);
       return { kind: parts[1] === "=" ? "eq" : "ineq", op: parts[1], lhs, rhs };
     }
@@ -292,36 +292,36 @@ const CAS = (() => {
   function derive(n, log) {
     const note = (name, rule, result) => { if (log) log.push({ name, rule, from: tex(n), to: tex(result) }); return result; };
     if (!hasX(n)) return num(0);
-    if (n.t === "comb" || (n.t === "fn" && n.n === "fact")) throw new Error("Os fatoriais e as combinações só existem em números inteiros: não se derivam.");
+    if (n.t === "comb" || (n.t === "fn" && n.n === "fact")) throw new Error( tr("Os fatoriais e as combinações só existem em números inteiros: não se derivam."));
     switch (n.t) {
       case "x": return num(1);
       case "neg": return simp(neg(derive(n.a, log)));
       case "add": case "sub": {
         const r = simp(bin(n.t, derive(n.a, log), derive(n.b, log)));
-        return note("Soma", "(u \\pm v)' = u' \\pm v'", r);
+        return note( tr("Soma"), "(u \\pm v)' = u' \\pm v'", r);
       }
       case "mul": {
-        if (!hasX(n.a)) return note("Constante vezes função", "(k\\,u)' = k\\,u'", simp(mul(n.a, derive(n.b, log))));
-        if (!hasX(n.b)) return note("Constante vezes função", "(k\\,u)' = k\\,u'", simp(mul(n.b, derive(n.a, log))));
-        return note("Produto", "(uv)' = u'v + uv'", simp(add(simp(mul(derive(n.a, log), n.b)), simp(mul(n.a, derive(n.b, log))))));
+        if (!hasX(n.a)) return note( tr("Constante vezes função"), "(k\\,u)' = k\\,u'", simp(mul(n.a, derive(n.b, log))));
+        if (!hasX(n.b)) return note( tr("Constante vezes função"), "(k\\,u)' = k\\,u'", simp(mul(n.b, derive(n.a, log))));
+        return note( tr("Produto"), "(uv)' = u'v + uv'", simp(add(simp(mul(derive(n.a, log), n.b)), simp(mul(n.a, derive(n.b, log))))));
       }
       case "div": {
-        if (!hasX(n.b)) return note("Dividir por constante", "\\left(\\tfrac{u}{k}\\right)' = \\tfrac{u'}{k}", simp(div(derive(n.a, log), n.b)));
+        if (!hasX(n.b)) return note( tr("Dividir por constante"), "\\left(\\tfrac{u}{k}\\right)' = \\tfrac{u'}{k}", simp(div(derive(n.a, log), n.b)));
         const top = simp(sub(simp(mul(derive(n.a, log), n.b)), simp(mul(n.a, derive(n.b, log)))));
-        return note("Quociente", "\\left(\\tfrac{u}{v}\\right)' = \\tfrac{u'v - uv'}{v^2}", div(top, pow(n.b, num(2))));
+        return note( tr("Quociente"), "\\left(\\tfrac{u}{v}\\right)' = \\tfrac{u'v - uv'}{v^2}", div(top, pow(n.b, num(2))));
       }
       case "pow": {
         const u = n.a, v = n.b;
         if (!hasX(v)) {
           const du = derive(u, log), e1 = simp(sub(v, num(1)));
-          return note(u.t === "x" ? "Potência" : "Potência (regra da cadeia)", "(u^{k})' = k\\,u^{k-1}u'", simp(mul(simp(mul(v, simp(pow(u, e1)))), du)));
+          return note(u.t === "x" ?  tr("Potência") :  tr("Potência (regra da cadeia)"), "(u^{k})' = k\\,u^{k-1}u'", simp(mul(simp(mul(v, simp(pow(u, e1)))), du)));
         }
         if (!hasX(u)) {
           const k = u.t === "const" && u.n === "e" ? num(1) : fn("ln", u);
-          return note("Exponencial", "(a^{u})' = a^{u}\\ln a\\,u'", simp(mul(simp(mul(n, k)), derive(v, log))));
+          return note( tr("Exponencial"), "(a^{u})' = a^{u}\\ln a\\,u'", simp(mul(simp(mul(n, k)), derive(v, log))));
         }
         const inner = simp(add(mul(derive(v, log), fn("ln", u)), div(mul(v, derive(u, log)), u)));
-        return note("Potência com x em cima e em baixo", "(u^v)' = u^v\\left(v'\\ln u + \\tfrac{v u'}{u}\\right)", simp(mul(n, inner)));
+        return note( tr("Potência com x em cima e em baixo"), "(u^v)' = u^v\\left(v'\\ln u + \\tfrac{v u'}{u}\\right)", simp(mul(n, inner)));
       }
       case "fn": {
         const u = n.a, du = derive(u, log);
@@ -347,7 +347,7 @@ const CAS = (() => {
           cosh: ["(\\cosh u)' = u'\\sinh u", () => chain(fn("sinh", u))],
           tanh: ["(\\tanh u)' = \\tfrac{u'}{\\cosh^2 u}", () => over(pow(fn("cosh", u), num(2)))]
         }[n.n];
-        return note("Função composta", table[0], table[1]());
+        return note( tr("Função composta"), table[0], table[1]());
       }
     }
     return num(0);
@@ -422,27 +422,27 @@ const CAS = (() => {
   function solvePoly(p, steps) {
     p = trim(p);
     const n = p.length - 1;
-    if (n === 0) { const all = Math.abs(p[0]) < 1e-10; steps.push(all ? "Fica $0=0$: é verdade para <strong>qualquer</strong> $x$." : `Fica $${nice(p[0])}=0$, que é falso: <strong>não há solução</strong>.`); return { sols: [], all }; }
-    if (n === 1) { const [a, b] = p, x = -b / a; if (b) steps.push(`Passamos o termo sem $x$ para o outro lado: $${polyTex([a, 0])}=${nice(-b)}$.`); if (a !== 1) steps.push(`Dividimos por $${nice(a)}$: $${eqs(x)}$.`); else steps.push(`$${eqs(x)}$.`); return { sols: [x] }; }
+    if (n === 0) { const all = Math.abs(p[0]) < 1e-10; steps.push(all ?  tr("Fica $0=0$: é verdade para <strong>qualquer</strong> $x$.") :  tr`Fica $${nice(p[0])}=0$, que é falso: <strong>não há solução</strong>.`); return { sols: [], all }; }
+    if (n === 1) { const [a, b] = p, x = -b / a; if (b) steps.push( tr`Passamos o termo sem $x$ para o outro lado: $${polyTex([a, 0])}=${nice(-b)}$.`); if (a !== 1) steps.push( tr`Dividimos por $${nice(a)}$: $${eqs(x)}$.`); else steps.push(`$${eqs(x)}$.`); return { sols: [x] }; }
     if (n === 2) {
       let [a, b, c] = p;
       const D = clean(b * b - 4 * a * c);
-      steps.push(`Equação do 2.º grau com $a=${nice(a)}$, $b=${nice(b)}$, $c=${nice(c)}$.`, `Discriminante: $\\Delta=b^2-4ac=${b < 0 ? `(${nice(b)})` : nice(b)}^2-4\\cdot ${a < 0 ? `(${nice(a)})` : nice(a)}\\cdot ${c < 0 ? `(${nice(c)})` : nice(c)}=${nice(D)}$.`);
+      steps.push( tr`Equação do 2.º grau com $a=${nice(a)}$, $b=${nice(b)}$, $c=${nice(c)}$.`, `Discriminante: $\\Delta=b^2-4ac=${b < 0 ? `(${nice(b)})` : nice(b)}^2-4\\cdot ${a < 0 ? `(${nice(a)})` : nice(a)}\\cdot ${c < 0 ? `(${nice(c)})` : nice(c)}=${nice(D)}$.`);
       const xv = -b / (2 * a);
       if (D < 0) {
         const im = Math.sqrt(-D) / (2 * Math.abs(a));
-        steps.push(`Como $\\Delta\\lt0$, <strong>não há soluções reais</strong>.`, `Nos complexos, com $i^2=-1$: $x=\\dfrac{-b\\pm i\\sqrt{-\\Delta}}{2a}$, ou seja, $x_1=${nice(xv)}+${nice(im)}\\,i$ e $x_2=${nice(xv)}-${nice(im)}\\,i$.`);
+        steps.push( tr`Como $\\Delta\\lt0$, <strong>não há soluções reais</strong>.`,  tr`Nos complexos, com $i^2=-1$: $x=\\dfrac{-b\\pm i\\sqrt{-\\Delta}}{2a}$, ou seja, $x_1=${nice(xv)}+${nice(im)}\\,i$ e $x_2=${nice(xv)}-${nice(im)}\\,i$.`);
         return { sols: [], complex: [xv, im] };
       }
-      if (D === 0) { steps.push(`Como $\\Delta=0$, há uma solução (dupla): $x=-\\dfrac{b}{2a}$, logo $${eqs(xv)}$.`); return { sols: [xv] }; }
+      if (D === 0) { steps.push( tr`Como $\\Delta=0$, há uma solução (dupla): $x=-\\dfrac{b}{2a}$, logo $${eqs(xv)}$.`); return { sols: [xv] }; }
       const x1 = (-b - Math.sqrt(D)) / (2 * a), x2 = (-b + Math.sqrt(D)) / (2 * a), s = [x1, x2].sort((u, v) => u - v);
-      steps.push(`Como $\\Delta\\gt0$, há duas soluções: $x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}=\\dfrac{${nice(-b)}\\pm\\sqrt{${nice(D)}}}{${nice(2 * a)}}$.`);
-      steps.push(`Logo $${surdRoot(a, b, D, s[0], "x_1")}$ e $${surdRoot(a, b, D, s[1], "x_2")}$.`);
+      steps.push( tr`Como $\\Delta\\gt0$, há duas soluções: $x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}=\\dfrac{${nice(-b)}\\pm\\sqrt{${nice(D)}}}{${nice(2 * a)}}$.`);
+      steps.push( tr`Logo $${surdRoot(a, b, D, s[0], "x_1")}$ e $${surdRoot(a, b, D, s[1], "x_2")}$.`);
       return { sols: s };
     }
     /* grau 3 ou mais */
     if (Math.abs(p[n]) < 1e-10) {
-      steps.push(`Não há termo independente, por isso pomos $x$ em evidência: $x\\left(${polyTex(p.slice(0, -1))}\\right)=0$. Então $x=0$ ou o que está entre parênteses é zero.`);
+      steps.push( tr`Não há termo independente, por isso pomos $x$ em evidência: $x\\left(${polyTex(p.slice(0, -1))}\\right)=0$. Então $x=0$ ou o que está entre parênteses é zero.`);
       const r = solvePoly(p.slice(0, -1), steps);
       return { sols: uniq([0, ...r.sols]), complex: r.complex };
     }
@@ -458,13 +458,13 @@ const CAS = (() => {
     }
     if (cand !== null) {
       const q = trim(pdiv(p, cand));
-      steps.push(`Testando divisores, $P(${nice(cand)})=0$. Pela regra de Ruffini: $${polyTex(p)}=\\left(x ${cand < 0 ? "+" : "-"} ${nice(Math.abs(cand))}\\right)\\left(${polyTex(q)}\\right)$.`);
+      steps.push( tr`Testando divisores, $P(${nice(cand)})=0$. Pela regra de Ruffini: $${polyTex(p)}=\\left(x ${cand < 0 ? "+" : "-"} ${nice(Math.abs(cand))}\\right)\\left(${polyTex(q)}\\right)$.`);
       const r = solvePoly(q, steps);
       return { sols: uniq([cand, ...r.sols]), complex: r.complex };
     }
     const bound = 1 + Math.max(...p.slice(1).map(c => Math.abs(c / p[0])));
     const z = scan(x => pval(p, x), -Math.min(bound, 1e4), Math.min(bound, 1e4));
-    steps.push(`O polinómio $${polyTex(p)}$ não tem uma fatorização simples, por isso procuramos os zeros <strong>numericamente</strong> (onde muda de sinal ou toca no eixo).`, z.length ? `Obtemos ${z.map(v => `$x\\approx ${T(v, 4)}$`).join(", ")}.` : "Não há zeros reais.");
+    steps.push( tr`O polinómio $${polyTex(p)}$ não tem uma fatorização simples, por isso procuramos os zeros <strong>numericamente</strong> (onde muda de sinal ou toca no eixo).`, z.length ?  tr`Obtemos ${z.map(v => `$x\\approx ${T(v, 4)}$`).join(", ")}.` :  tr("Não há zeros reais."));
     return { sols: z, numeric: true };
   }
   function surdRoot(a, b, D, v, name) {
@@ -488,45 +488,45 @@ const CAS = (() => {
     /* resolve u(x) = v, com v constante */
     const show = (a, b) => `${tex(a)}=${nice(b)}`;
     const val = n => ev(n, 0);
-    const none = why => { steps.push(why + " Este caso não dá solução."); return []; };
+    const none = why => { steps.push(why +  tr(" Este caso não dá solução.")); return []; };
     const next = (a, b, how) => { steps.push(`${how}: $${show(a, b)}$.`); return isolate(a, b, steps, state, depth + 1); };
     if (u.t === "x") return [v];
     if (depth > 12) return null;
-    if (u.t === "neg") return next(u.a, -v, "Trocamos o sinal dos dois lados");
+    if (u.t === "neg") return next(u.a, -v,  tr("Trocamos o sinal dos dois lados"));
     if (u.t === "add" || u.t === "sub" || u.t === "mul" || u.t === "div") {
       const left = hasX(u.a), w = left ? u.a : u.b, k = val(left ? u.b : u.a);
       if (!isFinite(k)) return null;
-      if (u.t === "add") return next(w, v - k, `Subtraímos $${nice(k)}$ aos dois lados`);
-      if (u.t === "sub") return left ? next(w, v + k, `Somamos $${nice(k)}$ aos dois lados`) : next(w, k - v, "Passamos o termo com $x$ para um lado e o resto para o outro");
-      if (u.t === "mul") { if (!k) return null; return next(w, v / k, `Dividimos os dois lados por $${nice(k)}$`); }
-      if (left) { if (!k) return null; return next(w, v * k, `Multiplicamos os dois lados por $${nice(k)}$`); }
-      if (Math.abs(v) < 1e-12) return none(`Uma fração com numerador $${nice(k)}$ nunca é zero.`);
+      if (u.t === "add") return next(w, v - k,  tr`Subtraímos $${nice(k)}$ aos dois lados`);
+      if (u.t === "sub") return left ? next(w, v + k,  tr`Somamos $${nice(k)}$ aos dois lados`) : next(w, k - v,  tr("Passamos o termo com $x$ para um lado e o resto para o outro"));
+      if (u.t === "mul") { if (!k) return null; return next(w, v / k,  tr`Dividimos os dois lados por $${nice(k)}$`); }
+      if (left) { if (!k) return null; return next(w, v * k,  tr`Multiplicamos os dois lados por $${nice(k)}$`); }
+      if (Math.abs(v) < 1e-12) return none( tr`Uma fração com numerador $${nice(k)}$ nunca é zero.`);
       if (!k) return null;
-      return next(w, k / v, "Trocamos o denominador com o resultado");
+      return next(w, k / v,  tr("Trocamos o denominador com o resultado"));
     }
     if (u.t === "pow") {
       if (!hasX(u.b)) {
         const k = val(u.b);
         if (Number.isInteger(k) && k > 1) {
           if (k % 2 === 0) {
-            if (v < -1e-12) return none(`Uma potência de expoente par nunca é negativa.`);
+            if (v < -1e-12) return none( tr`Uma potência de expoente par nunca é negativa.`);
             const r = Math.pow(Math.max(v, 0), 1 / k);
-            if (r < 1e-12) return next(u.a, 0, "Aplicamos a raiz");
-            steps.push(`Expoente par: há o caso positivo e o negativo, $${tex(u.a)}=\\pm ${nice(r)}$.`);
+            if (r < 1e-12) return next(u.a, 0,  tr("Aplicamos a raiz"));
+            steps.push( tr`Expoente par: há o caso positivo e o negativo, $${tex(u.a)}=\\pm ${nice(r)}$.`);
             const a = isolate(u.a, r, steps, state, depth + 1), b = isolate(u.a, -r, steps, state, depth + 1);
             return a && b ? [...a, ...b] : null;
           }
-          return next(u.a, Math.sign(v) * Math.pow(Math.abs(v), 1 / k), `Aplicamos a raiz de índice ${k}`);
+          return next(u.a, Math.sign(v) * Math.pow(Math.abs(v), 1 / k),  tr`Aplicamos a raiz de índice ${k}`);
         }
         if (!k || v < 0) return null;
-        return next(u.a, Math.pow(v, 1 / k), `Elevamos os dois lados a $\\frac{1}{${nice(k)}}$`);
+        return next(u.a, Math.pow(v, 1 / k),  tr`Elevamos os dois lados a $\\frac{1}{${nice(k)}}$`);
       }
       if (!hasX(u.a)) {
         const base = val(u.a);
         if (!(base > 0) || base === 1) return null;
-        if (v <= 0) return none("Uma exponencial é sempre positiva.");
+        if (v <= 0) return none( tr("Uma exponencial é sempre positiva."));
         const w = clean(Math.log(v) / Math.log(base));
-        steps.push(`Aplicamos logaritmo aos dois lados: $${tex(u.b)}=\\log_{${tex(u.a)}}${nice(v)}$, isto é, $${tex(u.b)}${isExact(w) ? "=" : "\\approx "}${nice(w)}$.`);
+        steps.push( tr`Aplicamos logaritmo aos dois lados: $${tex(u.b)}=\\log_{${tex(u.a)}}${nice(v)}$, isto é, $${tex(u.b)}${isExact(w) ? "=" : "\\approx "}${nice(w)}$.`);
         return isolate(u.b, Math.log(v) / Math.log(base), steps, state, depth + 1);
       }
       return null;
@@ -534,52 +534,52 @@ const CAS = (() => {
     if (u.t === "fn") {
       const a = u.a;
       switch (u.n) {
-        case "sqrt": return v < 0 ? none("Uma raiz quadrada nunca é negativa.") : next(a, v * v, "Elevamos os dois lados ao quadrado");
-        case "cbrt": return next(a, v ** 3, "Elevamos os dois lados ao cubo");
+        case "sqrt": return v < 0 ? none( tr("Uma raiz quadrada nunca é negativa.")) : next(a, v * v,  tr("Elevamos os dois lados ao quadrado"));
+        case "cbrt": return next(a, v ** 3,  tr("Elevamos os dois lados ao cubo"));
         case "abs": {
-          if (v < 0) return none("Um módulo nunca é negativo.");
-          if (v === 0) return next(a, 0, "O módulo só é zero se o que está dentro for zero");
-          steps.push(`Módulo: há dois casos, $${tex(a)}=${nice(v)}$ ou $${tex(a)}=${nice(-v)}$.`);
+          if (v < 0) return none( tr("Um módulo nunca é negativo."));
+          if (v === 0) return next(a, 0,  tr("O módulo só é zero se o que está dentro for zero"));
+          steps.push( tr`Módulo: há dois casos, $${tex(a)}=${nice(v)}$ ou $${tex(a)}=${nice(-v)}$.`);
           const p = isolate(a, v, steps, state, depth + 1), q = isolate(a, -v, steps, state, depth + 1);
           return p && q ? [...p, ...q] : null;
         }
-        case "ln": return next(a, Math.exp(v), "Aplicamos a exponencial de base $e$");
-        case "log": return next(a, 10 ** v, "Usamos a base 10 nos dois lados");
-        case "logb": return next(a, u.base ** v, `Usamos a base ${fmt(u.base)} nos dois lados`);
+        case "ln": return next(a, Math.exp(v),  tr("Aplicamos a exponencial de base $e$"));
+        case "log": return next(a, 10 ** v,  tr("Usamos a base 10 nos dois lados"));
+        case "logb": return next(a, u.base ** v,  tr`Usamos a base ${fmt(u.base)} nos dois lados`);
         case "asin": case "acos": case "atan": {
           const ok = u.n === "asin" ? Math.abs(v) <= Math.PI / 2 : u.n === "acos" ? v >= 0 && v <= Math.PI : Math.abs(v) < Math.PI / 2;
-          if (!ok) return none("Esse valor está fora do que a função inversa pode dar.");
-          return next(a, clean(u.n === "asin" ? Math.sin(v) : u.n === "acos" ? Math.cos(v) : Math.tan(v)), "Aplicamos a função trigonométrica");
+          if (!ok) return none( tr("Esse valor está fora do que a função inversa pode dar."));
+          return next(a, clean(u.n === "asin" ? Math.sin(v) : u.n === "acos" ? Math.cos(v) : Math.tan(v)),  tr("Aplicamos a função trigonométrica"));
         }
         case "sec": case "csc": case "cot": {
-          if (v === 0) return u.n === "cot" ? isolate(fn("cos", a), 0, steps, state, depth + 1) : none("Essa função nunca é zero.");
+          if (v === 0) return u.n === "cot" ? isolate(fn("cos", a), 0, steps, state, depth + 1) : none( tr("Essa função nunca é zero."));
           const other = u.n === "sec" ? "cos" : u.n === "csc" ? "sin" : "tan";
-          return next(fn(other, a), 1 / v, "Usamos o inverso");
+          return next(fn(other, a), 1 / v,  tr("Usamos o inverso"));
         }
-        case "sinh": return next(a, Math.asinh(v), "Aplicamos a função inversa do seno hiperbólico");
-        case "tanh": return Math.abs(v) >= 1 ? none("A tangente hiperbólica está sempre entre −1 e 1.") : next(a, Math.atanh(v), "Aplicamos a função inversa da tangente hiperbólica");
+        case "sinh": return next(a, Math.asinh(v),  tr("Aplicamos a função inversa do seno hiperbólico"));
+        case "tanh": return Math.abs(v) >= 1 ? none( tr("A tangente hiperbólica está sempre entre −1 e 1.")) : next(a, Math.atanh(v),  tr("Aplicamos a função inversa da tangente hiperbólica"));
         case "cosh": {
-          if (v < 1) return none("O cosseno hiperbólico nunca é menor que 1.");
+          if (v < 1) return none( tr("O cosseno hiperbólico nunca é menor que 1."));
           const w = Math.acosh(v);
-          if (w < 1e-9) return next(a, 0, "O mínimo do cosseno hiperbólico é em 0");
-          steps.push(`O cosseno hiperbólico é par: $${tex(a)}=\\pm ${nice(w)}$.`);
+          if (w < 1e-9) return next(a, 0,  tr("O mínimo do cosseno hiperbólico é em 0"));
+          steps.push( tr`O cosseno hiperbólico é par: $${tex(a)}=\\pm ${nice(w)}$.`);
           const p = isolate(a, w, steps, state, depth + 1), q = isolate(a, -w, steps, state, depth + 1);
           return p && q ? [...p, ...q] : null;
         }
         case "sin": case "cos": case "tan": {
           const line = toPoly(a);
           if (!line || line.length !== 2 || depth > 0 && state.periodic) return null;
-          if (u.n !== "tan" && Math.abs(v) > 1 + 1e-12) return none("O seno e o cosseno estão sempre entre −1 e 1.");
+          if (u.n !== "tan" && Math.abs(v) > 1 + 1e-12) return none( tr("O seno e o cosseno estão sempre entre −1 e 1."));
           const w = Math.max(-1, Math.min(1, v));
           const angles = u.n === "tan" ? [Math.atan(v)] : u.n === "sin" ? [Math.asin(w), Math.PI - Math.asin(w)] : [Math.acos(w), -Math.acos(w)];
           const period = u.n === "tan" ? Math.PI : 2 * Math.PI;
           const list = angles.filter((t, i) => !i || Math.abs(Math.sin((t - angles[0]) / 2)) > 1e-9);
-          steps.push(`Os ângulos que servem são $${tex(a)}=${list.map(nice).join("$ ou $" + tex(a) + "=")}$, repetindo-se de $${nice(period)}$ em $${nice(period)}$.`);
+          steps.push( tr`Os ângulos que servem são $${tex(a)}=${list.map(nice).join("$ ou $" + tex(a) + "=")}$, repetindo-se de $${nice(period)}$ em $${nice(period)}$.`);
           const [m, b] = line, per = period / Math.abs(m);
           const bases = list.map(t => (((t - b) / m) % per + per) % per);
           state.periodic = state.periodic || { per, bases: [] };
           state.periodic.bases.push(...bases);
-          steps.push(`Resolvendo em ordem a $x$, com $k$ inteiro: ${uniq(bases).map(z => `$x=${Math.abs(z) < 1e-10 ? "" : nice(z) + "+"}${nice(per)}\\,k$`).join(" ou ")}.`);
+          steps.push( tr`Resolvendo em ordem a $x$, com $k$ inteiro: ${uniq(bases).map(z => `$x=${Math.abs(z) < 1e-10 ? "" : nice(z) + "+"}${nice(per)}\\,k$`).join(" ou ")}.`);
           return [-2, -1, 0, 1, 2].flatMap(k => bases.map(z => z + k * per));
         }
       }
@@ -592,9 +592,9 @@ const CAS = (() => {
     const steps = [], state = {};
     const L = simp(lhs), R = simp(rhs), h = sub(L, R);
     const f = x => ev(L, x) - ev(R, x);
-    steps.push(`Queremos resolver $${tex(L)}=${tex(R)}$.`);
+    steps.push( tr`Queremos resolver $${tex(L)}=${tex(R)}$.`);
     const conds = conditions(sub(lhs, rhs));
-    if (conds.length) steps.push(`Condições para a equação fazer sentido: ${conds.map(c => `$${c.tex}$`).join(", ")}.`);
+    if (conds.length) steps.push( tr`Condições para a equação fazer sentido: ${conds.map(c => `$${c.tex}$`).join(", ")}.`);
     let res = null;
     if (countX(h) === 1) {
       const [u, c] = hasX(L) ? [L, R] : [R, L];
@@ -602,7 +602,7 @@ const CAS = (() => {
       if (s) res = { sols: s }; else { steps.length = mark; delete state.periodic; }
     }
     if (!res && isN(R, 0) && L.t === "mul" && hasX(L.a) && hasX(L.b)) {
-      steps.push(`Um produto é zero quando um dos fatores é zero: $${tex(L.a)}=0$ ou $${tex(L.b)}=0$.`);
+      steps.push( tr`Um produto é zero quando um dos fatores é zero: $${tex(L.a)}=0$ ou $${tex(L.b)}=0$.`);
       const a = solve(L.a, num(0)), b = solve(L.b, num(0));
       const own = s => !/^(Queremos|Condições|<strong>Solução)/.test(s);
       steps.push(...a.steps.filter(own), ...b.steps.filter(own));
@@ -611,40 +611,40 @@ const CAS = (() => {
     if (!res) {
       const p = toPoly(h);
       if (p) {
-        if (!isN(R, 0) || polyTex(p) !== tex(L)) steps.push(`Passamos tudo para o primeiro membro e juntamos os termos semelhantes: $${polyTex(p)}=0$.`);
+        if (!isN(R, 0) || polyTex(p) !== tex(L)) steps.push( tr`Passamos tudo para o primeiro membro e juntamos os termos semelhantes: $${polyTex(p)}=0$.`);
         res = solvePoly(p, steps);
       } else {
         const r = toRat(h);
         if (r && r.q.length > 1) {
           const whole = `\\dfrac{${polyTex(r.p)}}{${polyTex(r.q)}}`;
-          if (whole !== tex(h.a) || !isN(R, 0)) steps.push(`Reduzimos tudo ao mesmo denominador: $${whole}=0$.`);
-          steps.push(`Uma fração é zero quando o numerador é zero e o denominador não: resolvemos $${polyTex(r.p)}=0$.`);
+          if (whole !== tex(h.a) || !isN(R, 0)) steps.push( tr`Reduzimos tudo ao mesmo denominador: $${whole}=0$.`);
+          steps.push( tr`Uma fração é zero quando o numerador é zero e o denominador não: resolvemos $${polyTex(r.p)}=0$.`);
           res = solvePoly(r.p, steps);
         }
       }
     }
     if (!res) {
       const z = scan(f);
-      steps.push("Esta equação não se resolve isolando o $x$ com as operações habituais. Procuramos então as soluções <strong>numericamente</strong>, entre −60 e 60.", z.length ? `Encontrámos ${z.length > 12 ? "muitas; as 12 mais próximas de zero são " : ""}${z.slice().sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, 12).sort((a, b) => a - b).map(v => `$x\\approx ${T(v, 4)}$`).join(", ")}.` : "Não encontrámos nenhuma solução real nesse intervalo.");
+      steps.push( tr("Esta equação não se resolve isolando o $x$ com as operações habituais. Procuramos então as soluções <strong>numericamente</strong>, entre −60 e 60."), z.length ?  tr`Encontrámos ${z.length > 12 ?  tr("muitas; as 12 mais próximas de zero são ") : ""}${z.slice().sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, 12).sort((a, b) => a - b).map(v => `$x\\approx ${T(v, 4)}$`).join(", ")}.` :  tr("Não encontrámos nenhuma solução real nesse intervalo."));
       res = { sols: z, numeric: true };
     }
     let sols = uniq(res.sols.filter(isFinite));
-    if (res.both) { steps.push(`<strong>Solução:</strong> ${res.both}.`); return { steps, sols: sols.filter(x => Math.abs(f(x)) < 1e-5), answer: res.both, periodic: { per: 0, bases: [] }, numeric: res.numeric }; }
+    if (res.both) { steps.push( tr`<strong>Solução:</strong> ${res.both}.`); return { steps, sols: sols.filter(x => Math.abs(f(x)) < 1e-5), answer: res.both, periodic: { per: 0, bases: [] }, numeric: res.numeric }; }
     const good = sols.filter(x => { const v = f(x); return isFinite(v) && Math.abs(v) < 1e-5 * Math.max(1, Math.abs(ev(L, x))); });
     const bad = sols.filter(x => !good.includes(x));
-    if (bad.length && !state.periodic) steps.push(`Verificação: ${bad.map(v => `$x=${nice(v)}$`).join(", ")} não serve (não respeita as condições), por isso rejeitamos.`);
+    if (bad.length && !state.periodic) steps.push( tr`Verificação: ${bad.map(v => `$x=${nice(v)}$`).join(", ")} não serve (não respeita as condições), por isso rejeitamos.`);
     sols = good;
     const periodic = state.periodic && sols.length ? { per: state.periodic.per, bases: uniq(state.periodic.bases) } : null;
     /* junta famílias igualmente espaçadas: 0 + 2πk e π + 2πk é o mesmo que πk */
     if (periodic && periodic.bases.length > 1) { const n = periodic.bases.length, step = periodic.per / n; if (periodic.bases.every((z, i) => Math.abs(z - periodic.bases[0] - i * step) < 1e-9)) { periodic.per = step; periodic.bases = [periodic.bases[0]]; } }
     const family = z => `$x=${Math.abs(z) < 1e-10 ? "" : nice(z) + "+"}${nice(periodic.per)}\\,k$`;
     let answer;
-    if (res.all) answer = "todos os números reais" + (conds.length ? " do domínio" : "");
-    else if (periodic) answer = periodic.bases.map(family).join(" ou ") + ", com $k$ inteiro";
+    if (res.all) answer =  tr("todos os números reais") + (conds.length ?  tr(" do domínio") : "");
+    else if (periodic) answer = periodic.bases.map(family).join(" ou ") +  tr(", com $k$ inteiro");
     else if (sols.length) answer = sols.slice(0, 12).map(v => `$${eqs(v)}$`).join(" ; ") + (sols.length > 12 ? " …" : "");
-    else if (res.complex) answer = `sem soluções reais; complexas: $${nice(res.complex[0])}\\pm ${nice(res.complex[1])}\\,i$`;
-    else answer = "não há solução real";
-    steps.push(`<strong>Solução:</strong> ${answer}.`);
+    else if (res.complex) answer =  tr`sem soluções reais; complexas: $${nice(res.complex[0])}\\pm ${nice(res.complex[1])}\\,i$`;
+    else answer =  tr("não há solução real");
+    steps.push( tr`<strong>Solução:</strong> ${answer}.`);
     return { steps, sols, answer, periodic, numeric: res.numeric, all: res.all };
   }
 
@@ -712,11 +712,11 @@ const CAS = (() => {
   function solveIneq(lhs, rhs, op) {
     const L = simp(lhs), R = simp(rhs), opTex = { "<": "\\lt", ">": "\\gt", "≤": "\\le", "≥": "\\ge" }[op];
     const f = x => ev(L, x) - ev(R, x), h = sub(L, R);
-    const steps = [`Queremos resolver $${tex(L)}${opTex}${tex(R)}$.`];
+    const steps = [ tr`Queremos resolver $${tex(L)}${opTex}${tex(R)}$.`];
     const inner = solve(L, R);
     const dom = domain(sub(lhs, rhs));
-    if (dom.conds.length) steps.push(`Condições: ${dom.conds.map(c => `$${c.tex}$`).join(", ")}.`);
-    steps.push(`Primeiro descobrimos onde os dois lados são <strong>iguais</strong>: ${inner.answer}.`);
+    if (dom.conds.length) steps.push( tr`Condições: ${dom.conds.map(c => `$${c.tex}$`).join(", ")}.`);
+    steps.push( tr`Primeiro descobrimos onde os dois lados são <strong>iguais</strong>: ${inner.answer}.`);
     const periodic = !!inner.periodic || dom.periodic;
     const zeros = periodic ? scan(f, -10, 10, 4000) : inner.sols;
     const crit = uniq([...zeros, ...(periodic ? scan(x => { const v = 1 / f(x); return Math.abs(v) < 1e-7 ? 0 : v; }, -10, 10, 4000) : dom.breaks)]);
@@ -724,11 +724,11 @@ const CAS = (() => {
     const list = intervals(crit, holds);
     if (crit.length && crit.length <= 8) {
       const edges = [-Infinity, ...crit, Infinity], n = v => v === -Infinity ? "-\\infty" : v === Infinity ? "+\\infty" : nice(v);
-      const rows = edges.slice(1).map((b, i) => { const a = edges[i], m = !isFinite(a) ? b - 1.2345 : !isFinite(b) ? a + 1.2345 : (a + b) / 2, v = f(m); return `<tr><td>$\\left]${n(a)};\\,${n(b)}\\right[$</td><td>${!isFinite(v) ? "não definida" : v > 0 ? "+" : v < 0 ? "−" : "0"}</td></tr>`; }).join("");
-      steps.push(`Depois vemos o sinal de $${tex(simp(h))}$ em cada intervalo:<div class="tablewrap"><table><tr><th>Intervalo</th><th>Sinal</th></tr>${rows}</table></div>`);
-    } else steps.push("Depois testamos um ponto em cada intervalo entre essas soluções.");
-    const answer = periodic ? `$${intervalTex(list.filter(s => s.b > -10 && s.a < 10).map(s => ({ a: Math.max(s.a, -10), b: Math.min(s.b, 10), ac: s.a < -10 || s.ac, bc: s.b > 10 || s.bc })))}$ (mostrado apenas entre −10 e 10, porque repete-se)` : `$x\\in ${intervalTex(list)}$`;
-    steps.push(`<strong>Solução:</strong> ${answer}.`);
+      const rows = edges.slice(1).map((b, i) => { const a = edges[i], m = !isFinite(a) ? b - 1.2345 : !isFinite(b) ? a + 1.2345 : (a + b) / 2, v = f(m); return `<tr><td>$\\left]${n(a)};\\,${n(b)}\\right[$</td><td>${!isFinite(v) ?  tr("não definida") : v > 0 ? "+" : v < 0 ? "−" : "0"}</td></tr>`; }).join("");
+      steps.push( tr`Depois vemos o sinal de $${tex(simp(h))}$ em cada intervalo:<div class="tablewrap"><table><tr><th>Intervalo</th><th>Sinal</th></tr>${rows}</table></div>`);
+    } else steps.push( tr("Depois testamos um ponto em cada intervalo entre essas soluções."));
+    const answer = periodic ?  tr`$${intervalTex(list.filter(s => s.b > -10 && s.a < 10).map(s => ({ a: Math.max(s.a, -10), b: Math.min(s.b, 10), ac: s.a < -10 || s.ac, bc: s.b > 10 || s.bc })))}$ (mostrado apenas entre −10 e 10, porque repete-se)` : `$x\\in ${intervalTex(list)}$`;
+    steps.push( tr`<strong>Solução:</strong> ${answer}.`);
     return { steps, answer, list, sols: zeros };
   }
 

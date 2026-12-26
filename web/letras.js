@@ -2,30 +2,30 @@
 /* As letras do caderno: lista, escolha (com amostra escrita a lápis) e memória. */
 /* [id, família, nome no menu, grupo, ajuste de tamanho %, entrelinha, tem latin-ext] */
 const LETRAS = [
-  ["playwrite-pt", "Playwrite PT", "Escola (Portugal)", "Cursivas", 82, 1.8, 0],
-  ["playwrite-br", "Playwrite BR", "Escola (Brasil)", "Cursivas", 82, 1.8, 0],
-  ["playwrite-es", "Playwrite ES", "Escola (Espanha)", "Cursivas", 82, 1.8, 0],
-  ["dancing-script", "Dancing Script", "Elegante", "Cursivas", 108, 1.6, 1],
-  ["marck-script", "Marck Script", "Caneta de tinta", "Cursivas", 104, 1.6, 1],
-  ["caveat", "Caveat Texto", "Apontamentos", "Cursivas", 122, 1.45, 1],
-  ["patrick-hand", "Patrick Hand", "Clássica do caderno", "Letra de mão", 100, 1.55, 1],
-  ["kalam", "Kalam", "Esferográfica", "Letra de mão", 94, 1.6, 1],
-  ["handlee", "Handlee", "Redonda", "Letra de mão", 104, 1.55, 1],
-  ["gochi-hand", "Gochi Hand", "Marcador fino", "Letra de mão", 102, 1.55, 0],
-  ["indie-flower", "Indie Flower", "Descontraída", "Letra de mão", 98, 1.6, 1],
-  ["gloria-hallelujah", "Gloria Hallelujah", "Banda desenhada", "Letra de mão", 84, 1.9, 0],
-  ["coming-soon", "Coming Soon", "Arredondada", "Letra de mão", 92, 1.7, 0],
-  ["schoolbell", "Schoolbell", "Primeiro ciclo", "Letra de mão", 100, 1.6, 0],
-  ["shadows-into-light", "Shadows Into Light", "Fina inclinada", "Letra de mão", 106, 1.55, 0],
-  ["nanum-pen-script", "Nanum Pen Script", "Caneta rápida", "Letra de mão", 134, 1.4, 0],
-  ["delius", "Delius", "Imprensa suave", "Imprensa", 98, 1.55, 0],
-  ["itim", "Itim", "Cheia", "Imprensa", 98, 1.55, 1],
-  ["comic-neue", "Comic Neue", "Muito legível", "Imprensa", 102, 1.55, 0],
-  ["mali", "Mali", "Juvenil", "Imprensa", 94, 1.65, 1],
-  ["sriracha", "Sriracha", "Pincel", "Imprensa", 92, 1.7, 1],
-  ["neucha", "Neucha", "Estreita", "Imprensa", 106, 1.5, 0],
-  ["gaegu", "Gaegu", "Lápis de cera", "Imprensa", 112, 1.45, 0],
-  ["architects-daughter", "Architects Daughter", "Técnica", "Imprensa", 92, 1.6, 0]
+  ["playwrite-pt",  tr("Playwrite PT"),  tr("Escola (Portugal)"),  tr("Cursivas"), 82, 1.8, 0],
+  ["playwrite-br",  tr("Playwrite BR"),  tr("Escola (Brasil)"),  tr("Cursivas"), 82, 1.8, 0],
+  ["playwrite-es",  tr("Playwrite ES"),  tr("Escola (Espanha)"),  tr("Cursivas"), 82, 1.8, 0],
+  ["dancing-script",  tr("Dancing Script"),  tr("Elegante"),  tr("Cursivas"), 108, 1.6, 1],
+  ["marck-script",  tr("Marck Script"),  tr("Caneta de tinta"),  tr("Cursivas"), 104, 1.6, 1],
+  ["caveat",  tr("Caveat Texto"),  tr("Apontamentos"),  tr("Cursivas"), 122, 1.45, 1],
+  ["patrick-hand",  tr("Patrick Hand"),  tr("Clássica do caderno"),  tr("Letra de mão"), 100, 1.55, 1],
+  ["kalam",  tr("Kalam"),  tr("Esferográfica"),  tr("Letra de mão"), 94, 1.6, 1],
+  ["handlee",  tr("Handlee"),  tr("Redonda"),  tr("Letra de mão"), 104, 1.55, 1],
+  ["gochi-hand",  tr("Gochi Hand"),  tr("Marcador fino"),  tr("Letra de mão"), 102, 1.55, 0],
+  ["indie-flower",  tr("Indie Flower"),  tr("Descontraída"),  tr("Letra de mão"), 98, 1.6, 1],
+  ["gloria-hallelujah",  tr("Gloria Hallelujah"),  tr("Banda desenhada"),  tr("Letra de mão"), 84, 1.9, 0],
+  ["coming-soon",  tr("Coming Soon"),  tr("Arredondada"),  tr("Letra de mão"), 92, 1.7, 0],
+  ["schoolbell",  tr("Schoolbell"),  tr("Primeiro ciclo"),  tr("Letra de mão"), 100, 1.6, 0],
+  ["shadows-into-light",  tr("Shadows Into Light"),  tr("Fina inclinada"),  tr("Letra de mão"), 106, 1.55, 0],
+  ["nanum-pen-script",  tr("Nanum Pen Script"),  tr("Caneta rápida"),  tr("Letra de mão"), 134, 1.4, 0],
+  ["delius",  tr("Delius"),  tr("Imprensa suave"),  tr("Imprensa"), 98, 1.55, 0],
+  ["itim",  tr("Itim"),  tr("Cheia"),  tr("Imprensa"), 98, 1.55, 1],
+  ["comic-neue",  tr("Comic Neue"),  tr("Muito legível"),  tr("Imprensa"), 102, 1.55, 0],
+  ["mali",  tr("Mali"),  tr("Juvenil"),  tr("Imprensa"), 94, 1.65, 1],
+  ["sriracha",  tr("Sriracha"),  tr("Pincel"),  tr("Imprensa"), 92, 1.7, 1],
+  ["neucha",  tr("Neucha"),  tr("Estreita"),  tr("Imprensa"), 106, 1.5, 0],
+  ["gaegu",  tr("Gaegu"),  tr("Lápis de cera"),  tr("Imprensa"), 112, 1.45, 0],
+  ["architects-daughter",  tr("Architects Daughter"),  tr("Técnica"),  tr("Imprensa"), 92, 1.6, 0]
 ];
 {
   const style = document.createElement("style");
@@ -56,11 +56,11 @@ function letterPicker() {
   const button = document.getElementById("letraBtn");
   if (!button) return;
   const dialog = document.createElement("dialog");
-  dialog.id = "letras"; dialog.setAttribute("aria-label", "Escolher a letra do caderno");
+  dialog.id = "letras"; dialog.setAttribute("aria-label",  tr("Escolher a letra do caderno"));
   const groups = [...new Set(LETRAS.map(l => l[3]))];
-  dialog.innerHTML = `<div class="lhead"><h2>Escolhe a tua letra</h2><button type="button" class="primary" data-close>Pronto</button></div>
+  dialog.innerHTML =  tr`<div class="lhead"><h2>Escolhe a tua letra</h2><button type="button" class="primary" data-close>Pronto</button></div>
     <div class="sample" aria-live="polite"><p class="s1">Função do 2.º grau</p><p class="s2">A parábola não toca o eixo: não há solução.</p><p class="s3">0123456789 · f(x) = x + 1</p></div>` +
-    groups.map(g => `<h3>${g}</h3><div class="lgrid">${LETRAS.filter(l => l[3] === g).map(l => `<button type="button" class="lcard" data-letra="${l[0]}" style="${fontVars(l[0]).replace(/"/g, "'")}"><span class="big">Aa Çã 123</span><span class="eq">A equação</span><small>${l[2]}</small></button>`).join("")}</div>`).join("");
+    groups.map(g => `<h3>${g}</h3><div class="lgrid">${LETRAS.filter(l => l[3] === g).map(l =>  tr`<button type="button" class="lcard" data-letra="${l[0]}" style="${fontVars(l[0]).replace(/"/g, "'")}"><span class="big">Aa Çã 123</span><span class="eq">A equação</span><small>${l[2]}</small></button>`).join("")}</div>`).join("");
   document.body.appendChild(dialog);
   const sample = dialog.querySelector(".sample");
   let stop = () => {};
@@ -71,7 +71,7 @@ function letterPicker() {
     sample.classList.add("writing");
     const family = letraOf(letraId)[1];
     let cancelled = false, cancel = () => {};
-    document.fonts.load(`20px '${family}'`, "Função").then(() => { if (!cancelled && dialog.open) cancel = write(sample, null, { quick: true }); });
+    document.fonts.load(`20px '${family}'`,  tr("Função")).then(() => { if (!cancelled && dialog.open) cancel = write(sample, null, { quick: true }); });
     stop = () => { cancelled = true; cancel(); sample.classList.remove("writing"); };
   };
   button.onclick = () => { dialog.showModal(); dialog.scrollTop = 0; preview(); };

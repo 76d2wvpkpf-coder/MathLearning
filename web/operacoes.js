@@ -11,16 +11,16 @@ const OPS = (() => {
     return [tk.slice(i + 1, j), j + 1];
   };
   const join = tk => tk.map(t => /^\\[a-zA-Z]/.test(t) ? t + " " : t).join("");
-  const body = (tk, what) => { if (!tk.length || tk.join("") === "()" || tk.includes("\\placeholder")) throw new Error(`Falta ${what}.`); return CAS.parseExpr(latexToText(join(tk))); };
+  const body = (tk, what) => { if (!tk.length || tk.join("") === "()" || tk.includes("\\placeholder")) throw new Error( tr`Falta ${what}.`); return CAS.parseExpr(latexToText(join(tk))); };
   /* um limite de integração ou de somatório: número ou ±∞ */
   const bound = (tk, what) => {
     const s = tk.join("");
     if (/^\+?\\infty$/.test(s)) return Infinity;
     if (/^-\\infty$/.test(s)) return -Infinity;
     const n = body(tk, what);
-    if (CAS.hasX(n)) throw new Error(`${what[0].toUpperCase() + what.slice(1)} tem de ser um número.`);
+    if (CAS.hasX(n)) throw new Error( tr`${what[0].toUpperCase() + what.slice(1)} tem de ser um número.`);
     const v = CAS.ev(n, 0);
-    if (!isFinite(v)) throw new Error(`Não consigo calcular ${what}.`);
+    if (!isFinite(v)) throw new Error( tr`Não consigo calcular ${what}.`);
     return v;
   };
 
@@ -28,38 +28,38 @@ const OPS = (() => {
     const tk = tokens(latex), s = tk.join("");
     /* d/dx */
     let m = /^\\[dt]?frac\{d\}\{dx\}/.exec(s);
-    if (m) { const [, i] = group(tk, 1), [, j] = group(tk, i); return { type: "deriv", f: body(tk.slice(j), "a função a derivar") }; }
+    if (m) { const [, i] = group(tk, 1), [, j] = group(tk, i); return { type: "deriv", f: body(tk.slice(j),  tr("a função a derivar")) }; }
     if (tk[0] === "\\int") {
       let i = 1; const lim = {};
       while (tk[i] === "_" || tk[i] === "^") { const [g, j] = group(tk, i + 1); lim[tk[i]] = g; i = j; }
       let rest = tk.slice(i);
       if (rest[rest.length - 2] === "d" && rest[rest.length - 1] === "x") rest = rest.slice(0, -2);
-      const f = body(rest, "a função a integrar");
+      const f = body(rest,  tr("a função a integrar"));
       if (!lim._ && !lim["^"]) return { type: "int", f };
-      return { type: "defint", f, a: bound(lim._ || [], "o limite inferior"), b: bound(lim["^"] || [], "o limite superior") };
+      return { type: "defint", f, a: bound(lim._ || [],  tr("o limite inferior")), b: bound(lim["^"] || [],  tr("o limite superior")) };
     }
     if (tk[0] === "\\lim") {
-      if (tk[1] !== "_") throw new Error("Falta dizer para onde tende o x, por baixo de «lim».");
+      if (tk[1] !== "_") throw new Error( tr("Falta dizer para onde tende o x, por baixo de «lim»."));
       const [g, j] = group(tk, 2);
       const arrow = g.findIndex(t => t === "\\to" || t === "\\rightarrow");
-      if (arrow < 0 || g[0] !== "x") throw new Error("Escreve o limite como x → a.");
+      if (arrow < 0 || g[0] !== "x") throw new Error( tr("Escreve o limite como x → a."));
       let to = g.slice(arrow + 1), side = 0;
       const k = to.lastIndexOf("^");
       if (k > 0) { const [e] = group(to, k + 1); if (e.join("") === "+" || e.join("") === "-") { side = e[0] === "+" ? 1 : -1; to = to.slice(0, k); } }
-      return { type: "lim", f: body(tk.slice(j), "a função do limite"), a: bound(to, "o valor para onde x tende"), side };
+      return { type: "lim", f: body(tk.slice(j),  tr("a função do limite")), a: bound(to,  tr("o valor para onde x tende")), side };
     }
     if (tk[0] === "\\sum") {
       let i = 1; const lim = {};
       while (tk[i] === "_" || tk[i] === "^") { const [g, j] = group(tk, i + 1); lim[tk[i]] = g; i = j; }
       const low = lim._ || [], eq = low.indexOf("="), v = low[0];
-      if (eq !== 1 || !/^[a-z]$/.test(v) || v === "e") throw new Error("Por baixo do Σ escreve, por exemplo, n = 1.");
+      if (eq !== 1 || !/^[a-z]$/.test(v) || v === "e") throw new Error( tr("Por baixo do Σ escreve, por exemplo, n = 1."));
       /* a letra do somatório passa a x para o motor de cálculo */
-      const f = body(tk.slice(i).map(t => t === v ? "x" : t), "o termo do somatório");
-      const a = bound(low.slice(2), "o primeiro índice"), b = bound(lim["^"] || [], "o último índice");
-      if (!Number.isInteger(a) || (b !== Infinity && !Number.isInteger(b))) throw new Error("Os índices do somatório têm de ser inteiros.");
+      const f = body(tk.slice(i).map(t => t === v ? "x" : t),  tr("o termo do somatório"));
+      const a = bound(low.slice(2),  tr("o primeiro índice")), b = bound(lim["^"] || [],  tr("o último índice"));
+      if (!Number.isInteger(a) || (b !== Infinity && !Number.isInteger(b))) throw new Error( tr("Os índices do somatório têm de ser inteiros."));
       return { type: "sum", f, a, b, v };
     }
-    if (/\\int|\\lim|\\sum|\\[dt]?frac\{d\}\{dx\}/.test(s)) throw new Error("A derivada, o integral, o limite e o somatório têm de ser escritos sozinhos, no início.");
+    if (/\\int|\\lim|\\sum|\\[dt]?frac\{d\}\{dx\}/.test(s)) throw new Error( tr("A derivada, o integral, o limite e o somatório têm de ser escritos sozinhos, no início."));
     return null;
   }
 
@@ -186,49 +186,49 @@ const OPS = (() => {
     const F = x => CAS.ev(f, x), S = CAS.simp(f), steps = [];
     const target = isFinite(a) ? CAS.nice(a) + (side ? `^{${side > 0 ? "+" : "-"}}` : "") : fmtV(a);
     const head = `\\displaystyle\\lim_{x\\to ${target}}`;
-    steps.push(`Queremos $${head}${CAS.tex(f)}$.`);
+    steps.push( tr`Queremos $${head}${CAS.tex(f)}$.`);
     const right = isFinite(a) ? approach(F, a, 1) : approach(F, a, 1), left = isFinite(a) ? approach(F, a, -1) : right;
     const num_ = side > 0 ? right : side < 0 ? left : !isFinite(a) ? right : right === undefined ? left : left === undefined ? right : same(left, right) ? right : null;
     const value = isFinite(a) ? F(a) : NaN;
     let exact = null;
-    if (isFinite(value) && num_ !== null && same(value, num_)) { exact = value; steps.push(`Basta <strong>substituir</strong>: $f(${CAS.nice(a)})=${CAS.nice(value)}$, e a função é contínua aí.`); }
+    if (isFinite(value) && num_ !== null && same(value, num_)) { exact = value; steps.push( tr`Basta <strong>substituir</strong>: $f(${CAS.nice(a)})=${CAS.nice(value)}$, e a função é contínua aí.`); }
     else if (S.t === "div") {
       let top = S.a, bot = S.b;
       const at = n => { if (isFinite(a)) return CAS.ev(n, a); const v = approach(x => CAS.ev(n, x), a, 1); return v === null || v === undefined ? NaN : v; };
       const p = CAS.toPoly(top), q = CAS.toPoly(bot);
       if (!isFinite(a) && p && q) {
         const dp = p.length - 1, dq = q.length - 1;
-        steps.push(`É um quociente de polinómios no infinito: mandam os termos de maior grau, $\\dfrac{${CAS.polyTex([p[0], ...Array(dp).fill(0)])}}{${CAS.polyTex([q[0], ...Array(dq).fill(0)])}}$.`);
+        steps.push( tr`É um quociente de polinómios no infinito: mandam os termos de maior grau, $\\dfrac{${CAS.polyTex([p[0], ...Array(dp).fill(0)])}}{${CAS.polyTex([q[0], ...Array(dq).fill(0)])}}$.`);
         exact = dp < dq ? 0 : dp === dq ? p[0] / q[0] : Math.sign(p[0] / q[0]) * (a < 0 && (dp - dq) % 2 ? -1 : 1) * Infinity;
       } else for (let k = 0; k < 4; k++) {
         const u = at(top), v = at(bot);
         const zero = Math.abs(u) < 1e-9 && Math.abs(v) < 1e-9, inf = Math.abs(u) === Infinity && Math.abs(v) === Infinity;
         if (!zero && !inf) {
-          if (k && isFinite(u) && isFinite(v) && Math.abs(v) > 1e-9) { exact = u / v; steps.push(`Agora já se pode substituir: $\\dfrac{${fmtV(u)}}{${fmtV(v)}}=${CAS.nice(exact)}$.`); }
-          else if (!k && Math.abs(v) < 1e-9 && Math.abs(u) > 1e-9) steps.push(`O numerador tende para $${CAS.nice(u)}$ e o denominador para $0$: a função cresce sem limite, e o sinal decide se é $+\\infty$ ou $-\\infty$.`);
+          if (k && isFinite(u) && isFinite(v) && Math.abs(v) > 1e-9) { exact = u / v; steps.push( tr`Agora já se pode substituir: $\\dfrac{${fmtV(u)}}{${fmtV(v)}}=${CAS.nice(exact)}$.`); }
+          else if (!k && Math.abs(v) < 1e-9 && Math.abs(u) > 1e-9) steps.push( tr`O numerador tende para $${CAS.nice(u)}$ e o denominador para $0$: a função cresce sem limite, e o sinal decide se é $+\\infty$ ou $-\\infty$.`);
           break;
         }
         const du = CAS.simp(CAS.tidy(CAS.derive(top))), dv = CAS.simp(CAS.tidy(CAS.derive(bot)));
-        steps.push(`Dá uma indeterminação $\\tfrac{${zero ? "0" : "\\infty"}}{${zero ? "0" : "\\infty"}}$. Pela <strong>regra de L'Hôpital</strong>, derivamos em cima e em baixo: $${head}\\dfrac{${CAS.tex(du)}}{${CAS.tex(dv)}}$.`);
+        steps.push( tr`Dá uma indeterminação $\\tfrac{${zero ? "0" : "\\infty"}}{${zero ? "0" : "\\infty"}}$. Pela <strong>regra de L'Hôpital</strong>, derivamos em cima e em baixo: $${head}\\dfrac{${CAS.tex(du)}}{${CAS.tex(dv)}}$.`);
         top = du; bot = dv;
       }
     }
     let result;
-    if (num_ === undefined) return { steps: [...steps, "A função não está definida perto desse ponto."], answer: "não existe", value: null };
+    if (num_ === undefined) return { steps: [...steps,  tr("A função não está definida perto desse ponto.")], answer:  tr("não existe"), value: null };
     if (exact !== null && (num_ === null ? false : same(exact, num_))) result = exact;
     else if (num_ !== null) {
       result = exactish(num_);
       const xs = isFinite(a) ? [.1, .001, .00001].map(h => a + (side || 1) * h) : [10, 1000, 100000].map(v => Math.sign(a) * v);
-      steps.push(`Calculamos valores cada vez mais perto: ${xs.map(x => `$f(${T(x, 5)})\\approx ${isFinite(F(x)) ? T(F(x), 5) : fmtV(F(x))}$`).join(", ")}.`);
+      steps.push( tr`Calculamos valores cada vez mais perto: ${xs.map(x => `$f(${T(x, 5)})\\approx ${isFinite(F(x)) ? T(F(x), 5) : fmtV(F(x))}$`).join(", ")}.`);
     } else {
-      if (isFinite(a) && !side && left !== null && right !== null) { steps.push(`Os limites laterais são diferentes: pela esquerda $${fmtV(exactish(left))}$, pela direita $${fmtV(exactish(right))}$.`); }
-      else steps.push("Os valores não se aproximam de nenhum número (por exemplo, a função oscila).");
-      return { steps: [...steps, "<strong>Solução:</strong> o limite não existe."], answer: "o limite não existe", value: null };
+      if (isFinite(a) && !side && left !== null && right !== null) { steps.push( tr`Os limites laterais são diferentes: pela esquerda $${fmtV(exactish(left))}$, pela direita $${fmtV(exactish(right))}$.`); }
+      else steps.push( tr("Os valores não se aproximam de nenhum número (por exemplo, a função oscila)."));
+      return { steps: [...steps,  tr("<strong>Solução:</strong> o limite não existe.")], answer:  tr("o limite não existe"), value: null };
     }
     const isE = Math.abs(result - Math.E) < 1e-4;
     const equals = isE ? "=e\\approx 2{,}71828" : !isFinite(result) || CAS.isExact(result) ? `=${fmtV(result)}` : `\\approx ${fmtV(result)}`;
     const answer = `$${head}${CAS.tex(f)}${equals}$`;
-    steps.push(`<strong>Solução:</strong> ${answer}.`);
+    steps.push( tr`<strong>Solução:</strong> ${answer}.`);
     return { steps, answer, value: result };
   }
 
@@ -236,40 +236,40 @@ const OPS = (() => {
   function sum(f, a, b, v) {
     const F = x => CAS.ev(f, x), steps = [], term = CAS.tex(f).replace(/(?<![a-zA-Z\\])x(?![a-zA-Z])/g, v);
     const head = `\\displaystyle\\sum_{${v}=${a}}^{${b === Infinity ? "\\infty" : b}}`;
-    steps.push(`Queremos $${head}${term}$.`);
+    steps.push( tr`Queremos $${head}${term}$.`);
     if (b !== Infinity) {
-      if (b < a) return { steps: [...steps, "O último índice é menor que o primeiro: a soma é vazia e vale 0."], answer: `$${head}${term}=0$` };
-      if (b - a > 100000) throw new Error("O somatório tem demasiados termos (o máximo é 100 000).");
-      const values = []; for (let n = a; n <= b; n++) { const y = F(n); if (!isFinite(y)) throw new Error(`O termo com ${v} = ${n} não está definido.`); values.push(y); }
+      if (b < a) return { steps: [...steps,  tr("O último índice é menor que o primeiro: a soma é vazia e vale 0.")], answer: `$${head}${term}=0$` };
+      if (b - a > 100000) throw new Error( tr("O somatório tem demasiados termos (o máximo é 100 000)."));
+      const values = []; for (let n = a; n <= b; n++) { const y = F(n); if (!isFinite(y)) throw new Error( tr`O termo com ${v} = ${n} não está definido.`); values.push(y); }
       const total = values.reduce((s, y) => s + y, 0);
       const shown = values.length <= 8 ? values.map(CAS.nice) : [...values.slice(0, 4).map(CAS.nice), "\\dots", ...values.slice(-2).map(CAS.nice)];
-      steps.push(`São ${values.length} termos. Substituímos $${v}$ por $${a}, ${a + 1 <= b ? a + 1 : a}, \\dots, ${b}$: $${shown.join("+").replace(/\+-/g, "-")}$.`);
+      steps.push( tr`São ${values.length} termos. Substituímos $${v}$ por $${a}, ${a + 1 <= b ? a + 1 : a}, \\dots, ${b}$: $${shown.join("+").replace(/\+-/g, "-")}$.`);
       const result = `$${head}${term}=${CAS.nice(total)}$${CAS.isExact(total) && Number.isInteger(total) ? "" : ` $\\;\\approx ${T(total, 6)}$`}`;
-      return { steps: [...steps, `<strong>Solução:</strong> ${result}.`], answer: result };
+      return { steps: [...steps,  tr`<strong>Solução:</strong> ${result}.`], answer: result };
     }
     const first = [0, 1, 2, 3, 4, 5].map(k => F(a + k));
-    if (first.some(y => !isFinite(y))) throw new Error("Há um termo que não está definido.");
+    if (first.some(y => !isFinite(y))) throw new Error( tr("Há um termo que não está definido."));
     const r = first[1] / first[0];
     if (first[0] && first.every((y, i) => !i || Math.abs(y - first[i - 1] * r) < 1e-10 * Math.abs(first[i - 1])) && Math.abs(F(a + 30) - first[0] * r ** 30) < 1e-10) {
       if (Math.abs(r) < 1) {
         const total = first[0] / (1 - r), result = `$${head}${term}=${CAS.nice(total)}$`;
-        steps.push(`É uma <strong>série geométrica</strong> com primeiro termo $${CAS.nice(first[0])}$ e razão $r=${CAS.nice(r)}$. Como $|r|\\lt 1$, soma $\\dfrac{a_1}{1-r}$.`, `<strong>Solução:</strong> ${result}.`);
+        steps.push( tr`É uma <strong>série geométrica</strong> com primeiro termo $${CAS.nice(first[0])}$ e razão $r=${CAS.nice(r)}$. Como $|r|\\lt 1$, soma $\\dfrac{a_1}{1-r}$.`,  tr`<strong>Solução:</strong> ${result}.`);
         return { steps, answer: result };
       }
-      return { steps: [...steps, `É uma série geométrica com razão $${CAS.nice(r)}$, com $|r|\\ge 1$.`, "<strong>Solução:</strong> a série diverge."], answer: "a série diverge" };
+      return { steps: [...steps,  tr`É uma série geométrica com razão $${CAS.nice(r)}$, com $|r|\\ge 1$.`,  tr("<strong>Solução:</strong> a série diverge.")], answer:  tr("a série diverge") };
     }
     let total = 0, last = 0;
     const N = 100000;
     for (let n = a; n < a + N; n++) { last = F(n); if (!isFinite(last)) break; total += last; }
     if (isFinite(last) && Math.abs(last) * N < 1e-3 * Math.max(1, Math.abs(total)) * 10) {
       const result = `$${head}${term}\\approx ${T(total, 4)}$`;
-      return { steps: [...steps, `Somámos os primeiros $100\\,000$ termos; os seguintes já são muito pequenos, por isso o valor é <strong>aproximado</strong>.`, `<strong>Solução:</strong> ${result}.`], answer: result };
+      return { steps: [...steps,  tr`Somámos os primeiros $100\\,000$ termos; os seguintes já são muito pequenos, por isso o valor é <strong>aproximado</strong>.`,  tr`<strong>Solução:</strong> ${result}.`], answer: result };
     }
     const grows = Math.abs(last) > 1e-9;
     /* termos do tamanho de c/n somam como a série harmónica, que diverge */
     const p1 = F(a + N) * (a + N), p2 = F(a + 10 * N) * (a + 10 * N);
-    if (Math.abs(p1) > 1e-6 && Math.abs(p1 - p2) < 1e-2 * Math.abs(p1)) return { steps: [...steps, "Para $n$ grande, os termos são do tamanho de $\\tfrac{c}{n}$: comportam-se como a <strong>série harmónica</strong>.", "<strong>Solução:</strong> a série diverge."], answer: "a série diverge" };
-    return { steps: [...steps, Math.abs(F(a + N)) > 1e-3 ? "Os termos não tendem para zero, por isso a série <strong>diverge</strong>." : grows ? "Os termos encolhem devagar demais: não consigo confirmar que a série converge." : "Não consigo confirmar que a série converge."], answer: Math.abs(F(a + N)) > 1e-3 ? "a série diverge" : "não consigo confirmar que converge" };
+    if (Math.abs(p1) > 1e-6 && Math.abs(p1 - p2) < 1e-2 * Math.abs(p1)) return { steps: [...steps,  tr("Para $n$ grande, os termos são do tamanho de $\\tfrac{c}{n}$: comportam-se como a <strong>série harmónica</strong>."),  tr("<strong>Solução:</strong> a série diverge.")], answer:  tr("a série diverge") };
+    return { steps: [...steps, Math.abs(F(a + N)) > 1e-3 ?  tr("Os termos não tendem para zero, por isso a série <strong>diverge</strong>.") : grows ?  tr("Os termos encolhem devagar demais: não consigo confirmar que a série converge.") :  tr("Não consigo confirmar que a série converge.")], answer: Math.abs(F(a + N)) > 1e-3 ?  tr("a série diverge") :  tr("não consigo confirmar que converge") };
   }
   return { parse, antiderivative, limit, sum };
 })();

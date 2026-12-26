@@ -12,30 +12,30 @@ function latexToText(latex) {
   const arg = () => { if (tk[i] === "{") { i++; const s = list("}"); i++; return s; } return atom(); };
   function atom() {
     const t = tk[i++];
-    if (t === undefined) throw new Error("Falta preencher uma parte da expressão.");
+    if (t === undefined) throw new Error( tr("Falta preencher uma parte da expressão."));
     if (t === "{") { const s = list("}"); i++; return s; }
     if (t === "^") { const e = arg().trim(); return e === "°" ? "°" : `^(${e})`; }
     if (t === "_") return `_${arg().trim()}`;
-    if (t === "'") throw new Error("Não uses plicas: a derivada é calculada automaticamente.");
+    if (t === "'") throw new Error( tr("Não uses plicas: a derivada é calculada automaticamente."));
     if (t[0] !== "\\") return t;
     const c = t.slice(1);
-    if (c === "frac" || c === "dfrac" || c === "tfrac") { const a = arg(), b = arg(); if (!a.trim() || !b.trim()) throw new Error("Falta preencher a fração."); return `((${a})/(${b}))`; }
-    if (c === "binom") { const a = arg(), b = arg(); if (!a.trim() || !b.trim()) throw new Error("Falta um dos números da combinação."); return ` comb(${a})(${b})`; }
+    if (c === "frac" || c === "dfrac" || c === "tfrac") { const a = arg(), b = arg(); if (!a.trim() || !b.trim()) throw new Error( tr("Falta preencher a fração.")); return `((${a})/(${b}))`; }
+    if (c === "binom") { const a = arg(), b = arg(); if (!a.trim() || !b.trim()) throw new Error( tr("Falta um dos números da combinação.")); return ` comb(${a})(${b})`; }
     if (c === "exclam") return "!";
     if (c === "sqrt") {
       let n = "";
       if (tk[i] === "[") { i++; n = list("]").trim(); i++; }
-      const a = arg(); if (!a.trim()) throw new Error("Falta o que está dentro da raiz.");
+      const a = arg(); if (!a.trim()) throw new Error( tr("Falta o que está dentro da raiz."));
       return !n || n === "2" ? ` sqrt(${a})` : n === "3" ? ` cbrt(${a})` : `((${a})^(1/(${n})))`;
     }
     if (c === "left" || c === "right" || c === "mleft" || c === "mright") { const d = tk[i++]; return d === "." ? "" : d === "[" ? "(" : d === "]" ? ")" : d === "(" || d === ")" || d === "|" ? d : d && SYM[d.slice(1)] || ""; }
     if (c === "operatorname" || c === "mathrm" || c === "text" || c === "mathit") { const w = word(); return ` ${FN[w] || ({ sen: "sin", arcsen: "asin", arctg: "atan" })[w] || w} `; }
-    if (c === "placeholder") { if (tk[i] === "[") { while (tk[i++] !== "]" && i < tk.length); } if (tk[i] === "{") word(); throw new Error("Falta preencher uma caixa."); }
+    if (c === "placeholder") { if (tk[i] === "[") { while (tk[i++] !== "]" && i < tk.length); } if (tk[i] === "{") word(); throw new Error( tr("Falta preencher uma caixa.")); }
     if (FN[c]) return ` ${FN[c]} `;
     if (c in SYM) return SYM[c];
     if (SPACE.includes(c)) return " ";
     if (c === "quad" || c === "qquad" || c === "displaystyle") return " ";
-    throw new Error(`Ainda não sei calcular com o símbolo «${c}».`);
+    throw new Error( tr`Ainda não sei calcular com o símbolo «${c}».`);
   }
   function list(end) {
     let out = "";
@@ -56,9 +56,15 @@ function textToLatex(src) {
     return p.op ? `${CAS.tex(p.lhs)}${op}${CAS.tex(p.rhs)}` : CAS.tex(p.lhs);
   } catch (e) { return ""; }
 }
-if (window.MathLive) {
-  MathLive.MathfieldElement.fontsDirectory = "vendor/mathlive/fonts";
-  MathLive.MathfieldElement.soundsDirectory = null;
+/* o editor de fórmulas pesa mais do que o resto da aplicação junto: só se carrega quando é preciso */
+let mathLiveLoading;
+function loadMathLive() {
+  return mathLiveLoading ||= new Promise((ok, fail) => {
+    const s = Object.assign(document.createElement("script"), { src: "vendor/mathlive/mathlive.min.js" });
+    s.onload = () => { MathLive.MathfieldElement.fontsDirectory = "vendor/mathlive/fonts"; MathLive.MathfieldElement.soundsDirectory = null; ok(); };
+    s.onerror = () => { mathLiveLoading = null; s.remove(); fail(new Error("MathLive")); };
+    document.head.appendChild(s);
+  });
 }
 function mathField(label) {
   const mf = new MathLive.MathfieldElement();

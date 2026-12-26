@@ -103,7 +103,7 @@ function paint(ctx, w, h, view, data, opt = {}) {
   const X = x => (x - cx) * sx + w / 2, Y = y => h / 2 - (y - cy) * sy;
   const x0 = cx - w / 2 / sx, x1 = cx + w / 2 / sx, y0 = cy - h / 2 / sy, y1 = cy + h / 2 / sy;
   ctx.clearRect(0, 0, w, h);
-  ctx.font = `14px ${css("--body")}`; ctx.lineWidth = 1;
+  ctx.font = `${w < 500 ? 12 : 14}px ${css("--body")}`; ctx.lineWidth = 1;
   const stepX = opt.piAxis ? Math.PI / 2 * Math.max(1, Math.round(niceStep(x1 - x0, w) / (Math.PI / 2))) : niceStep(x1 - x0, w);
   const stepY = niceStep(y1 - y0, h);
   const line = (a, b, c, d, col, lw = 1) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
@@ -215,7 +215,9 @@ class Plot {
   set(data) { this.data = data; this.draw(); }
   draw() {
     if (!this.cv.isConnected || !this.cv.clientWidth) return;
-    const h = this.opt.height || Math.round(Math.min(380, Math.max(250, this.cv.clientWidth * .62)));
+    let h = this.opt.height || Math.round(Math.min(380, Math.max(250, this.cv.clientWidth * .62)));
+    /* no telemóvel o gráfico acompanha a largura e, deitado, cabe no ecrã */
+    if (innerWidth <= 820 || innerHeight <= 500) h = Math.round(Math.min(h, Math.max(200, Math.min(this.cv.clientWidth * .95, innerHeight * .62))));
     const { ctx, w } = sizeCanvas(this.cv, h); this.w = w;
     /* garante uma altura mínima visível, mesmo em ecrãs largos */
     const fit = this.opt.fitY ?? 11;

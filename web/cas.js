@@ -7,7 +7,7 @@ const CAS = (() => {
   const add = (a, b) => bin("add", a, b), sub = (a, b) => bin("sub", a, b), mul = (a, b) => bin("mul", a, b), div = (a, b) => bin("div", a, b), pow = (a, b) => bin("pow", a, b);
   const neg = a => ({ t: "neg", a });
   const fn = (n, a, base) => ({ t: "fn", n, a, base });
-  const E = { t: "const", n: "e" }, PI = { t: "const", n: "pi" };
+  const E = { t: "const", n: "e" }, PI = { t: "const", n: "pi" }, I = { t: "const", n: "i" };
 
   /* ---------- leitura ---------- */
   const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹", SUB = "₀₁₂₃₄₅₆₇₈₉";
@@ -32,7 +32,7 @@ const CAS = (() => {
       const name = NAMES.find(w => s.startsWith(w, i));
       if (name) { out.push({ k: name === "pi" ? "const" : "fn", v: ALIAS[name] || name }); i += name.length; continue; }
       if (c === "x") { out.push({ k: "x" }); i++; continue; }
-      if (c === "e") { out.push({ k: "const", v: "e" }); i++; continue; }
+      if (c === "e" || c === "i") { out.push({ k: "const", v: c }); i++; continue; }
       if ("+-*/^()|_°!".includes(c)) { out.push({ k: c }); i++; continue; }
       if (c === "y" || c === "t") throw new Error( tr("Usa x como variável."));
       throw new Error( tr`Não reconheço «${s.slice(i, i + 6)}».`);
@@ -70,7 +70,7 @@ const CAS = (() => {
       let r;
       if (t.k === "num") r = num(t.v);
       else if (t.k === "x") r = X;
-      else if (t.k === "const") r = t.v === "e" ? E : PI;
+      else if (t.k === "const") r = t.v === "e" ? E : t.v === "i" ? I : PI;
       else if (t.k === "(") { r = expr(); close(")"); }
       else if (t.k === "|") { bars++; r = fn("abs", expr()); close("|"); bars--; }
       else if (t.k === "fn" && t.v === "comb") {
@@ -117,7 +117,7 @@ const CAS = (() => {
     switch (n.t) {
       case "num": return n.v;
       case "x": return x;
-      case "const": return n.n === "e" ? Math.E : Math.PI;
+      case "const": return n.n === "e" ? Math.E : n.n === "i" ? NaN : Math.PI;
       case "neg": return -ev(n.a, x);
       case "add": return ev(n.a, x) + ev(n.b, x);
       case "sub": return ev(n.a, x) - ev(n.b, x);
@@ -190,14 +190,15 @@ const CAS = (() => {
 
   /* ---------- escrita em LaTeX ---------- */
   const PREC = { add: 1, sub: 1, neg: 2, mul: 2, div: 4, pow: 3 };
-  const prec = n => n.t === "num" ? (n.v < 0 ? 2 : 9) : PREC[n.t] ?? 9;
+  const prec = n => n.t === "z" ? (n.z.re && n.z.im ? 1 : n.z.im ? (n.z.im === 1 ? 9 : 2) : n.z.re < 0 ? 2 : 9) : n.t === "num" ? (n.v < 0 ? 2 : 9) : PREC[n.t] ?? 9;
   const wrap = s => `\\left(${s}\\right)`;
   function tex(n) {
     const par = (k, min) => prec(k) < min ? wrap(tex(k)) : tex(k);
     switch (n.t) {
       case "num": { const r = Number.isInteger(n.v) ? null : ratio(n.v, 100); if (r && String(n.v).length > 6) return frac(r[0], r[1]); const p = Number.isInteger(n.v) ? null : ratio(n.v / Math.PI, 12); return p ? nice(n.v) : T(n.v, 6); }
       case "x": return "x";
-      case "const": return n.n === "e" ? "e" : "\\pi";
+      case "const": return n.n === "pi" ? "\\pi" : n.n;
+      case "z": return Cx.tex(n.z);
       case "neg": return "-" + par(n.a, 2);
       case "add": return n.b.t === "neg" || (n.b.t === "num" && n.b.v < 0) ? `${tex(n.a)} - ${par(n.b.t === "neg" ? n.b.a : num(-n.b.v), 2)}` : `${tex(n.a)} + ${tex(n.b)}`;
       case "sub": return `${tex(n.a)} - ${n.b.t === "neg" ? wrap(tex(n.b)) : par(n.b, 2)}`;

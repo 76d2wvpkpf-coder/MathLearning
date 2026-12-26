@@ -21,7 +21,6 @@ function drawNav() {
     small.textContent = best[id] !== undefined ? `${best[id]}%` : "";
   });
 }
-menuBtn.onclick = () => { const o = nav.classList.toggle("open"); menuBtn.setAttribute("aria-expanded", o); if (o) window.scrollTo(0, 0); };
 function route() { const [id, ...rest] = (location.hash.slice(1) || "inicio").split("-"); const full = location.hash.slice(1); if (full === "teste-geral") return { id: full }; return { id: id, tab: rest[0] }; }
 
 /* ---------- teste ---------- */

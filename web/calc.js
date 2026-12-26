@@ -6,7 +6,7 @@ try { const s = JSON.parse(localStorage.getItem("mathlearning.calc") || "null");
 
 /* [texto no botão, LaTeX a inserir, descrição]; #@ = o que está antes, #0 = a seleção */
 const KEYS = [
-  { title:  tr("Números e operações"), cls: "nums", keys: [["7"], ["8"], ["9"], ["÷", "\\div "], ["(", "("], [")", ")"], ["4"], ["5"], ["6"], ["×", "\\times "], ["x", "x",  tr("variável x")], ["^", "#@^{#?}",  tr("elevado a")], ["1"], ["2"], ["3"], ["−", "-"], ["π", "\\pi ", "pi"], ["e", "e",  tr("número e")], ["0"], [DEC, DECT], ["="], ["+"], ["<"], [">"]] },
+  { title:  tr("Números e operações"), cls: "nums", keys: [["7"], ["8"], ["9"], ["÷", "\\div "], ["(", "("], [")", ")"], ["4"], ["5"], ["6"], ["×", "\\times "], ["x", "x",  tr("variável x")], ["^", "#@^{#?}",  tr("elevado a")], ["1"], ["2"], ["3"], ["−", "-"], ["π", "\\pi ", "pi"], ["e", "e",  tr("número e")], ["i", "i",  tr("unidade imaginária: i² = −1")], ["0"], [DEC, DECT], ["="], ["+"], ["<"], [">"]] },
   { title:  tr("Frações, potências e raízes"), keys: [["a⁄b", "\\frac{#@}{#?}",  tr("fração")], ["x²", "#@^{2}",  tr("ao quadrado")], ["x³", "#@^{3}",  tr("ao cubo")], ["xⁿ", "#@^{#?}",  tr("potência")], ["x⁻¹", "#@^{-1}",  tr("inverso")], ["√", "\\sqrt{#0}",  tr("raiz quadrada")], ["∛", "\\sqrt[3]{#0}",  tr("raiz cúbica")], ["|x|", "\\left|#0\\right|",  tr("módulo")], ["eˣ", "e^{#?}", "exponencial"], ["10ˣ", "10^{#?}",  tr("potência de 10")], ["°", "^{\\circ}",  tr("graus")], ["≤", "\\le "], ["≥", "\\ge "]] },
   { title:  tr("Funções"), keys: [["ln", "\\ln\\left(#0\\right)"], ["log", "\\log\\left(#0\\right)"], ["log₂", "\\log_{2}\\left(#0\\right)"], ["sin", "\\sin\\left(#0\\right)"], ["cos", "\\cos\\left(#0\\right)"], ["tan", "\\tan\\left(#0\\right)"], ["sin⁻¹", "\\arcsin\\left(#0\\right)"], ["cos⁻¹", "\\arccos\\left(#0\\right)"], ["tan⁻¹", "\\arctan\\left(#0\\right)"]] },
   { title:  tr("Mais trigonometria"), keys: [["cot", "\\cot\\left(#0\\right)",  tr("cotangente")], ["sec", "\\sec\\left(#0\\right)",  tr("secante")], ["cosec", "\\csc\\left(#0\\right)",  tr("cossecante")], ["sinh", "\\sinh\\left(#0\\right)",  tr("seno hiperbólico")], ["cosh", "\\cosh\\left(#0\\right)",  tr("cosseno hiperbólico")], ["tanh", "\\tanh\\left(#0\\right)",  tr("tangente hiperbólica")]] },
@@ -138,9 +138,11 @@ function analyse(node) {
 }
 
 function calculator() {
+  const tool = ABAS.open(route().tab);
+  if (tool) return tool();
   if (!window.MathLive) {
     main.innerHTML = `${licao(tr("Exercícios"))}<h1>${tr("Calcular expressão")}</h1>`;
-    loadMathLive().then(() => { if (route().id === "laboratorio") calculator(); });
+    loadMathLive().then(() => { if (route().id === "laboratorio" && !route().tab) calculator(); });
     return;
   }
   main.innerHTML =  tr`${licao( tr("Exercícios"))}<h1>Calcular expressão</h1><p>Escreve uma função, uma equação, uma inequação ou uma conta. Carrega em <strong>Resolver</strong> para veres o gráfico e a resolução passo a passo.</p>
@@ -150,6 +152,9 @@ function calculator() {
   <div id="kb">${KEYS.map(g => `<div class="kgroup ${g.cls || ""}"><h3>${g.title}</h3><div class="keys">${g.keys.map(([label, ins, desc]) => `<button type="button" data-ins="${(ins ?? label).replace(/</g, "&lt;")}" ${desc ? `aria-label="${desc}" title="${desc}"` : ""}>${label.replace(/</g, "&lt;").replace("⁻¹", "<sup>−1</sup>")}</button>`).join("")}</div></div>`).join("")}</div>
   <div class="row chips"><span>Exemplos:</span></div></div>
   <div id="out" aria-live="polite"></div>`;
+  /* os separadores entram fora do tr: a chave da tradução não muda */
+  main.querySelector("h1").insertAdjacentHTML("afterend", ABAS.bar(""));
+  ABAS.wire();
   const $ = s => main.querySelector(s), rows = $("#rows"), out = $("#out");
   let active = null;
   const fields = () => [...rows.querySelectorAll("math-field")];
@@ -178,6 +183,7 @@ function calculator() {
     $("#addf").disabled = fields().length >= 3;
     return mf;
   };
+  TIPS.keys(main);
   /* os botões não roubam o foco ao campo */
   const keep = e => { if (e.target.closest("button")) e.preventDefault(); };
   $("#kb").onpointerdown = keep; main.querySelector(".arrows").onpointerdown = keep;
@@ -233,7 +239,7 @@ function calculator() {
       catch (e) { error( tr`Expressão ${n + 1}: ${e.message}`); }
     }
     if (!parsed.length) { if (!out.children.length) error( tr("Escreve uma expressão primeiro.")); return; }
-    try { solveAll(parsed); } catch (e) { console.error(e); error( tr("Não consegui resolver esta expressão. Experimenta escrevê-la de outra forma.")); }
+    try { if (parsed.some(q => Cx.uses(q.lhs) || Cx.uses(q.rhs))) solveComplex(parsed[0]); else solveAll(parsed); } catch (e) { console.error(e); error( tr("Não consegui resolver esta expressão. Experimenta escrevê-la de outra forma.")); }
     reveal(out);
   }
   function solveOp(op) {
@@ -292,10 +298,37 @@ function calculator() {
       answer(r.answer);
     }
   }
+  /* o resultado no plano complexo: cada número é uma seta a partir da origem */
+  function plane(zs) {
+    const shown = zs.filter(z => Cx.finite(z) && Cx.abs(z) < 60);
+    if (!shown.length) return;
+    const card = el(`<div class="card"><p>${tr("No plano complexo: a parte real na horizontal, a imaginária na vertical.")}</p><div></div></div>`); out.appendChild(card);
+    const size = Math.max(3, ...shown.map(z => Math.max(Math.abs(z.re), Math.abs(z.im))));
+    const plot = new Plot(card.lastElementChild, { span: size * 3, fitY: size * 2.6, height: 340, label: tr("Plano complexo") });
+    plot.set({ fns: [], points: shown.map(z => ({ x: z.re, y: z.im, color: "--coral" })), under: api => shown.forEach(z => api.line(api.X(0), api.Y(0), api.X(z.re), api.Y(z.im), css("--blue"), 2.4)) });
+  }
+  function solveComplex(p) {
+    if (p.kind === "fun") return error(tr("Com i não há gráfico de uma função: escreve uma conta ou uma equação."));
+    if (p.kind === "ineq") return error(tr("Os números complexos não se ordenam, por isso não há inequações com i."));
+    if (p.kind === "expr") {
+      const z = Cx.ev(p.lhs);
+      if (!Cx.finite(z)) return error(tr("Esta conta não tem resultado (por exemplo, dividir por zero)."));
+      list(tr("Passo a passo"), Cx.steps(p.lhs).map((l, i) => `$${i ? "=" : ""}${l}$`), true);
+      const r = Cx.abs(z), more = r > 1e-12 ? `<br>${tr("Módulo")}: $${CAS.nice(Cx.clean(r))}$ · ${tr("argumento")}: $${T(Cx.arg(z) * 180 / Math.PI, 4)}^{\\circ}$ · ${tr("conjugado")}: $${Cx.tex(Cx.c(z.re, -z.im))}$` : "";
+      answer(`$${Cx.tex(z)}$${more}`);
+      return plane([z]);
+    }
+    const r = Cx.solve(p.lhs, p.rhs);
+    if (!r) return error(tr("Com i só resolvo equações até ao 2.º grau em x."));
+    list(tr("Passo a passo"), r.steps, true);
+    if (r.sols.length) answer(r.sols.map((z, i) => `$x${r.sols.length > 1 ? `_${i + 1}` : ""} = ${Cx.tex(z)}$`).join(", &nbsp; "));
+    plane(r.sols);
+  }
   function solveAll(parsed) {
     const p = parsed[0];
     if (p.kind === "expr") {
       const r = CAS.calculate(p.lhs);
+      if (!isFinite(r.value)) { let z; try { z = Cx.ev(p.lhs); } catch (e) {} if (z && Cx.finite(z)) return solveComplex(p); }
       if (!isFinite(r.value)) return error( tr("Esta conta não tem um resultado real (por exemplo, dividir por zero ou raiz de um negativo)."));
       list( tr("Passo a passo"), r.lines.map((l, i) => `$${i ? "=" : ""}${l}$`), true);
       answer(`$${CAS.nice(r.value)}$${CAS.isExact(r.value) && Number.isInteger(r.value) ? "" : ` $\\;\\approx ${T(r.value, 6)}$`}`);

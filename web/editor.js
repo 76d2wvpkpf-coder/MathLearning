@@ -6,7 +6,7 @@ function latexToText(latex) {
   const tk = String(latex).match(/\\[a-zA-Z]+|\\.|[^\s]/g) || [];
   let i = 0;
   const FN = { sin: "sin", cos: "cos", tan: "tan", tg: "tan", ln: "ln", log: "log", exp: "exp", arcsin: "asin", arccos: "acos", arctan: "atan", pi: "pi", cot: "cot", sec: "sec", csc: "csc", sinh: "sinh", cosh: "cosh", tanh: "tanh" };
-  const SYM = { cdot: "*", times: "*", ast: "*", div: "/", colon: "/", le: "≤", leq: "≤", leqslant: "≤", ge: "≥", geq: "≥", geqslant: "≥", lt: "<", gt: ">", degree: "°", circ: "°", exponentialE: " e ", lvert: "|", rvert: "|", vert: "|", mid: "|", lbrack: "(", rbrack: ")", lparen: "(", rparen: ")", minus: "-" };
+  const SYM = { cdot: "*", times: "*", ast: "*", div: "/", colon: "/", le: "≤", leq: "≤", leqslant: "≤", ge: "≥", geq: "≥", geqslant: "≥", lt: "<", gt: ">", degree: "°", circ: "°", exponentialE: " e ", lvert: "|", rvert: "|", vert: "|", mid: "|", lbrack: "(", rbrack: ")", lparen: "(", rparen: ")", minus: "-", imaginaryI: " i " };
   const SPACE = [",", ";", ":", "!", " "];
   const word = () => { let w = ""; if (tk[i] === "{") { i++; while (i < tk.length && tk[i] !== "}") w += tk[i++]; i++; } else w = tk[i++] || ""; return w; };
   const arg = () => { if (tk[i] === "{") { i++; const s = list("}"); i++; return s; } return atom(); };
@@ -84,6 +84,7 @@ function setupMathField(mf, latex) {
   delete short.xx;
   mf.inlineShortcuts = short;
   mf.value = latex;
+  TIPS.field(mf);
   /* «|» abre o módulo (e volta a carregar fecha-o); =, < e > escrevem-se fora do expoente ou da fração */
   const depth = () => mf.getElementInfo(mf.position)?.depth ?? 0;
   const bars = [];

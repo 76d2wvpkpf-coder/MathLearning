@@ -58,7 +58,7 @@ tema({
     () => { const [a, b, c] = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17]]); return QN(tr`Qual é a norma de $(${a};\\,${b})$?`, c, [a + b, c + 1, c - 2], `$\\sqrt{${a}^2+${b}^2}=${c}$`); },
     () => { const a = small(), b = small(), c = small(), d = small(); return QN(tr`Quanto é $(${a};\\,${b})\\cdot(${c};\\,${d})$?`, a * c + b * d, [a * d + b * c, a * c - b * d, a + b + c + d], `$${P(a)}\\cdot${P(c)}+${P(b)}\\cdot${P(d)}=${T(a * c + b * d)}$`); },
     () => { const a = rint(1, 6), b = rint(1, 6); return Q(tr`Qual destes vetores é perpendicular a $(${a};\\,${b})$?`, `$(${-b};\\,${a})$`, [`$(${b};\\,${a})$`, `$(${a};\\,${-b})$`, `$(${-a};\\,${-b})$`], tr("O produto escalar tem de dar zero.")); },
-    () => { const a = small(), b = small(), c = small(), d = small(); return Q(tr`Quanto é $(${a};\\,${b})+(${c};\\,${d})$?`, `$(${a + c};\\,${b + d})$`, [`$(${a - c};\\,${b - d})$`, `$(${a + d};\\,${b + c})$`, `$(${a * c};\\,${b * d})$`], tr("Soma-se componente a componente.")); }
+    () => { const a = small(), b = small(), c = small(), d = small(); return Q(tr`Quanto é $(${a};\\,${b})+(${c};\\,${d})$?`, `$(${a + c};\\,${b + d})$`, [`$(${a - c};\\,${b - d})$`, `$(${a + d};\\,${b + c})$`, `$(${a * c};\\,${b * d})$`, `$(${a + c + 1};\\,${b + d})$`, `$(${a + c};\\,${b + d - 1})$`], tr("Soma-se componente a componente.")); }
   ]
 });
 

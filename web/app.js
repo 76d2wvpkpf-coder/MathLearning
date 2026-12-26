@@ -111,6 +111,9 @@ const TABS = [["perceber",  tr("Perceber")], ["teoria", tr("Teoria")], ["explora
 function topicPage(t, tab) {
   if (!TABS.some(x => x[0] === tab)) tab = "perceber";
   main.innerHTML =  tr`${licao( tr`Lição n.º ${TOPICS.indexOf(t) + 1}`)}<h1>${t.title}</h1><p><b>Sumário:</b> ${t.sub}.</p><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-k="${k}">${l}</button>`).join("")}</div><div id="pane"></div>`;
+  window.inverseMode = tab === "explorar" || tab === "exemplo" ? INVERSE[t.id] : null;
+  /* o tema do logaritmo já desenha a exponencial, que é a inversa */
+  if (t.id === "logaritmo" && tab === "explorar") window.inverseMode = null;
   /* as fórmulas do tema também se escrevem */
   queueMicrotask(() => writeAll(main.querySelectorAll("#pane .formula")));
   main.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { location.hash = `${t.id}-${b.dataset.k}`; });
@@ -118,6 +121,8 @@ function topicPage(t, tab) {
   if (tab === "perceber") {
     const next = TOPICS[idx + 1];
     pane.innerHTML =  tr`<div class="card">${t.intro}</div><div class="row"><a class="btn primary" href="#${t.id}-explorar">Explorar o gráfico</a>${next ?  tr`<a class="btn" href="#${next.id}">Tema seguinte: ${next.title}</a>` : ""}</div>`;
+    /* fora do tr: a chave da tradução não muda */
+    if (window.INVERSA?.[t.id]) pane.querySelector(".card").insertAdjacentHTML("beforeend", `<div class="inversa">${window.INVERSA[t.id]}</div>`);
     tex(pane);
   } else if (tab === "teoria") {
     const c = el(`<div class="card teoria">${window.TEORIA?.[t.id] || ""}</div>`); pane.appendChild(c); tex(c);
@@ -145,6 +150,7 @@ function general() {
 function render() {
   PLOTS.forEach(p => p.ro.disconnect()); PLOTS.clear();
   const r = route(), t = TOPICS.find(x => x.id === r.id);
+  window.inverseMode = null;
   nav.classList.remove("open"); menuBtn.setAttribute("aria-expanded", false);
   if (t) topicPage(t, r.tab); else if (r.id === "laboratorio") calculator(); else if (r.id === "teste-geral") general(); else home();
   drawNav();

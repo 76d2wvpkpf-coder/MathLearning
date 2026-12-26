@@ -166,6 +166,7 @@ function paint(ctx, w, h, view, data, opt = {}) {
     if (p.label) { ctx.fillStyle = ink; ctx.textAlign = X(p.x) > w - 90 ? "right" : "left"; ctx.textBaseline = "bottom"; ctx.fillText(p.label, X(p.x) + (X(p.x) > w - 90 ? -7 : 7), Y(p.y) - 4); }
   });
   if (data.over) data.over(api);
+  if (opt.inverse && fns.length) paintInverse(api, data, opt.inverse);
   return api;
 }
 function sizeCanvas(cv, h) {
@@ -176,12 +177,13 @@ function sizeCanvas(cv, h) {
 }
 class Plot {
   constructor(host, opt = {}) {
-    this.opt = opt; this.data = { fns: [] }; this.host = host;
+    this.opt = { inverse: window.inverseMode, ...opt }; this.mode = this.opt.inverse; this.data = { fns: [] }; this.host = host;
     this.progress = CALM.matches ? 1 : 0;
     this.home = { cx: opt.cx || 0, cy: opt.cy || 0, span: opt.span || 14 }; this.view = { ...this.home };
     host.classList.add("plot");
     host.innerHTML = `<canvas role="img" aria-label="${opt.label ||  tr("Gráfico da função")}"></canvas><div class="zoom"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button><button type="button" aria-label="Repor vista">⟲</button></div><div class="read"></div>`;
     this.cv = host.querySelector("canvas"); this.read = host.querySelector(".read");
+    if (this.mode) this.invNote = inverseSwitch(this);
     const [zi, zo, zr] = host.querySelectorAll(".zoom button");
     zi.onclick = () => this.zoom(.7); zo.onclick = () => this.zoom(1 / .7); zr.onclick = () => { this.view = { ...this.home }; this.draw(); };
     const pts = new Map(); let pinch = 0;
@@ -219,6 +221,7 @@ class Plot {
     const fit = this.opt.fitY ?? 11;
     const span = this.opt.free ? this.view.span : Math.max(this.view.span, fit * w / h * (this.view.span / this.home.span));
     this.api = paint(ctx, w, h, { ...this.view, span }, this.data, { ...this.opt, progress: this.progress });
+    if (this.invNote) this.invNote.textContent = !this.opt.inverse || this.data.branch === undefined ? "" : this.data.branch === null ? tr("Uma função constante não tem inversa.") : isFinite(this.data.branch[0]) || isFinite(this.data.branch[1]) ? tr("A parte clara não pertence à inversa: só se inverte o ramo desenhado a cheio.") : "";
     if (!this.pen) return;
     const left = this.cv.offsetLeft, top = this.cv.offsetTop, r = this.api.ruled;
     this.pen.use(this.api.tool || "lapis");

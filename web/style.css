@@ -278,3 +278,11 @@ body{-webkit-tap-highlight-color:transparent}
   .prefs #letraBtn>span{overflow:hidden;text-overflow:ellipsis}
   .prefs{flex-wrap:nowrap}
 }
+
+/* ---------- função inversa ---------- */
+.inversa{margin-top:18px;border-top:2px dashed var(--line);padding-top:4px}
+.inversa h3{color:var(--green);margin:8px 0}
+.inversa li{margin:6px 0}
+.plot .inv{display:flex;flex-direction:column;gap:2px;margin:6px 0 0;font-size:.95rem}
+.plot .inv label{display:flex;align-items:center;gap:8px;color:var(--green)}
+.plot .inv small{color:var(--muted)}

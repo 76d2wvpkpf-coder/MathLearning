@@ -142,4 +142,4 @@ window.addEventListener("resize", thumbs);
 lastId = route().id;
 render();
 /* os gráficos usam a letra do caderno assim que ela carrega */
-document.fonts?.load('14px "Patrick Hand"').then(() => { PLOTS.forEach(p => p.draw()); thumbs(); });
+redrawLetters();

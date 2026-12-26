@@ -103,7 +103,7 @@ function paint(ctx, w, h, view, data, opt = {}) {
   const X = x => (x - cx) * sx + w / 2, Y = y => h / 2 - (y - cy) * sy;
   const x0 = cx - w / 2 / sx, x1 = cx + w / 2 / sx, y0 = cy - h / 2 / sy, y1 = cy + h / 2 / sy;
   ctx.clearRect(0, 0, w, h);
-  ctx.font = '14px "Patrick Hand", sans-serif'; ctx.lineWidth = 1;
+  ctx.font = `14px ${css("--body")}`; ctx.lineWidth = 1;
   const stepX = opt.piAxis ? Math.PI / 2 * Math.max(1, Math.round(niceStep(x1 - x0, w) / (Math.PI / 2))) : niceStep(x1 - x0, w);
   const stepY = niceStep(y1 - y0, h);
   const line = (a, b, c, d, col, lw = 1) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
@@ -222,7 +222,7 @@ class Plot {
     const frame = now => {
       if (!this.cv.isConnected || this.progress === 1) return;
       start ??= now;
-      this.progress = Math.min(1, (now - start) / TRACE);
+      this.progress = Math.min(1, (now - start) / (TRACE * slow()));
       if (this.progress === 1) return this.finish();
       this.draw(); this.raf = requestAnimationFrame(frame);
     };
@@ -294,13 +294,13 @@ function reveal(root, { follow = true } = {}) {
     showNode(n);
     if (follow && n.getBoundingClientRect().bottom > innerHeight - 60) n.scrollIntoView({ behavior: "smooth", block: "nearest" });
     const graph = n.querySelector(".plot");
-    if (graph) { graph.plot?.trace(); const t = setTimeout(done, TRACE + 100); return () => clearTimeout(t); }
+    if (graph) { graph.plot?.trace(); const t = setTimeout(done, TRACE * slow() + 100); return () => clearTimeout(t); }
     return write(n.matches("details") ? n.querySelector("summary") : n, done);
   };
   const next = () => {
     if (!skip.isConnected) return stop();
     const n = queue.shift(); if (!n) return stop();
-    cancel = draw(n, () => { timer = setTimeout(next, PACE); });
+    cancel = draw(n, () => { timer = setTimeout(next, PACE * slow()); });
   };
   ["wheel", "touchmove"].forEach(e => addEventListener(e, unfollow, { passive: true }));
   skip.onclick = () => { stop(); queue.splice(0).forEach(showNode); root.querySelectorAll(".plot").forEach(g => g.plot?.finish()); };

@@ -20,4 +20,4 @@ A pasta `web` é a aplicação completa. Abre `web/index.html` num navegador.
 - Limites, derivadas, integrais
 - Laboratório de gráficos e teste geral
 
-As fórmulas usam [KaTeX](https://katex.org) (licença MIT, em `web/vendor/LICENSE`). O campo de escrita usa [MathLive](https://cortexjs.io/mathlive/) (licença MIT, em `web/vendor/mathlive/LICENSE.txt`). O aspeto de caderno usa as letras Patrick Hand e Caveat (SIL Open Font License, em `web/vendor/fonts-caderno/LICENSE.txt`).
+As fórmulas usam [KaTeX](https://katex.org) (licença MIT, em `web/vendor/LICENSE`). O campo de escrita usa [MathLive](https://cortexjs.io/mathlive/) (licença MIT, em `web/vendor/mathlive/LICENSE.txt`). No topo escolhe-se a letra do caderno (por defeito, Playwrite PT) e a velocidade do lápis. As letras têm licença SIL Open Font License (`web/vendor/fonts-caderno/LICENSE.txt`).

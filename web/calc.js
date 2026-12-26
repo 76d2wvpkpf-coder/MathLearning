@@ -17,7 +17,9 @@ function calcView(fs, points) {
   const xs = points.map(p => p.x).filter(v => isFinite(v) && Math.abs(v) < 40);
   let lo = Math.min(-4, ...xs), hi = Math.max(4, ...xs);
   const cx = (lo + hi) / 2, span = Math.max(12, (hi - lo) * 1.35);
-  const ys = points.map(p => p.y).filter(v => isFinite(v) && Math.abs(v) < 60);
+  /* também entram alguns valores da própria curva, para não ficar fora da janela quando não há pontos especiais */
+  const curve = fs.flatMap(f => [0, cx - 2, cx, cx + 2].map(f)).filter(v => Math.abs(v) <= 15);
+  const ys = [...points.map(p => p.y).filter(v => isFinite(v) && Math.abs(v) < 60), ...curve];
   let y0 = Math.min(-2, ...ys), y1 = Math.max(2, ...ys);
   const cy = (y0 + y1) / 2, need = Math.max(10, (y1 - y0) * 1.35);
   return { cx, span, cy, fitY: need };

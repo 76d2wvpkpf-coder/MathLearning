@@ -14,10 +14,10 @@ A pasta `web` é a aplicação completa. Abre `web/index.html` num navegador.
 
 ## Temas
 
-- **Calculadora gráfica**: teclado matemático, funções, equações, inequações e contas com resolução passo a passo (`web/cas.js`), gráfico, domínio, zeros, assíntotas, derivada, extremos, concavidade, área, interseções e tabela de valores
+- **Calculadora gráfica**: escrita como no caderno (frações empilhadas, raízes e expoentes), resolução que aparece linha por linha, teclado matemático, funções, equações, inequações e contas com resolução passo a passo (`web/cas.js`), gráfico, domínio, zeros, assíntotas, derivada, extremos, concavidade, área, interseções e tabela de valores
 - Funções: conceito, 1.º, 2.º (incluindo Δ negativo e raízes complexas) e 3.º grau, polinómios, módulo, exponencial, logarítmica, raiz, racional, trigonométricas
 - Trigonometria, dízimas periódicas, π, e, números complexos
 - Limites, derivadas, integrais
 - Laboratório de gráficos e teste geral
 
-As fórmulas usam [KaTeX](https://katex.org) (licença MIT, em `web/vendor/LICENSE`).
+As fórmulas usam [KaTeX](https://katex.org) (licença MIT, em `web/vendor/LICENSE`). O campo de escrita usa [MathLive](https://cortexjs.io/mathlive/) (licença MIT, em `web/vendor/mathlive/LICENSE.txt`).

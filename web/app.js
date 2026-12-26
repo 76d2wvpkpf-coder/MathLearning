@@ -64,8 +64,8 @@ function example(host, ex) {
     const l = el(`<label>${label}<input id="ex${++uid}" autocomplete="off" ${type === "expr" ? 'class="wide"' : ""}></label>`);
     inputs[k] = l.querySelector("input"); inputs[k].value = def; box.appendChild(l);
   });
-  const run = () => {
-    err.textContent = ""; out.innerHTML = "";
+  const run = (animate = true) => {
+    out.reveal?.stop(); err.textContent = ""; out.innerHTML = "";
     try {
       const v = {};
       for (const [k, label, , type] of ex.fields) {
@@ -84,12 +84,13 @@ function example(host, ex) {
         if (view.spanY) { p.opt.free = true; p.home.spanY = p.view.spanY = view.spanY; }
         p.set(r);
       }
+      if (animate) reveal(out);
     } catch (e) { err.textContent = e.message; }
   };
   card.querySelector("form").onsubmit = e => { e.preventDefault(); run(); };
   card.querySelector(".rand").onclick = () => { const v = ex.rand(); for (const k in v) inputs[k].value = v[k]; run(); };
   card.querySelectorAll(".preset").forEach((b, n) => b.onclick = () => { const v = ex.presets[n][1]; for (const k in v) inputs[k].value = v[k]; run(); });
-  run();
+  run(false);
 }
 
 /* ---------- páginas ---------- */

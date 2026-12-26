@@ -2,13 +2,13 @@
 /* Calculadora gráfica: teclado matemático, resolução passo a passo e gráfico. */
 const CALC_COLORS = ["--coral", "--blue", "--green"];
 let calcState = { exprs: ["x² − 2x − 3"] };
-try { const s = JSON.parse(localStorage.getItem("mathlearning.calc") || "null"); if (s && Array.isArray(s.exprs) && s.exprs.length) calcState.exprs = s.exprs.slice(0, 3).map(String); } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem("mathlearning.calc") || "null"); if (s && Array.isArray(s.latex) && s.latex.length) calcState.latex = s.latex.slice(0, 3).map(String); else if (s && Array.isArray(s.exprs) && s.exprs.length) calcState.exprs = s.exprs.slice(0, 3).map(String); } catch (e) {}
 
-/* [texto no botão, texto a inserir, recuo do cursor, descrição] */
+/* [texto no botão, LaTeX a inserir, descrição]; #@ = o que está antes, #0 = a seleção */
 const KEYS = [
-  { title: "Números e operações", cls: "nums", keys: [["7"], ["8"], ["9"], ["÷"], ["("], [")"], ["4"], ["5"], ["6"], ["×"], ["x", "x", 0, "variável x"], ["^", "^", 0, "elevado a"], ["1"], ["2"], ["3"], ["−"], ["π", "π", 0, "pi"], ["e", "e", 0, "número e"], ["0"], [","], ["="], ["+"], ["<"], [">"]] },
-  { title: "Potências, raízes e módulo", keys: [["x²", "²", 0, "ao quadrado"], ["x³", "³", 0, "ao cubo"], ["xⁿ", "^()", 1, "potência"], ["x⁻¹", "⁻¹", 0, "inverso"], ["√", "√()", 1, "raiz quadrada"], ["∛", "∛()", 1, "raiz cúbica"], ["|x|", "||", 1, "módulo"], ["a⁄b", "()/()", 4, "fração"], ["eˣ", "e^()", 1, "exponencial"], ["10ˣ", "10^()", 1, "potência de 10"], ["°", "°", 0, "graus"], ["≤"], ["≥"]] },
-  { title: "Funções", keys: [["ln", "ln()", 1], ["log", "log()", 1], ["log₂", "log₂()", 1], ["sin", "sin()", 1], ["cos", "cos()", 1], ["tan", "tan()", 1], ["sin⁻¹", "sin⁻¹()", 1], ["cos⁻¹", "cos⁻¹()", 1], ["tan⁻¹", "tan⁻¹()", 1]] }
+  { title: "Números e operações", cls: "nums", keys: [["7"], ["8"], ["9"], ["÷", "\\div "], ["(", "("], [")", ")"], ["4"], ["5"], ["6"], ["×", "\\times "], ["x", "x", "variável x"], ["^", "#@^{#?}", "elevado a"], ["1"], ["2"], ["3"], ["−", "-"], ["π", "\\pi ", "pi"], ["e", "e", "número e"], ["0"], [",", "{,}"], ["="], ["+"], ["<"], [">"]] },
+  { title: "Frações, potências e raízes", keys: [["a⁄b", "\\frac{#@}{#?}", "fração"], ["x²", "#@^{2}", "ao quadrado"], ["x³", "#@^{3}", "ao cubo"], ["xⁿ", "#@^{#?}", "potência"], ["x⁻¹", "#@^{-1}", "inverso"], ["√", "\\sqrt{#0}", "raiz quadrada"], ["∛", "\\sqrt[3]{#0}", "raiz cúbica"], ["|x|", "\\left|#0\\right|", "módulo"], ["eˣ", "e^{#?}", "exponencial"], ["10ˣ", "10^{#?}", "potência de 10"], ["°", "^{\\circ}", "graus"], ["≤", "\\le "], ["≥", "\\ge "]] },
+  { title: "Funções", keys: [["ln", "\\ln\\left(#0\\right)"], ["log", "\\log\\left(#0\\right)"], ["log₂", "\\log_{2}\\left(#0\\right)"], ["sin", "\\sin\\left(#0\\right)"], ["cos", "\\cos\\left(#0\\right)"], ["tan", "\\tan\\left(#0\\right)"], ["sin⁻¹", "\\arcsin\\left(#0\\right)"], ["cos⁻¹", "\\arccos\\left(#0\\right)"], ["tan⁻¹", "\\arctan\\left(#0\\right)"]] }
 ];
 const CALC_EXAMPLES = [["Parábola", "x² − 2x − 3"], ["Δ negativo", "x² − 2x + 5 = 0"], ["Polinómio", "x³ − 2x² − 5x + 6"], ["Fração", "(x + 1)/(x − 2)"], ["Módulo", "|2x − 3| = 5"], ["Exponencial", "3·2^(x) − 1 = 23"], ["Logaritmo", "ln(x − 1) = 2"], ["Raiz", "√(x + 4)"], ["Trigonometria", "sin(x) = 1/2"], ["Inequação", "x² − 4 ≤ 0"], ["Conta", "(2 + 3)² × 4 − √(81)"]];
 
@@ -137,54 +137,47 @@ function analyse(node) {
 function calculator() {
   main.innerHTML = `<h1>Calculadora gráfica</h1><p>Escreve uma função, uma equação, uma inequação ou uma conta. Carrega em <strong>Resolver</strong> para veres o gráfico e a resolução passo a passo.</p>
   <div class="card"><form id="cf" novalidate><div id="rows"></div>
-  <div class="row"><button type="submit" class="primary">Resolver</button><button type="button" id="addf">+ Comparar outra função</button><button type="button" data-act="left" aria-label="Mover cursor para a esquerda">←</button><button type="button" data-act="right" aria-label="Mover cursor para a direita">→</button><button type="button" data-act="back" aria-label="Apagar">⌫</button><button type="button" data-act="clear">Limpar</button></div></form>
-  <div id="kb">${KEYS.map(g => `<div class="kgroup ${g.cls || ""}"><h3>${g.title}</h3><div class="keys">${g.keys.map(([label, ins, back, desc]) => `<button type="button" data-ins="${(ins ?? label).replace(/</g, "&lt;")}" data-back="${back || 0}" ${desc ? `aria-label="${desc}" title="${desc}"` : ""}>${label.replace(/</g, "&lt;")}</button>`).join("")}</div></div>`).join("")}</div>
+  <div class="row"><button type="submit" class="primary">Resolver</button><button type="button" id="addf">+ Comparar outra função</button></div><div class="row arrows"><button type="button" data-act="moveToPreviousChar" aria-label="Mover o cursor para a esquerda">←</button><button type="button" data-act="moveToNextChar" aria-label="Mover o cursor para a direita">→</button><button type="button" data-act="moveUp" aria-label="Subir (numerador)">↑</button><button type="button" data-act="moveDown" aria-label="Descer (denominador)">↓</button><button type="button" data-act="deleteBackward" aria-label="Apagar">⌫</button><button type="button" data-act="clear">Limpar</button></div></form>
+  <p class="hint">Escreve como no caderno: <b>/</b> ou <b>a⁄b</b> abre uma fração, <b>^</b> sobe para o expoente e <b>→</b> sai de lá.</p>
+  <div id="kb">${KEYS.map(g => `<div class="kgroup ${g.cls || ""}"><h3>${g.title}</h3><div class="keys">${g.keys.map(([label, ins, desc]) => `<button type="button" data-ins="${(ins ?? label).replace(/</g, "&lt;")}" ${desc ? `aria-label="${desc}" title="${desc}"` : ""}>${label.replace(/</g, "&lt;")}</button>`).join("")}</div></div>`).join("")}</div>
   <div class="row chips"><span>Exemplos:</span></div></div>
   <div id="out" aria-live="polite"></div>`;
   const $ = s => main.querySelector(s), rows = $("#rows"), out = $("#out");
   let active = null;
-  const inputs = () => [...rows.querySelectorAll("input")];
-  const save = () => { calcState.exprs = inputs().map(i => i.value); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} };
-  const preview = inp => {
-    const box = inp.closest(".crow").querySelector(".preview");
-    if (!inp.value.trim()) { box.textContent = ""; box.classList.remove("bad"); return; }
-    try {
-      const p = CAS.parse(inp.value), op = { "=": "=", "<": "\\lt", ">": "\\gt", "≤": "\\le", "≥": "\\ge" }[p.op];
-      const t = p.kind === "eq" || p.kind === "ineq" ? `${CAS.tex(p.lhs)} ${op} ${CAS.tex(p.rhs)}` : p.kind === "fun" ? `f(x)=${CAS.tex(p.lhs)}` : CAS.tex(p.lhs);
-      box.classList.remove("bad"); box.textContent = `$${t}$`; tex(box);
-    } catch (e) { box.classList.add("bad"); box.textContent = e.message; }
-  };
-  const addRow = value => {
-    const n = inputs().length;
-    const row = el(`<div class="crow"><div class="cline"><i class="dot" style="background:var(${CALC_COLORS[n]})"></i><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Expressão ${n + 1}" placeholder="por exemplo x² − 4">${n ? `<button type="button" aria-label="Remover esta expressão">✕</button>` : ""}</div><div class="preview"></div></div>`);
+  const fields = () => [...rows.querySelectorAll("math-field")];
+  const textOf = mf => latexToText(mf.value);
+  const save = () => { calcState.latex = fields().map(f => f.value); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} };
+  const show = () => { save(); run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const addRow = latex => {
+    const n = fields().length;
+    const row = el(`<div class="crow"><div class="cline"><i class="dot" style="background:var(${CALC_COLORS[n]})"></i>${n ? `<button type="button" aria-label="Remover esta expressão">✕</button>` : ""}</div></div>`);
+    const mf = mathField(`Expressão ${n + 1}`);
+    row.firstElementChild.firstElementChild.after(mf);
     rows.appendChild(row);
-    const inp = row.querySelector("input"); inp.value = value;
-    inp.onfocus = () => { active = inp; }; inp.oninput = () => { preview(inp); save(); };
+    setupMathField(mf, latex);
+    mf.addEventListener("focusin", () => { active = mf; });
+    mf.addEventListener("input", save);
+    mf.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); mf.blur(); show(); } }, { capture: true });
     const rm = row.querySelector(".cline button");
-    if (rm) rm.onclick = () => { row.remove(); active = inputs()[0]; rows.querySelectorAll(".dot").forEach((d, i) => d.style.background = `var(${CALC_COLORS[i]})`); $("#addf").disabled = false; save(); run(); };
-    preview(inp); $("#addf").disabled = inputs().length >= 3;
-    return inp;
+    if (rm) rm.onclick = () => { row.remove(); active = fields()[0]; rows.querySelectorAll(".dot").forEach((d, i) => d.style.background = `var(${CALC_COLORS[i]})`); $("#addf").disabled = false; save(); run(); };
+    $("#addf").disabled = fields().length >= 3;
+    return mf;
   };
-  const type = (text, back) => {
-    const i = active || inputs()[0]; const a = i.selectionStart ?? i.value.length, b = i.selectionEnd ?? a, sel = i.value.slice(a, b);
-    /* com texto selecionado, a função envolve a seleção */
-    const ins = sel && back ? text.slice(0, text.length - back) + sel + text.slice(text.length - back) : text;
-    i.value = i.value.slice(0, a) + ins + i.value.slice(b);
-    const pos = a + ins.length - (sel ? 0 : back);
-    i.focus({ preventScroll: true }); i.setSelectionRange(pos, pos); preview(i); save();
+  /* os botões não roubam o foco ao campo */
+  const keep = e => { if (e.target.closest("button")) e.preventDefault(); };
+  $("#kb").onpointerdown = keep; main.querySelector(".arrows").onpointerdown = keep;
+  $("#kb").onclick = e => {
+    const b = e.target.closest("button[data-ins]"); if (!b) return;
+    const mf = active || fields()[0];
+    mf.focus(); if (["=", "<", ">", "\\le ", "\\ge "].includes(b.dataset.ins)) leaveGroups(mf); mf.insert(b.dataset.ins, { focus: true, selectionMode: "placeholder", format: "latex" }); save();
   };
-  /* os botões não roubam o foco ao campo, para o teclado do telemóvel não saltar */
-  $("#kb").onpointerdown = e => { if (e.target.closest("button")) e.preventDefault(); };
-  $("#kb").onclick = e => { const b = e.target.closest("button[data-ins]"); if (b) type(b.dataset.ins, Number(b.dataset.back)); };
   main.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
-    const i = active || inputs()[0], act = b.dataset.act; let a = i.selectionStart ?? i.value.length, z = i.selectionEnd ?? a;
-    if (act === "clear") { i.value = ""; a = 0; }
-    else if (act === "back") { if (a === z && a) a--; i.value = i.value.slice(0, a) + i.value.slice(z); }
-    else a = act === "left" ? Math.max(0, a - 1) : Math.min(i.value.length, z + 1);
-    i.focus({ preventScroll: true }); i.setSelectionRange(a, a); preview(i); save();
+    const mf = active || fields()[0]; mf.focus();
+    if (b.dataset.act === "clear") mf.value = ""; else mf.executeCommand(b.dataset.act);
+    save();
   });
   $("#addf").onclick = () => { active = addRow(""); active.focus(); save(); };
-  CALC_EXAMPLES.forEach(([name, src]) => { const b = el(`<button type="button">${name}</button>`); b.title = src; b.onclick = () => { const i = inputs()[0]; i.value = src; active = i; preview(i); show(); }; $(".chips").appendChild(b); });
+  CALC_EXAMPLES.forEach(([name, src]) => { const b = el(`<button type="button">${name}</button>`); b.title = src; b.onclick = () => { const mf = fields()[0]; mf.value = textToLatex(src); active = mf; show(); }; $(".chips").appendChild(b); });
 
   const list = (title, steps, open) => {
     const d = el(`<details class="card"><summary>${title}</summary><ol class="steps">${steps.map(s => `<li>${s}</li>`).join("")}</ol></details>`);
@@ -207,25 +200,26 @@ function calculator() {
   function run() {
     PLOTS.forEach(p => p.ro.disconnect()); PLOTS.clear(); out.innerHTML = "";
     const parsed = [];
-    for (const [n, i] of inputs().entries()) {
-      if (!i.value.trim()) continue;
-      try { parsed.push({ ...CAS.parse(i.value), color: CALC_COLORS[n], src: i.value }); }
+    for (const [n, mf] of fields().entries()) {
+      if (!mf.value.trim()) continue;
+      try { parsed.push({ ...CAS.parse(textOf(mf)), color: CALC_COLORS[n] }); }
       catch (e) { error(`Expressão ${n + 1}: ${e.message}`); }
     }
     if (!parsed.length) { if (!out.children.length) error("Escreve uma expressão primeiro."); return; }
     try { solveAll(parsed); } catch (e) { console.error(e); error("Não consegui resolver esta expressão. Experimenta escrevê-la de outra forma."); }
+    reveal(out);
   }
   function solveAll(parsed) {
     const p = parsed[0];
     if (p.kind === "expr") {
       const r = CAS.calculate(p.lhs);
       if (!isFinite(r.value)) return error("Esta conta não tem um resultado real (por exemplo, dividir por zero ou raiz de um negativo).");
-      answer(`$${CAS.nice(r.value)}$${CAS.isExact(r.value) && Number.isInteger(r.value) ? "" : ` $\\;\\approx ${T(r.value, 6)}$`}`);
       list("Passo a passo", r.lines.map((l, i) => `$${i ? "=" : ""}${l}$`), true);
+      answer(`$${CAS.nice(r.value)}$${CAS.isExact(r.value) && Number.isInteger(r.value) ? "" : ` $\\;\\approx ${T(r.value, 6)}$`}`);
     } else if (p.kind === "eq" || p.kind === "ineq") {
       const r = p.kind === "eq" ? CAS.solve(p.lhs, p.rhs) : CAS.solveIneq(p.lhs, p.rhs, p.op);
-      answer(r.answer);
       list("Passo a passo", r.steps, true);
+      answer(r.answer);
       const f = x => CAS.ev(p.lhs, x), g = x => CAS.ev(p.rhs, x);
       const zeroRight = !CAS.hasX(p.rhs) && CAS.ev(p.rhs, 0) === 0;
       const pts = r.sols.filter(x => Math.abs(x) < 40).slice(0, 20).map(x => ({ x, y: g(x), color: "--green" }));
@@ -281,8 +275,7 @@ function calculator() {
       if (skipped) error("Para comparar, as expressões extra têm de ser funções (sem =, < ou >).");
     }
   }
-  const show = () => { save(); run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
   $("#cf").onsubmit = e => { e.preventDefault(); document.activeElement.blur(); show(); };
-  calcState.exprs.forEach(addRow); active = inputs()[0];
+  (calcState.latex || calcState.exprs.map(textToLatex)).forEach(addRow); active = fields()[0];
   run();
 }

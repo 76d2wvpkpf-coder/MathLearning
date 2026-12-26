@@ -231,3 +231,41 @@ function QN(q, right, wrong, why, graph) {
   for (let k = 1; all.length < 3; k++) for (const v of [right + k, right - k]) { const s = `$${T(v)}$`; if (!all.includes(s) && all.length < 3) all.push(s); }
   return Q(q, `$${T(right)}$`, all, why, graph);
 }
+
+/* ---------- resolução linha por linha, como quem escreve no caderno ---------- */
+const PACE = 450;
+function reveal(root) {
+  root.reveal?.stop();
+  const queue = [];
+  for (const node of root.children) {
+    if (node.matches("details")) { queue.push(node); if (node.open) queue.push(...node.querySelectorAll(":scope > ol > li")); }
+    else if (node.matches("ol")) queue.push(...node.children);
+    else if (!node.matches(".skip")) queue.push(node);
+  }
+  if (queue.length < 2) return;
+  queue.forEach(n => n.classList.add("pending"));
+  const skip = el(`<button type="button" class="skip">Mostrar tudo</button>`); root.appendChild(skip);
+  let timer, follow = true;
+  const unfollow = () => { follow = false; };
+  const stop = () => { clearTimeout(timer); skip.remove(); ["wheel", "touchmove"].forEach(e => removeEventListener(e, unfollow)); };
+  const showNode = n => { n.classList.remove("pending"); n.classList.add("appear"); };
+  const next = () => {
+    if (!skip.isConnected) return stop();
+    const n = queue.shift(); if (!n) return stop();
+    showNode(n);
+    if (follow && n.getBoundingClientRect().bottom > innerHeight - 60) n.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    timer = setTimeout(next, PACE);
+  };
+  ["wheel", "touchmove"].forEach(e => addEventListener(e, unfollow, { passive: true }));
+  skip.onclick = () => { queue.splice(0).forEach(showNode); stop(); };
+  root.reveal = { stop };
+  next();
+  /* secções fechadas: também aparecem linha por linha quando se abrem */
+  root.querySelectorAll(":scope > details:not([open])").forEach(d => d.addEventListener("toggle", () => {
+    if (!d.open) return;
+    const items = [...d.querySelectorAll(":scope > ol > li")];
+    items.forEach(li => li.classList.add("pending"));
+    const step = () => { const li = items.shift(); if (li && d.isConnected) { showNode(li); setTimeout(step, PACE); } };
+    step();
+  }, { once: true }));
+}

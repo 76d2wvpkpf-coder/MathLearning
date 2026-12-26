@@ -15,7 +15,7 @@
 <header class="top">
   <a class="brand" href="#inicio"><img src="icon.svg" alt="" width="36" height="36"><span>MathLearning</span></a>
   <div class="prefs">
-    <label class="pref"><span>Letra</span> <select id="letra" aria-label="Tipo de letra"><option value="playwrite">Escola (cursiva)</option><option value="patrick">Patrick Hand</option><option value="kalam">Esferográfica</option><option value="handlee">Redonda</option><option value="delius">Imprensa suave</option><option value="itim">Cheia</option><option value="architects">Técnica</option><option value="shadows">Fina inclinada</option></select></label>
+    <div class="pref"><span>Letra</span> <button type="button" id="letraBtn" aria-haspopup="dialog"><span></span></button></div>
     <label class="pref"><span>Lápis</span> <select id="speed" aria-label="Velocidade do lápis"><option value="devagar">Devagar</option><option value="normal">Normal</option><option value="rapido">Rápido</option></select></label>
   </div>
   <button id="menuBtn" type="button" aria-expanded="false" aria-controls="nav">Temas</button>
@@ -27,6 +27,7 @@
 <script src="vendor/katex.min.js"></script>
 <script src="vendor/auto-render.min.js"></script>
 <script src="lapis.js"></script>
+<script src="letras.js"></script>
 <script src="core.js"></script>
 <script src="funcoes.js"></script>
 <script src="temas.js"></script>

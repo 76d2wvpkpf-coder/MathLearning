@@ -6,6 +6,8 @@ try { best = JSON.parse(localStorage.getItem("mathlearning.best") || "{}") || {}
 function saveBest(id, pct) { if (!(best[id] >= pct)) { best[id] = pct; try { localStorage.setItem("mathlearning.best", JSON.stringify(best)); } catch (e) {} drawNav(); } }
 
 function drawNav() {
+  const kept = document.getElementById("nav").scrollTop;
+  queueMicrotask(() => { document.getElementById("nav").scrollTop = kept; });
   const cur = route().id;
   const link = (id, label, extra = "") => `<a href="#${id}" ${cur === id ? 'aria-current="page"' : ""}><span>${label}</span>${extra}</a>`;
   nav.innerHTML = link("inicio", "Início") + link("laboratorio", "Calculadora gráfica") + link("teste-geral", "Teste geral") +
@@ -135,6 +137,16 @@ function render() {
   nav.classList.remove("open"); menuBtn.setAttribute("aria-expanded", false);
   if (t) topicPage(t, r.tab); else if (r.id === "laboratorio") calculator(); else if (r.id === "teste-geral") general(); else home();
   drawNav();
+  const page = route().id;
+  if (page !== render.page) { main.classList.remove("turn"); void main.offsetWidth; main.classList.add("turn"); }
+  render.page = page;
+  rise(main.querySelectorAll(".tile"));
+}
+/* os cartões surgem à medida que se desliza a folha */
+const riser = window.IntersectionObserver && new IntersectionObserver(seen => seen.filter(s => s.isIntersecting).forEach((s, i) => { s.target.style.transitionDelay = i * 45 + "ms"; s.target.classList.add("seen"); setTimeout(() => { s.target.classList.remove("wait", "seen"); s.target.style.transitionDelay = ""; }, 900); riser.unobserve(s.target); }));
+function rise(nodes) {
+  if (!riser || CALM.matches) return;
+  nodes.forEach(n => { n.classList.add("wait"); riser.observe(n); });
 }
 let lastId = "";
 window.addEventListener("hashchange", () => { const id = route().id; render(); if (id !== lastId) window.scrollTo(0, 0); lastId = id; });

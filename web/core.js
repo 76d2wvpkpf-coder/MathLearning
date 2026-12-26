@@ -92,7 +92,7 @@ function simpson(f, a, b, n = 2000) {
 
 /* ---------- gráficos ---------- */
 const PLOTS = new Set();
-const TRACE = 2200;
+const TRACE = 3000;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function niceStep(span, px) { const raw = span / Math.max(2, px / 70), p = 10 ** Math.floor(Math.log10(raw)), r = raw / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
 
@@ -111,8 +111,15 @@ function paint(ctx, w, h, view, data, opt = {}) {
   const grid = css("--grid"), ink = css("--ink"), muted = css("--muted");
   for (let k = Math.ceil(x0 / stepX); k * stepX <= x1; k++) line(X(k * stepX), 0, X(k * stepX), h, grid);
   for (let k = Math.ceil(y0 / stepY); k * stepY <= y1; k++) line(0, Y(k * stepY), w, Y(k * stepY), grid);
-  line(0, Y(0), w, Y(0), muted, 1.4); line(X(0), 0, X(0), h, muted, 1.4);
-  if (!opt.bare) {
+  /* a lápis: primeiro o eixo dos x, depois o dos y e só então as curvas */
+  const progress = opt.progress ?? 1, part = (a, b) => Math.max(0, Math.min(1, (progress - a) / (b - a)));
+  const ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+  const ax = ease(part(0, .13)), ay = ease(part(.13, .26)), drawn = part(.26, 1);
+  let tip = null;
+  if (ax) line(0, Y(0), w * ax, Y(0), muted, 1.4);
+  if (ay) line(X(0), h, X(0), h - h * ay, muted, 1.4);
+  if (progress < 1) tip = ay ? { x: X(0), y: h - h * ay } : { x: w * ax, y: Y(0) };
+  if (!opt.bare && progress >= .26) {
     ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
     const ly = Math.min(Math.max(Y(0) + 4, 2), h - 16);
     for (let k = Math.ceil(x0 / stepX); k * stepX <= x1; k++) if (k && X(k * stepX) > 12 && X(k * stepX) < w - 14) ctx.fillText(opt.piAxis ? piLabel(Math.round(k * stepX / (Math.PI / 2))) : fmt(k * stepX), X(k * stepX), ly);
@@ -121,13 +128,12 @@ function paint(ctx, w, h, view, data, opt = {}) {
     for (let k = Math.ceil(y0 / stepY); k * stepY <= y1; k++) if (k) ctx.fillText(fmt(k * stepY), lx, Y(k * stepY));
     ctx.fillStyle = ink; ctx.fillText("x", w - 6, Math.min(Math.max(Y(0) - 10, 10), h - 10));
   }
-  const api = { X, Y, x0, x1, y0, y1, w, h, ctx, line };
+  const api = { X, Y, x0, x1, y0, y1, w, h, ctx, line, tip };
   if (data.under && (opt.progress ?? 1) >= 1) data.under(api);
-  /* progress < 1: o gráfico ainda está a ser traçado a lápis */
-  const progress = opt.progress ?? 1, fns = data.fns || [];
+  const fns = data.fns || [];
   fns.forEach((fn, k) => {
-    const part = Math.max(0, Math.min(1, progress * fns.length - k));
-    if (!part) return;
+    const done = ease(Math.max(0, Math.min(1, drawn * fns.length - k)));
+    if (!done) return;
     const path = []; let prev = null, length = 0;
     for (let px = 0; px <= w; px += .5) {
       const y = fn.f(x0 + px / sx);
@@ -144,9 +150,9 @@ function paint(ctx, w, h, view, data, opt = {}) {
     ctx.strokeStyle = css(fn.color || "--coral"); ctx.lineWidth = fn.width || 2.6; ctx.setLineDash(fn.dash || []); ctx.lineJoin = "round";
     ctx.beginPath();
     for (const q of path) {
-      if (part < 1 && q.length > length * part) break;
+      if (done < 1 && q.length > length * done) break;
       if (q.move) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
-      if (part < 1 && q.y >= 0 && q.y <= h) api.tip = q;
+      if (done < 1 && q.y >= 0 && q.y <= h) api.tip = q;
     }
     ctx.stroke(); ctx.setLineDash([]);
   });
@@ -224,7 +230,7 @@ class Plot {
       start ??= now;
       this.progress = Math.min(1, (now - start) / (TRACE * slow()));
       if (this.progress === 1) return this.finish();
-      this.draw(); this.raf = requestAnimationFrame(frame);
+      this.draw(); followPen(this.host.getBoundingClientRect().top + scrollY + (this.api.tip?.y ?? 0)); this.raf = requestAnimationFrame(frame);
     };
     this.raf = requestAnimationFrame(frame);
   }
@@ -286,15 +292,16 @@ function reveal(root, { follow = true } = {}) {
   queue.forEach(n => n.classList.add("pending"));
   const skip = el(`<button type="button" class="skip">Mostrar tudo</button>`); root.appendChild(skip);
   let timer, cancel = () => {};
-  const unfollow = () => { follow = false; };
-  const stop = () => { clearTimeout(timer); cancel(); skip.remove(); ["wheel", "touchmove"].forEach(e => removeEventListener(e, unfollow)); };
+  const stop = () => { clearTimeout(timer); cancel(); skip.remove(); };
   const showNode = n => n.classList.remove("pending");
   /* mostra um elemento: os gráficos traçam-se, as contas escrevem-se */
   const draw = (n, done) => {
     showNode(n);
-    if (follow && n.getBoundingClientRect().bottom > innerHeight - 60) n.scrollIntoView({ behavior: "smooth", block: "nearest" });
     const graph = n.querySelector(".plot");
-    if (graph) { graph.plot?.trace(); const t = setTimeout(done, TRACE * slow() + 100); return () => clearTimeout(t); }
+    if (graph) {
+      if (FOLLOW) n.scrollIntoView({ behavior: "smooth", block: "center" });
+      graph.plot?.trace(); const t = setTimeout(done, TRACE * slow() + 100); return () => clearTimeout(t);
+    }
     return write(n.matches("details") ? n.querySelector("summary") : n, done);
   };
   const next = () => {
@@ -302,9 +309,10 @@ function reveal(root, { follow = true } = {}) {
     const n = queue.shift(); if (!n) return stop();
     cancel = draw(n, () => { timer = setTimeout(next, PACE * slow()); });
   };
-  ["wheel", "touchmove"].forEach(e => addEventListener(e, unfollow, { passive: true }));
   skip.onclick = () => { stop(); queue.splice(0).forEach(showNode); root.querySelectorAll(".plot").forEach(g => g.plot?.finish()); };
   root.reveal = { stop };
+  /* só depois do clique que pediu a resolução é que o lápis passa a ser seguido */
+  setTimeout(() => { FOLLOW = follow; }, 60);
   next();
   /* secções fechadas: também se escrevem quando se abrem */
   root.querySelectorAll(":scope > details:not([open])").forEach(d => d.addEventListener("toggle", () => {

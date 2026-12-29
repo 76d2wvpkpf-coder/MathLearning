@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "ml/expr.h"
+#include "ml/quiz.h"
 
 namespace app {
 
@@ -13,6 +14,8 @@ class Graph : public QWidget {
 public:
     explicit Graph(QWidget* parent = nullptr);
     void plot(const ml::Expression& function, const ml::Variables& parameters);
+    /// Gráfico de uma pergunta ou resolução: várias curvas e pontos, sem marcas que respondam.
+    void draw(const ml::Sketch& sketch);
     /// Marca o vértice, com tracejados até aos dois eixos.
     void setVertex(std::optional<QPointF> vertex);
 
@@ -32,10 +35,10 @@ private:
     double value(double x) const;
     void zoom(double factor);
 
-    std::optional<ml::Expression> function_;
-    ml::Variables parameters_;
+    ml::Sketch sketch_;
+    bool marks_ = true;      // assinala os pontos nos eixos e lê o valor debaixo do rato
     std::optional<QPointF> vertex_;
-    double span_ = 6;        // metade da altura visível
+    double span_ = 6, home_ = 6;  // metade da altura visível (agora e ao repor)
     QPointF centre_{0, 0};   // ponto do plano que está no meio
     QPoint drag_;
     std::optional<double> read_;  // x debaixo do rato

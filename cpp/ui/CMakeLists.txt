@@ -47,10 +47,12 @@ if(APPLE)
 else()
   set(data_dir $<TARGET_FILE_DIR:mathlearning>)
 endif()
-add_custom_command(TARGET mathlearning POST_BUILD
+# copia-se em todas as compilações, para uma correção num texto ter efeito mesmo sem mudar o código
+add_custom_target(mathlearning-data ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/content ${data_dir}/content
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${microtex_SOURCE_DIR}/res ${data_dir}/res
   VERBATIM)
+add_dependencies(mathlearning-data mathlearning)
 
 add_test(NAME formulas COMMAND mathlearning --check-formulas)
 set_tests_properties(formulas PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

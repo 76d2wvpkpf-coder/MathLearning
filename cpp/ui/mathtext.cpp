@@ -1,5 +1,6 @@
 #include "mathtext.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QImage>
 #include <QPainter>
@@ -59,6 +60,26 @@ MathText::MathText(QWidget* parent) : QTextBrowser(parent) {
     document()->setDocumentMargin(4);
     viewport()->setAutoFillBackground(false);
     setOpenLinks(false);
+}
+
+QPixmap MathText::picture(const QString& html, int width, QStringList* errors) {
+    MathText page;
+    page.setContent(html, errors);
+    QTextDocument* document = page.document();
+    document->setDocumentMargin(0);
+    document->setTextWidth(width);
+    const qreal wide = std::min<qreal>(width, document->idealWidth());
+    document->setTextWidth(wide);
+    const QSizeF size = document->size();
+    const qreal ratio = qApp->devicePixelRatio();
+    QPixmap out((size * ratio).toSize() + QSize(1, 1));
+    out.setDevicePixelRatio(ratio);
+    out.fill(Qt::transparent);
+    QPainter painter(&out);
+    QAbstractTextDocumentLayout::PaintContext context;
+    context.palette.setColor(QPalette::Text, theme().ink);
+    document->documentLayout()->draw(&painter, context);
+    return out;
 }
 
 void MathText::redraw() {

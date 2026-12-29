@@ -154,13 +154,13 @@ tema({
     }
   },
   quiz: [
-    () => { const r = rint(-5, 2), s = r + rint(1, 5); return Q( tr`Quais são os zeros de $f(x)=${poly([1, -(r + s), r * s])}$?`, `$${r}$ e $${s}$`, [`$${-r}$ e $${-s}$`, `$${r}$ e $${-s}$`, `$${r + 1}$ e $${s + 1}$`], `Fatorizando: $(x ${S(-r)})(x ${S(-s)})=0$.`); },
-    () => { const h = rnz(-4, 4), k = rint(-5, 5), a = pick([1, -1, 2]); return Q( tr`Qual é o vértice de $f(x)=${poly([a, -2 * a * h, a * h * h + k])}$?`, `$(${h};\\,${k})$`, [`$(${-h};\\,${k})$`, `$(${h};\\,${a * h * h + k})$`, `$(${k};\\,${h})$`], `$x_v=-\\dfrac{b}{2a}=${h}$ e $f(${h})=${k}$.`); },
+    () => { const r = rint(-5, 2), s = r + rint(1, 5); return Q( tr`Quais são os zeros de $f(x)=${poly([1, -(r + s), r * s])}$?`, `$${r}$ e $${s}$`, [`$${-r}$ e $${-s}$`, `$${r}$ e $${-s}$`, `$${r + 1}$ e $${s + 1}$`], tr`Fatorizando: $(x ${S(-r)})(x ${S(-s)})=0$.`); },
+    () => { const h = rnz(-4, 4), k = rint(-5, 5), a = pick([1, -1, 2]); return Q( tr`Qual é o vértice de $f(x)=${poly([a, -2 * a * h, a * h * h + k])}$?`, `$(${h};\\,${k})$`, [`$(${-h};\\,${k})$`, `$(${h};\\,${a * h * h + k})$`, `$(${k};\\,${h})$`], tr`$x_v=-\\dfrac{b}{2a}=${h}$ e $f(${h})=${k}$.`); },
     () => { const a = rnz(-3, 3), b = rint(-6, 6), c = rint(-6, 6), D = b * b - 4 * a * c; return Q( tr`Quantos zeros reais tem $f(x)=${poly([a, b, c])}$?`, D > 0 ?  tr("Dois") : D === 0 ? "Um" :  tr("Nenhum"), [ tr("Dois"), "Um",  tr("Nenhum"),  tr("Três")], `$\\Delta=${D}$.`); },
     () => { const a = pick([1, -1]), h = rint(-3, 3), k = rint(-3, 3), f = x => a * (x - h) ** 2 + k, F = (A, H, K) => `$f(x)=${poly([A, -2 * A * H, A * H * H + K])}$`; return Q( tr("Que função está no gráfico?"), F(a, h, k), [F(-a, h, k), F(a, h + 2, k), F(a, h, k + 2)],  tr`O vértice é $(${h};${k})$ e abre para ${a > 0 ?  tr("cima") :  tr("baixo")}.`, { fns: [{ f }], span: 16 }); },
-    () => { const h = rnz(-4, 4), k = rint(1, 5); return Q( tr`Quais são as soluções complexas de $${poly([1, -2 * h, h * h + k * k])}=0$?`, `$${T(h)}\\pm ${k}i$`, [`$${T(-h)}\\pm ${k}i$`, `$${T(h)}\\pm ${2 * k}i$`, `$${T(h)}\\pm ${k * k + 1}i$`], `$\\Delta=${-4 * k * k}$ e $\\sqrt{\\Delta}=${2 * k}i$, logo $x=\\dfrac{${2 * h}\\pm ${2 * k}i}{2}$.`); },
+    () => { const h = rnz(-4, 4), k = rint(1, 5); return Q( tr`Quais são as soluções complexas de $${poly([1, -2 * h, h * h + k * k])}=0$?`, `$${T(h)}\\pm ${k}i$`, [`$${T(-h)}\\pm ${k}i$`, `$${T(h)}\\pm ${2 * k}i$`, `$${T(h)}\\pm ${k * k + 1}i$`], tr`$\\Delta=${-4 * k * k}$ e $\\sqrt{\\Delta}=${2 * k}i$, logo $x=\\dfrac{${2 * h}\\pm ${2 * k}i}{2}$.`); },
     () => { const a = pick([1, 2, -1, -3]), h = rint(-4, 4), k = rint(1, 6) * Math.sign(a), f = poly([a, -2 * a * h, a * h * h + k]); return Q( tr`$f(x)=${f}$ tem $\\Delta\\lt0$. O que se pode dizer do seu sinal?`, a > 0 ?  tr("É sempre positiva") :  tr("É sempre negativa"), [ tr("É sempre positiva"),  tr("É sempre negativa"),  tr("Muda de sinal duas vezes"),  tr("É sempre zero")],  tr("Sem zeros reais, a parábola fica toda do mesmo lado do eixo: o do sinal de $a$.")); },
-    () => { const h = rnz(-5, 5), q = h * h; return Q( tr`Para que valores de $c$ a equação $${poly([1, -2 * h, 0])}+c=0$ <strong>não</strong> tem soluções reais?`, `$c\\gt ${q}$`, [`$c\\lt ${q}$`, `$c=${q}$`, `$c\\gt ${4 * q}$`], `$\\Delta=${4 * q}-4c\\lt0$ quando $c\\gt ${q}$.`); }
+    () => { const h = rnz(-5, 5), q = h * h; return Q( tr`Para que valores de $c$ a equação $${poly([1, -2 * h, 0])}+c=0$ <strong>não</strong> tem soluções reais?`, `$c\\gt ${q}$`, [`$c\\lt ${q}$`, `$c=${q}$`, `$c\\gt ${4 * q}$`], tr`$\\Delta=${4 * q}-4c\\lt0$ quando $c\\gt ${q}$.`); }
   ]
 });
 
@@ -312,8 +312,8 @@ tema({
     }
   },
   quiz: [
-    () => { const x = rint(2, 9), y = rint(1, 9); return QN( tr`Quanto é $|-${x}| - |${y}|$?`, x - y, [-x - y, x + y, y - x], `$|-${x}|=${x}$ e $|${y}|=${y}$.`); },
-    () => { const h = rnz(-5, 5), d = rint(1, 5); return Q(`Resolve $|x ${S(-h)}|=${d}$.`, `$x=${h - d}$ ou $x=${h + d}$`, [`$x=${-h - d}$ ou $x=${-h + d}$`, `$x=${h + d}$`, `$x=${-d}$ ou $x=${d}$`],  tr`São os pontos à distância ${d} de ${h}.`); },
+    () => { const x = rint(2, 9), y = rint(1, 9); return QN( tr`Quanto é $|-${x}| - |${y}|$?`, x - y, [-x - y, x + y, y - x], tr`$|-${x}|=${x}$ e $|${y}|=${y}$.`); },
+    () => { const h = rnz(-5, 5), d = rint(1, 5); return Q(tr`Resolve $|x ${S(-h)}|=${d}$.`, `$x=${h - d}$ ou $x=${h + d}$`, [`$x=${-h - d}$ ou $x=${-h + d}$`, `$x=${h + d}$`, `$x=${-d}$ ou $x=${d}$`],  tr`São os pontos à distância ${d} de ${h}.`); },
     () => { const h = rnz(-4, 4), k = rnz(-4, 4); return Q( tr`Onde está o vértice de $f(x)=|x ${S(-h)}| ${S(k)}$?`, `$(${h};${k})$`, [`$(${-h};${k})$`, `$(${h};${-k})$`, `$(${k};${h})$`],  tr("O que está dentro do módulo anula-se em $h$; o que está fora é $k$.")); },
     () => { const h = rint(-3, 3), k = rint(-3, 3), a = pick([1, -1, 2]); const F = (A, H, K) => `$f(x)=${A === 1 ? "" : A === -1 ? "-" : A}|x${H ? " " + S(-H) : ""}|${K ? " " + S(K) : ""}$`; return Q( tr("Que função está no gráfico?"), F(a, h, k), [F(-a, h, k), F(a, h + 2, k), F(a, h, k + 2), F(a, h - 2, k)],  tr`Vértice em $(${h};${k})$.`, { fns: [{ f: x => a * Math.abs(x - h) + k }], span: 16 }); }
   ]
@@ -342,7 +342,7 @@ tema({
   },
   quiz: [
     () => { const b = rint(2, 5), x = rint(2, 4); return QN( tr`Se $f(x)=${b}^x$, quanto é $f(${x})$?`, b ** x, [b * x, x ** b, b ** (x - 1)], `$${b}^{${x}}=${b ** x}$`); },
-    () => { const b = rint(2, 3), x = rint(3, 5); return QN(`Resolve $${b}^x=${b ** x}$.`, x, [b ** x / b, x - 1, x + 1], `$${b ** x}=${b}^{${x}}$`); },
+    () => { const b = rint(2, 3), x = rint(3, 5); return QN(tr`Resolve $${b}^x=${b ** x}$.`, x, [b ** x / b, x - 1, x + 1], `$${b ** x}=${b}^{${x}}$`); },
     () => Q( tr("Qual destas funções é <strong>decrescente</strong>?"), "$f(x)=0{,}5^{x}$", ["$f(x)=2^{x}$", "$f(x)=1{,}1^{x}$", "$f(x)=e^{x}$"],  tr("Com base entre 0 e 1, cada passo reduz o valor.")),
     () => { const h = rint(3, 5); return QN( tr`Uma colónia com 10 bactérias duplica a cada hora. Quantas há ao fim de ${h} horas?`, 10 * 2 ** h, [10 * 2 * h, 10 + 2 ** h, 10 * h * h], `$10\\cdot 2^{${h}}=${10 * 2 ** h}$`); }
   ]
@@ -407,7 +407,7 @@ tema({
   quiz: [
     () => { const n = rint(3, 12); return QN( tr`Quanto é $\\sqrt{${n * n}}$?`, n, [n * n / 2, n + 1, -n],  tr`$${n}^2=${n * n}$ e a raiz quadrada é não negativa.`); },
     () => { const a = rnz(-8, 8); return Q( tr`Qual é o domínio de $\\sqrt{x ${S(-a)}}$?`, `$x\\ge ${a}$`, [`$x\\ge ${-a}$`, `$x\\gt ${a}$`, `$x\\le ${a}$`],  tr("O radicando não pode ser negativo.")); },
-    () => { const n = rint(2, 8), a = rint(1, 9); return QN(`Resolve $\\sqrt{x+${a}}=${n}$.`, n * n - a, [n - a, n * n + a, n * n],  tr`Elevando ao quadrado: $x+${a}=${n * n}$.`); },
+    () => { const n = rint(2, 8), a = rint(1, 9); return QN(tr`Resolve $\\sqrt{x+${a}}=${n}$.`, n * n - a, [n - a, n * n + a, n * n],  tr`Elevando ao quadrado: $x+${a}=${n * n}$.`); },
     () => Q( tr("A que é igual $\\sqrt{x^2}$?"), "$|x|$", ["$x$", "$-x$", "$x^2$"],  tr("Por exemplo $\\sqrt{(-3)^2}=3$."))
   ]
 });

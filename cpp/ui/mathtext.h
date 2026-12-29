@@ -8,6 +8,8 @@ namespace app {
 class MathText : public QTextBrowser {
 public:
     static void initialise(const QString& resources);
+    /// Um pedaço de texto com fórmulas já desenhado, para botões e rótulos.
+    static QPixmap picture(const QString& html, int width, QStringList* errors = nullptr);
     explicit MathText(QWidget* parent = nullptr);
     /// Junta a `errors` as fórmulas que não se conseguirem desenhar.
     void setContent(const QString& html, QStringList* errors = nullptr);

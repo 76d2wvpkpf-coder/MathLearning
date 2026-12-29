@@ -34,6 +34,8 @@ with sync_playwright() as p:
         text = json.dumps({"topics": data}, ensure_ascii=False, indent=1)
         (OUT / f"{lang}.json").write_text(text + "\n", encoding="utf-8")
         print(lang, len(data), "temas")
+        dictionary = page.evaluate("() => window.DICT")
+        (OUT / f"dict-{lang}.json").write_text(json.dumps(dictionary, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
         page.close()
     browser.close()
 server.shutdown()

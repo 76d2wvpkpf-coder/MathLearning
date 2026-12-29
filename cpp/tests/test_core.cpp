@@ -76,15 +76,26 @@ int main() {
     CHECK_THROWS(ml::BoolExpression::parse("ABCDE"));
 
     std::mt19937 random(1);
-    for (const char* topic : {"grau1", "grau2", "contagem", "arranjos", "booleana"}) {
+    const ml::Lang pt;
+    for (const char* topic : {"funcao",       "grau1",         "grau2",     "grau3",         "polinomios",  "modulo",
+                              "exponencial",  "logaritmo",     "raiz",      "racional",      "trigfun",     "trigonometria",
+                              "dizimas",      "pi",            "e",         "complexos",     "limites",     "derivadas",
+                              "integrais",    "vetores",       "matrizes",  "determinantes", "pa",          "pg",
+                              "contagem",     "arranjos",      "newton",    "estatistica",   "probabilidade", "distribuicoes",
+                              "booleana",     "karnaugh",      "assembly",  "linguagemc",    "cpp"}) {
         CHECK(ml::hasQuiz(topic));
-        for (int i = 0; i < 500; ++i) {
-            const auto q = ml::makeQuestion(topic, random);
-            CHECK(q.options.size() == 4);
-            CHECK(std::set<std::string>(q.options.begin(), q.options.end()).size() == 4);
-            CHECK(q.correct >= 0 && q.correct < 4);
-        }
+        for (int kind = 0; kind < ml::questionKinds(topic); ++kind)
+            for (int i = 0; i < 200; ++i) {
+                const auto q = ml::makeQuestion(topic, kind, random, pt);
+                CHECK(q.options.size() >= 3 && q.options.size() <= 4);
+                CHECK(std::set<std::string>(q.options.begin(), q.options.end()).size() == q.options.size());
+                CHECK(q.correct >= 0 && q.correct < static_cast<int>(q.options.size()));
+                CHECK(q.text.find("⟨") == std::string::npos);
+            }
+        CHECK(ml::makeTest(topic, 6, random, pt).size() >= 3);
     }
+    CHECK(pt.poly({1, -3, 2}) == "x^{2} - 3x + 2");
+    CHECK(pt.fmt(-0.5) == "−0,5");
 
     if (failures) std::cerr << failures << " falha(s)\n";
     else std::cout << "todos os testes passaram\n";

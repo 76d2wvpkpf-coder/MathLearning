@@ -17,7 +17,13 @@ add_library(mlcore STATIC
   core/src/combinatorics.cpp
   core/src/boolean.cpp
   core/src/statistics.cpp
-  core/src/quiz.cpp)
+  core/src/lang.cpp
+  core/src/quiz/quiz.cpp
+  core/src/quiz/functions.cpp
+  core/src/quiz/numbers.cpp
+  core/src/quiz/algebra.cpp
+  core/src/quiz/discrete.cpp
+  core/src/quiz/programming.cpp)
 target_include_directories(mlcore PUBLIC core/include)
 
 enable_testing()

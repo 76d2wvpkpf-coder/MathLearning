@@ -43,6 +43,10 @@ bool Content::load(const QString& language) {
     }
     strings_.clear();
     for (auto it = strings.begin(); it != strings.end(); ++it) strings_.insert(it.key(), it.value().toString());
+    lang_ = {language.toStdString(), {}, {}};
+    const QJsonObject dictionary = read(directory_ + "/dict-" + language + ".json");
+    for (auto it = dictionary.begin(); it != dictionary.end(); ++it)
+        lang_.dictionary.emplace(it.key().toStdString(), it.value().toString().toStdString());
     return true;
 }
 

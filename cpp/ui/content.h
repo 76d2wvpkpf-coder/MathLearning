@@ -3,6 +3,8 @@
 #include <QString>
 #include <QVector>
 
+#include "ml/lang.h"
+
 namespace app {
 
 struct Topic {
@@ -31,12 +33,15 @@ public:
     const QVector<Topic>& topics() const { return topics_; }
     QString text(const QString& key, const QMap<QString, QString>& values = {}) const;
     const Function* function(const QString& topic) const;
+    /// O idioma para o que o core escreve (perguntas e resoluções).
+    const ml::Lang& lang() const { return lang_; }
 
 private:
     QString directory_;
     QVector<Topic> topics_;
     QMap<QString, QString> strings_;
     QMap<QString, Function> functions_;
+    ml::Lang lang_;
 };
 
 }  // namespace app

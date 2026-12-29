@@ -13,6 +13,7 @@
 #include "content.h"
 #include "mainwindow.h"
 #include "mathtext.h"
+#include "ml/quiz.h"
 #include "theme.h"
 
 namespace {
@@ -47,6 +48,20 @@ int checkFormulas(app::Content& content) {
             page.setContent(topic.theory, &errors);
             ++topics;
         }
+        // as perguntas geradas: todas as fórmulas se desenham e todas as frases têm tradução
+        std::mt19937 random(1);
+        for (const app::Topic& topic : content.topics()) {
+            const std::string id = topic.id.toStdString();
+            for (int kind = 0; kind < ml::questionKinds(id); ++kind)
+                for (int i = 0; i < 6; ++i) {
+                    const ml::Question q = ml::makeQuestion(id, kind, random, content.lang());
+                    QString all = QString::fromStdString(q.text + " " + q.why);
+                    for (const auto& option : q.options) all += " " + QString::fromStdString(option);
+                    page.setContent(all, &errors);
+                    if (all.contains(QChar(0x27E8))) errors << "por preencher: " + all;
+                }
+        }
+        for (const std::string& key : content.lang().missing) errors << language + " sem tradução: " + QString::fromStdString(key);
     }
     errors.removeDuplicates();
     QTextStream out(stdout);

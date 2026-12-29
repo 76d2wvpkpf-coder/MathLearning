@@ -1,0 +1,55 @@
+#include "ml/quiz.h"
+
+#include <set>
+#include <stdexcept>
+
+#include "common.h"
+
+namespace ml {
+namespace {
+
+const detail::Bank& bank() {
+    static const detail::Bank all = [] {
+        detail::Bank b;
+        detail::addFunctions(b);
+        detail::addNumbers(b);
+        detail::addAlgebra(b);
+        detail::addDiscrete(b);
+        detail::addProgramming(b);
+        return b;
+    }();
+    return all;
+}
+
+}  // namespace
+
+bool hasQuiz(const std::string& topic) { return bank().count(topic) > 0; }
+
+int questionKinds(const std::string& topic) {
+    const auto found = bank().find(topic);
+    return found == bank().end() ? 0 : static_cast<int>(found->second.size());
+}
+
+Question makeQuestion(const std::string& topic, int kind, std::mt19937& random, const Lang& lang) {
+    const auto found = bank().find(topic);
+    if (found == bank().end()) throw std::invalid_argument("tema sem teste: " + topic);
+    return found->second.at(kind)(detail::Ctx{random, lang});
+}
+
+std::vector<Question> makeTest(const std::string& topic, int count, std::mt19937& random, const Lang& lang) {
+    std::vector<Question> list;
+    std::vector<int> bag;
+    std::set<std::string> seen;
+    for (int tries = 0; static_cast<int>(list.size()) < count && tries < 200 && hasQuiz(topic); ++tries) {
+        if (bag.empty()) {
+            for (int i = 0; i < questionKinds(topic); ++i) bag.push_back(i);
+            std::shuffle(bag.begin(), bag.end(), random);
+        }
+        Question q = makeQuestion(topic, bag.back(), random, lang);
+        bag.pop_back();
+        if (seen.insert(q.text + (q.graph ? q.options[q.correct] : "")).second) list.push_back(std::move(q));
+    }
+    return list;
+}
+
+}  // namespace ml

@@ -90,7 +90,7 @@ tema({
     }
   },
   quiz: [
-    () => { const d = pick([1, 2, 4, 5, 7, 8]); return Q( tr`Que fração é igual a $0{,}\\overline{${d}}$?`, `$\\frac{${d}}{9}$`, [`$\\frac{${d}}{10}$`, `$\\frac{${d}}{99}$`, `$\\frac{${d}}{90}$`], `$10x-x=${d}$, logo $9x=${d}$.`); },
+    () => { const d = pick([1, 2, 4, 5, 7, 8]); return Q( tr`Que fração é igual a $0{,}\\overline{${d}}$?`, `$\\frac{${d}}{9}$`, [`$\\frac{${d}}{10}$`, `$\\frac{${d}}{99}$`, `$\\frac{${d}}{90}$`], tr`$10x-x=${d}$, logo $9x=${d}$.`); },
     () => { const n = pick([12, 17, 23, 41, 53, 61]); return Q( tr`Que fração é igual a $0{,}\\overline{${n}}$?`, `$\\frac{${n}}{99}$`, [`$\\frac{${n}}{100}$`, `$\\frac{${n}}{9}$`, `$\\frac{${n}}{90}$`],  tr("Dois algarismos no período: dois noves.")); },
     () => Q( tr("Qual destas frações dá uma dízima <strong>finita</strong>?"), pick(["$\\frac{3}{8}$", "$\\frac{7}{20}$", "$\\frac{9}{25}$"]), ["$\\frac13$", "$\\frac{2}{7}$", "$\\frac{5}{6}$", "$\\frac{4}{11}$"],  tr("O denominador só pode ter fatores 2 e 5.")),
     () => Q( tr("Qual é o valor de $0{,}\\overline{9}$?"),  tr("Exatamente 1"), [ tr("Um pouco menos que 1"), num("0,9"),  tr("Não é um número")],  tr("Se $x=0{,}\\overline9$, então $10x-x=9$, logo $x=1$."))

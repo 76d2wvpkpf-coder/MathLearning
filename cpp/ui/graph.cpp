@@ -70,10 +70,24 @@ Graph::Graph(QWidget* parent) : QWidget(parent) {
 }
 
 void Graph::plot(const ml::Expression& function, const ml::Variables& parameters) {
-    function_ = function;
-    parameters_ = parameters;
+    sketch_ = {{[function, parameters](double x) {
+                    ml::Variables variables = parameters;
+                    variables["x"] = x;
+                    return function.evaluate(variables);
+                }},
+               {},
+               0};
+    marks_ = true;
     pencil_.stop();
     progress_ = 1;
+    update();
+}
+
+void Graph::draw(const ml::Sketch& sketch) {
+    sketch_ = sketch;
+    marks_ = false;
+    // o «span» é a largura visível pedida
+    home_ = span_ = sketch.span / 2 * std::min(width(), height()) / std::max(1, width());
     update();
 }
 
@@ -93,11 +107,7 @@ QPointF Graph::screen(double x, double y) const {
     return QPointF(width() / 2.0 + (x - centre_.x()) * unit(), height() / 2.0 - (y - centre_.y()) * unit());
 }
 
-double Graph::value(double x) const {
-    ml::Variables variables = parameters_;
-    variables["x"] = x;
-    return function_->evaluate(variables);
-}
+double Graph::value(double x) const { return sketch_.functions.front()(x); }
 
 void Graph::zoom(double factor) {
     span_ = std::clamp(span_ * factor, 0.05, 1000.0);
@@ -139,7 +149,7 @@ void Graph::mouseMoveEvent(QMouseEvent* event) {
 }
 
 void Graph::mouseDoubleClickEvent(QMouseEvent*) {  // repõe a vista
-    span_ = 6;
+    span_ = home_;
     centre_ = {0, 0};
     update();
 }
@@ -172,14 +182,16 @@ void Graph::paintEvent(QPaintEvent*) {
     for (double k = std::ceil(y0 / step); k * step <= y1; ++k)
         if (k != 0) p.drawText(screen(0, k * step) + QPointF(6, 4), number(k * step));
 
-    if (function_) {
+    if (!sketch_.functions.empty()) {
+        const QColor colours[] = {t.coral, t.blue, t.green};
+        QPointF tip(-100, -100);
+        for (std::size_t curve = 0; curve < sketch_.functions.size(); ++curve) {
         QPainterPath path;
         bool drawing = false;
         double previous = 0;
-        QPointF tip(-100, -100);
         const int end = static_cast<int>(width() * progress_);
         for (int px = 0; px <= end; ++px) {
-            const double x = x0 + px / unit(), y = value(x), tall = y1 - y0;
+            const double x = x0 + px / unit(), y = sketch_.functions[curve](x), tall = y1 - y0;
             // interrompe a linha onde a função não existe ou salta (assíntotas)
             if (!std::isfinite(y) || y > y1 + tall || y < y0 - tall) {
                 drawing = false;
@@ -192,8 +204,10 @@ void Graph::paintEvent(QPaintEvent*) {
             previous = y;
             if (rect().contains(at.toPoint())) tip = at;
         }
-        p.setPen(QPen(t.coral, 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setPen(QPen(colours[curve % 3], 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(Qt::NoBrush);
         p.drawPath(path);
+        }
         if (progress_ < 1) return drawPencil(p, tip);
 
         if (vertex_) {
@@ -211,7 +225,7 @@ void Graph::paintEvent(QPaintEvent*) {
         // onde a curva toca nos eixos: mudanças de sinal (e não os saltos) e x = 0
         std::vector<QPointF> marks;
         const double d = 2 / unit();
-        for (double a = x0; a < x1 && marks.size() < 16; a += d) {
+        for (double a = x0; marks_ && a < x1 && marks.size() < 16; a += d) {
             double low = a, high = a + d, fl = value(low);
             const double fh = value(high);
             if (!std::isfinite(fl) || !std::isfinite(fh) || (fl > 0) == (fh > 0)) continue;
@@ -222,7 +236,7 @@ void Graph::paintEvent(QPaintEvent*) {
             }
             if (std::fabs(value(low)) < 1e-5) marks.push_back({low, 0});
         }
-        if (const double b = value(0); std::isfinite(b)) marks.push_back({0, b});
+        if (const double b = value(0); marks_ && std::isfinite(b)) marks.push_back({0, b});
         for (const QPointF& mark : marks) {
             const QPointF at = screen(mark.x(), mark.y());
             QColor halo = t.green;
@@ -235,7 +249,12 @@ void Graph::paintEvent(QPaintEvent*) {
             p.drawEllipse(at, 5.5, 5.5);
             if (marks.size() <= 4) tag(p, at + QPointF(9, 16), QString("(%1; %2)").arg(number(mark.x()), number(mark.y())), t.green);
         }
-        if (read_)
+        for (const auto& [x, y] : sketch_.points) {
+            p.setPen(QPen(t.card, 1.5));
+            p.setBrush(t.blue);
+            p.drawEllipse(screen(x, y), 5.5, 5.5);
+        }
+        if (marks_ && read_)
             tag(p, {10, height() - 10.0}, QString("x = %1   f(x) = %2").arg(number(*read_), number(value(*read_))), t.ink);
     }
     p.setBrush(Qt::NoBrush);

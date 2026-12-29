@@ -1,6 +1,6 @@
 "use strict";
 const main = document.getElementById("main"), nav = document.getElementById("nav"), menuBtn = document.getElementById("menuBtn");
-const GROUPS = [ tr("Funções"), tr("Sucessões"),  tr("Trigonometria e números"),  tr("Cálculo"), tr("Álgebra linear")];
+const GROUPS = [ tr("Funções"), tr("Sucessões"),  tr("Trigonometria e números"),  tr("Cálculo"), tr("Álgebra linear"), G_COMB, G_EST, G_BOOL, G_PROG];
 let best = {};
 try { best = JSON.parse(localStorage.getItem("mathlearning.best") || "{}") || {}; } catch (e) {}
 function saveBest(id, pct) { if (!(best[id] >= pct)) { best[id] = pct; try { localStorage.setItem("mathlearning.best", JSON.stringify(best)); } catch (e) {} drawNav(); } }
@@ -12,7 +12,7 @@ function drawNav() {
     let n = 0;
     const link = (id, label, hue) => `<a class="mark" href="#${id}" data-id="${id}" style="--h:${hue};--i:${n++}"><span>${label}</span><small></small></a>`;
     nav.innerHTML = link("inicio", tr("Início"), 4) + link("laboratorio", tr("Calcular expressão"), 36) + link("teste-geral", tr("Teste geral"), 330) +
-      GROUPS.map((g, k) => `<h3>${g}</h3>` + TOPICS.filter(t => t.group === g).map(t => link(t.id, t.title, [215, 188, 145, 270, 22][k % 5])).join("")).join("");
+      GROUPS.map((g, k) => `<h3>${g}</h3>` + TOPICS.filter(t => t.group === g).map(t => link(t.id, t.title, [215, 188, 145, 270, 22, 100, 315, 55, 240][k % 9])).join("")).join("");
   }
   nav.querySelectorAll("a[data-id]").forEach(a => {
     const id = a.dataset.id, small = a.lastElementChild;
@@ -127,12 +127,13 @@ function topicPage(t, tab) {
     pane.innerHTML =  tr`<div class="card">${introHtml(t)}</div><div class="row"><a class="btn primary" href="#${t.id}-explorar">Explorar o gráfico</a>${next ?  tr`<a class="btn" href="#${next.id}">Tema seguinte: ${next.title}</a>` : ""}</div>`;
     /* fora do tr: a chave da tradução não muda */
     pane.querySelector(".card").classList.add("manual");
+    if (t.nograph) pane.querySelector(".row .btn").textContent = L("Explorar", "Explore", "Explorar");
     if (window.INVERSA?.[t.id]) pane.querySelector(".card").insertAdjacentHTML("beforeend", `<div class="inversa">${window.INVERSA[t.id]}</div>`);
     tex(pane);
   } else if (tab === "teoria") {
     const c = el(`<div class="card teoria">${window.TEORIA?.[t.id] || ""}</div>`); pane.appendChild(c); tex(c);
   } else if (tab === "explorar") {
-    const c = el( tr`<div class="card"><p>Varia os parâmetros e analisa o efeito no gráfico. O gráfico pode ser arrastado e ampliado; o cursor indica as coordenadas.</p></div>`); pane.appendChild(c); t.lab(c);
+    const c = el( tr`<div class="card"><p>Varia os parâmetros e analisa o efeito no gráfico. O gráfico pode ser arrastado e ampliado; o cursor indica as coordenadas.</p></div>`); pane.appendChild(c); if (t.nograph) c.firstElementChild.remove(); t.lab(c);
   } else if (tab === "exemplo") example(pane, t.example);
   else quiz(pane, t.id, t.quiz, 6);
 }
@@ -140,6 +141,8 @@ function home() {
   const done = TOPICS.filter(t => best[t.id] >= 70).length;
   main.innerHTML =  tr`${licao( tr("Caderno de Matemática"))}<h1>Funções, sucessões, cálculo e álgebra</h1><p>Cada tema inclui uma introdução, a teoria, um gráfico interativo, exemplos resolvidos e um teste. Testes concluídos com 70% ou mais: <strong>${done}</strong> de ${TOPICS.length}.</p><a class="card calclink" href="#laboratorio"><strong>Calcular expressão</strong><span>Escreve uma função ou equação e vê a resolução passo a passo e o gráfico.</span></a>` +
     GROUPS.map(g => `<h2>${g}</h2><div class="tiles">${TOPICS.filter(t => t.group === g).map(t => `<a class="tile" href="#${t.id}">${t.thumb ? `<canvas data-id="${t.id}"></canvas>` : `<div class="sym" aria-hidden="true">${t.sym}</div>`}<span>${t.title}</span><small>${t.sub}${best[t.id] !== undefined ? ` · ${best[t.id]}%` : ""}</small></a>`).join("")}</div>`).join("");
+  main.querySelector("h1").textContent = L("Matemática e programação", "Mathematics and programming", "Matemáticas y programación");
+  main.querySelector("h1 + p").innerHTML = `${L("Cada tema inclui uma introdução, a teoria, uma exploração interativa, exemplos resolvidos e um teste. Testes concluídos com 70% ou mais:", "Each topic has an introduction, the theory, an interactive exploration, worked examples and a test. Tests passed with 70% or more:", "Cada tema incluye una introducción, la teoría, una exploración interactiva, ejemplos resueltos y un test. Tests superados con 70% o más:")} <strong>${done}</strong> ${L("de", "of", "de")} ${TOPICS.length}.`;
   thumbs();
 }
 function thumbs() {

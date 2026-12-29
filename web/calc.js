@@ -28,6 +28,24 @@ function calcView(fs, points) {
   return { cx, span, cy, fitY: need };
 }
 
+/* vértices (parábola, V do módulo) e extremos de polinómios, para os destacar no gráfico */
+function turns(node) {
+  const f = x => CAS.ev(node, x);
+  let xs = [];
+  try {
+    const S = CAS.simp(node), inner = S.t === "fn" && S.n === "abs" ? CAS.toPoly(S.a) : null;
+    const poly = CAS.toPoly(S);
+    if (inner && inner.length === 2) xs = [-inner[1] / inner[0]];
+    else if (poly && poly.length >= 3 && poly.length <= 5) {
+      const d = CAS.toPoly(CAS.simp(CAS.tidy(CAS.derive(S))));
+      if (d) xs = CAS.solvePoly(d, []).sols.filter(x => (f(x - 1e-3) - f(x)) * (f(x + 1e-3) - f(x)) > 0);
+    }
+    const parabola = inner || (poly && poly.length === 3);
+    return xs.filter(x => isFinite(f(x)) && Math.abs(x) < 40).map(x => ({ x, y: f(x), vertex: true, color: "--blue",
+      label: parabola ? tr("vértice") : (f(x - 1e-3) < f(x) ? tr("Máximo") : tr("Mínimo")).slice(0, 3).toLowerCase() + "." }));
+  } catch (e) { return []; }
+}
+
 function analyse(node) {
   const f = x => CAS.ev(node, x), S = CAS.simp(node), sections = [], points = [];
   const dom = CAS.domain(node);
@@ -115,7 +133,7 @@ function analyse(node) {
       if (!(a * b < 0) || !isFinite(y)) continue;
       const k = a > 0 ?  tr("Máximo") :  tr("Mínimo");
       found.push( tr`${k} local em $(${CAS.nice(x)};\\,${CAS.nice(y)})$`);
-      points.push({ x, y, vertex: true, label: k.slice(0, 3).toLowerCase() + ".", color: "--blue" });
+      points.push({ x, y, vertex: true, label: poly && poly.length === 3 ? tr("vértice") : k.slice(0, 3).toLowerCase() + ".", color: "--blue" });
     }
     ms.push(found.length ? found.join("; ") + "." :  tr("Não há máximos nem mínimos locais."));
     sections.push([ tr("Monotonia e extremos"), ms]);
@@ -244,7 +262,7 @@ function calculator() {
   }
   function solveOp(op) {
     const f = x => CAS.ev(op.f, x), note = text => out.lastElementChild.appendChild(el(`<p>${text}</p>`));
-    const draw = (data, points, label) => graph(data, calcView(data.fns.map(q => q.f), points), label);
+    const draw = (data, points, label) => { const marks = turns(op.f); return graph({ ...data, points: [...(data.points || []), ...marks] }, calcView(data.fns.map(q => q.f), [...points, ...marks]), label); };
     if (op.type === "deriv") {
       const log = [], S = CAS.simp(op.f), d = CAS.simp(CAS.tidy(CAS.derive(S, log))), dp = CAS.toPoly(d);
       const steps = [`Derivamos $f(x)=${CAS.tex(S)}$.`], used = new Set();
@@ -339,10 +357,11 @@ function calculator() {
       const f = x => CAS.ev(p.lhs, x), g = x => CAS.ev(p.rhs, x);
       const zeroRight = !CAS.hasX(p.rhs) && CAS.ev(p.rhs, 0) === 0;
       const pts = r.sols.filter(x => Math.abs(x) < 40).slice(0, 20).map(x => ({ x, y: g(x), color: "--green" }));
+      pts.push(...turns(p.lhs));
       const view = calcView([f], pts);
       const under = p.kind === "ineq" ? api => { api.ctx.fillStyle = css("--green"); api.ctx.globalAlpha = .12; r.list.forEach(s => { const a = Math.max(s.a, api.x0), b = Math.min(s.b, api.x1); if (b > a) api.ctx.fillRect(api.X(a), 0, api.X(b) - api.X(a), api.h); }); api.ctx.globalAlpha = 1; } : undefined;
       const { card } = graph({ fns: [{ f }, ...(zeroRight ? [] : [{ f: g, color: "--blue" }])], points: pts, under }, view,  tr("Gráfico da equação"));
-      card.appendChild(el(`<p>${zeroRight ?  tr("As soluções são onde a curva cruza o eixo x.") :  tr("Coral: lado esquerdo. Azul: lado direito. As soluções são onde se cruzam.")}${p.kind === "ineq" ?  tr(" A verde, a zona que respeita a inequação.") : ""}</p>`));
+      card.appendChild(el(`<p>${zeroRight ? (r.sols.length || p.kind === "ineq" ? tr("As soluções são onde a curva cruza o eixo x.") : tr("A curva não cruza o eixo x: não há soluções reais.")) :  tr("Coral: lado esquerdo. Azul: lado direito. As soluções são onde se cruzam.")}${p.kind === "ineq" ?  tr(" A verde, a zona que respeita a inequação.") : ""}</p>`));
     } else {
       if (/"comb"|"fact"/.test(JSON.stringify(p.lhs))) return error( tr("Os fatoriais e as combinações só existem em números inteiros: usa-os em contas ou no somatório, sem x."));
       const a = analyse(p.lhs), funs = parsed.filter(q => q.kind === "fun");

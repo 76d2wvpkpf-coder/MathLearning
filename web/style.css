@@ -388,3 +388,18 @@ html,body{overscroll-behavior-x:none}
 .manual h3{margin:18px 0 6px}
 .manual li{margin:6px 0}
 .manual .formula,.manual p,.manual li{overflow-x:auto;overflow-y:hidden}
+
+/* ---------- combinatória, lógica e programação ---------- */
+.codigo{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);border:2px solid var(--grid);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:pre;text-align:left}
+textarea.codigo{width:100%;box-sizing:border-box;color:var(--ink);font-size:16px}
+.codigo code{font:inherit}
+.codigo mark{background:#ffe566;color:#222;display:inline-block;min-width:100%}
+.lista{font-size:.9em;max-height:11em;overflow:auto}
+.pascal{overflow-x:auto;text-align:center;margin:12px 0}
+.pascal div{display:flex;justify-content:safe center;gap:4px;margin:4px 0}
+.pascal span{min-width:2.3em}
+.pascal .on span{background:#ffe566;color:#222;border-radius:4px}
+.karnaugh{display:grid;grid-template-columns:repeat(5,minmax(0,4.2em));gap:4px;justify-content:center;text-align:center;align-items:center;margin:10px 0}
+.karnaugh button[aria-pressed="true"]{background:var(--coral);color:var(--card)}
+.tablewrap b.um{color:var(--green)}
+.tablewrap b.zero{color:var(--coral)}

@@ -1,5 +1,6 @@
 #include "mathtext.h"
 
+#include <QApplication>
 #include <QImage>
 #include <QPainter>
 #include <QRegularExpression>
@@ -10,13 +11,14 @@
 
 #include "latex.h"
 #include "platform/qt/graphic_qt.h"
+#include "theme.h"
 
 namespace app {
 namespace {
 
 QImage draw(const QString& formula, qreal ratio) {
     std::unique_ptr<tex::TeXRender> render(
-        tex::LaTeX::parse(formula.toStdWString(), 720, 19, 6, 0xff1d2b53));
+        tex::LaTeX::parse(formula.toStdWString(), 720, 19, 6, theme().ink.rgba()));
     QImage image(QSize(render->getWidth() + 2, render->getHeight() + 2) * ratio, QImage::Format_ARGB32_Premultiplied);
     image.setDevicePixelRatio(ratio);
     image.fill(Qt::transparent);
@@ -33,13 +35,18 @@ QString decode(QString s) {
 
 /// O QTextDocument só entende um subconjunto de HTML: troca-se o que ele ignora.
 QString simplify(QString html) {
+    const Theme& t = theme();
     static const QRegularExpression theorem(R"(<div class="teorema">(.*?)</div>)",
                                             QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression formula(R"(<div class="formula">(.*?)</div>)",
                                             QRegularExpression::DotMatchesEverythingOption);
-    html.replace(theorem, R"(<table class="box" width="100%" cellpadding="10" bgcolor="#fff3b0"><tr><td>\1</td></tr></table>)");
+    html.replace(theorem, QStringLiteral(R"(<table width="100%" cellpadding="10" bgcolor="%1"><tr><td>\1</td></tr></table>)").arg(t.note.name()));
     html.replace(formula, R"(<p align="center">\1</p>)");
-    html.replace("<table>", R"(<table border="1" cellpadding="6" cellspacing="0" bgcolor="#fffdf7">)");
+    html.replace("<table>", QStringLiteral(R"(<table border="1" cellpadding="6" cellspacing="0" bgcolor="%1">)").arg(t.card.name()));
+    // o que é importante leva marca-texto
+    html.replace("<b>", QStringLiteral(R"(<span style="background-color:%1">)").arg(t.marker.name()));
+    html.replace("<strong>", QStringLiteral(R"(<span style="background-color:%1">)").arg(t.marker.name()));
+    html.replace("</b>", "</span>").replace("</strong>", "</span>");
     return html;
 }
 
@@ -49,18 +56,27 @@ void MathText::initialise(const QString& resources) { tex::LaTeX::init(resources
 
 MathText::MathText(QWidget* parent) : QTextBrowser(parent) {
     setFrameShape(QFrame::NoFrame);
-    document()->setDocumentMargin(24);
-    QFont body = font();
-    body.setPixelSize(18);  // ao tamanho das fórmulas
-    document()->setDefaultFont(body);
-    document()->setDefaultStyleSheet(
-        "h3 { color: #c8322f; } li { margin-bottom: 6px; } p { line-height: 130%; }"
-        "pre { background-color: #fffdf7; font-family: 'DejaVu Sans Mono'; } code { font-family: 'DejaVu Sans Mono'; }");
+    document()->setDocumentMargin(4);
+    viewport()->setAutoFillBackground(false);
+    setOpenLinks(false);
+}
+
+void MathText::redraw() {
+    const QString source = source_;
+    setContent(source);
 }
 
 void MathText::setContent(const QString& source, QStringList* errors) {
     static const QRegularExpression dollars(R"(\$([^$]+)\$)");
+    source_ = source;
     document()->clear();
+    QFont body = QApplication::font();
+    body.setPixelSize(18);  // ao tamanho das fórmulas
+    document()->setDefaultFont(body);
+    document()->setDefaultStyleSheet(QStringLiteral(
+        "h3 { color: %1; } li { margin-bottom: 6px; } p { line-height: 130%; }"
+        "pre { background-color: %2; font-family: 'DejaVu Sans Mono'; } code { font-family: 'DejaVu Sans Mono'; }")
+        .arg(theme().coral.name(), theme().card.name()));
     const QString html = simplify(source);
     QString out;
     qsizetype done = 0;

@@ -1,157 +1,256 @@
 #include "mainwindow.h"
 
+#include <QApplication>
+#include <QDate>
 #include <QHBoxLayout>
-#include <QPainter>
-#include <QHeaderView>
+#include <QLocale>
+#include <QScrollBar>
 #include <QSettings>
-#include <QSplitter>
+#include <QSvgRenderer>
 #include <QVBoxLayout>
+#include <QPainter>
 
 #include "explore.h"
+#include "home.h"
 #include "quizview.h"
+#include "sheet.h"
+#include "theme.h"
 
 namespace app {
 namespace {
 
-/// Papel quadriculado como fundo dos textos.
-void paperBackground(QAbstractScrollArea* area) {
-    QPixmap tile(24, 24);
-    tile.fill(QColor("#fdfaf3"));
-    QPainter painter(&tile);
-    painter.setPen(QColor("#dbe5f3"));
-    painter.drawLine(0, 23, 23, 23);
-    painter.drawLine(23, 0, 23, 23);
-    painter.end();
-    QPalette palette = area->palette();
-    palette.setBrush(QPalette::Base, QBrush(tile));
-    area->setPalette(palette);
+/// As letras do caderno que vêm com a aplicação (as da versão web).
+const QStringList letters{"Playwrite PT", "Playwrite BR", "Playwrite ES", "Dancing Script", "Marck Script", "Caveat",
+                          "Patrick Hand", "Kalam", "Handlee", "Gochi Hand", "Indie Flower", "Gloria Hallelujah",
+                          "Coming Soon", "Schoolbell", "Shadows Into Light", "Nanum Pen", "Delius", "Itim", "Comic Neue",
+                          "Mali", "Sriracha", "Neucha", "Gaegu", "Architects Daughter"};
+
+QLabel* named(const char* name) {
+    auto* label = new QLabel;
+    label->setObjectName(name);
+    label->setWordWrap(true);
+    return label;
 }
 
-const char* const theme = R"(
-QMainWindow, QWidget#page { background: #c8b99a; }
-QWidget#cover { background: #b5332f; }
-QWidget#cover QLabel { color: #f8edd2; }
-QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 34px; }
-QLabel#title { font-family: Caveat; font-weight: bold; font-size: 36px; color: #c8322f; }
-QLabel#sub { color: #4a5578; }
-QLabel#note { background: #fff3b0; color: #1d2b53; padding: 10px; font-size: 17px; }
-QLabel { color: #1d2b53; }
-QTreeWidget { background: #fdfaf3; color: #1d2b53; border: 0; font-size: 15px; }
-QTabWidget::pane { border: 1px solid #b9c3dd; background: #fdfaf3; }
-QTabBar::tab { background: #efe6d0; color: #1d2b53; padding: 8px 18px; }
-QTabBar::tab:selected { background: #ffe566; }
-QPushButton, QLineEdit, QComboBox { background: #fffdf7; color: #1d2b53; border: 1.5px solid #1d2b53; border-radius: 6px; padding: 6px 10px; }
-QPushButton:disabled { color: #7a809a; border-color: #b9c3dd; }
-QTableWidget { background: #fffdf7; color: #1d2b53; }
-)";
+QLabel* headerIcon(const QString& name) {
+    auto* label = new QLabel;
+    label->setPixmap(icon(name, Qt::white).pixmap(22, 22));
+    return label;
+}
 
 }  // namespace
 
 MainWindow::MainWindow(Content& content, const QString& language) : content_(content) {
     setWindowTitle("MathLearning");
-    setStyleSheet(theme);
-    resize(1180, 820);
+    resize(1240, 840);
 
     auto* central = new QWidget;
+    central->setObjectName("desk");
     auto* layout = new QVBoxLayout(central);
     layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
     setCentralWidget(central);
 
+    // a capa do caderno
     auto* cover = new QWidget;
     cover->setObjectName("cover");
     cover->setAttribute(Qt::WA_StyledBackground);
     auto* header = new QHBoxLayout(cover);
+    header->setContentsMargins(16, 8, 16, 8);
+    auto* logo = new QLabel;
+    QPixmap drawing(84, 84);
+    drawing.fill(Qt::transparent);
+    {
+        QPainter painter(&drawing);
+        QSvgRenderer(content_.directory() + "/icon.svg").render(&painter);
+    }
+    drawing.setDevicePixelRatio(2);
+    logo->setPixmap(drawing);
     auto* brand = new QLabel("MathLearning");
     brand->setObjectName("brand");
     language_ = new QComboBox;
     language_->addItems(Content::languages());
+    letter_ = new QComboBox;
+    for (const QString& family : letters) {
+        letter_->addItem(family);
+        QFont own(family);
+        own.setPixelSize(17);
+        letter_->setItemData(letter_->count() - 1, own, Qt::FontRole);  // cada nome na sua letra
+    }
+    night_ = new QPushButton;
+    night_->setCheckable(true);
+    night_->setCursor(Qt::PointingHandCursor);
+    header->addWidget(logo);
     header->addWidget(brand);
     header->addStretch();
+    header->addWidget(headerIcon("idioma"));
     header->addWidget(language_);
+    header->addSpacing(10);
+    header->addWidget(headerIcon("letra"));
+    header->addWidget(letter_);
+    header->addSpacing(10);
+    header->addWidget(night_);
     layout->addWidget(cover);
 
-    auto* splitter = new QSplitter;
-    tree_ = new QTreeWidget;
-    tree_->header()->hide();
-    splitter->addWidget(tree_);
-    auto* page = new QWidget;
-    page->setObjectName("page");
-    auto* body = new QVBoxLayout(page);
-    title_ = new QLabel;
-    title_->setObjectName("title");
-    sub_ = new QLabel;
-    sub_->setObjectName("sub");
-    tabs_ = new QTabWidget;
+    auto* shell = new QHBoxLayout;
+    shell->setContentsMargins(0, 6, 0, 0);
+    shell->setSpacing(0);
+    layout->addLayout(shell, 1);
+    menu_ = new Bookmarks;
+    menu_->chosen = [this](const QString& id) { open(id, 0); };
+    menuScroll_ = new QScrollArea;
+    menuScroll_->setWidget(menu_);
+    menuScroll_->setWidgetResizable(true);
+    menuScroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    menuScroll_->setFixedWidth(264);
+    shell->addWidget(menuScroll_);
+
+    auto* sheet = new Sheet;
+    auto* paper = new QVBoxLayout(sheet);
+    paper->setContentsMargins(84, 18, 26, 24);
+    book_ = new QStackedWidget;
+    paper->addWidget(book_);
+    shell->addWidget(sheet, 1);
+
+    // a folha de um tema
+    auto* lesson = new QWidget;
+    auto* body = new QVBoxLayout(lesson);
+    body->setContentsMargins(0, 0, 0, 0);
+    lesson_ = named("lesson");
+    title_ = named("title");
+    title_->setWordWrap(false);
+    summary_ = named("sub");
+    tabs_ = new QTabBar;
+    tabs_->setDrawBase(false);
+    tabs_->setExpanding(false);
+    tabs_->setUsesScrollButtons(false);
+    for (int i = 0; i < 4; ++i) tabs_->addTab(QString());
+    auto* rule = new QFrame;
+    rule->setObjectName("rule");
+    pane_ = new QStackedWidget;
+    body->addWidget(lesson_);
+    body->addWidget(title_, 0, Qt::AlignLeft);
+    body->addWidget(summary_);
+    body->addSpacing(8);
+    body->addWidget(tabs_, 0, Qt::AlignLeft);
+    body->addWidget(rule);
+    body->addWidget(pane_, 1);
+    body->setSpacing(4);
+    book_->addWidget(lesson);
     intro_ = new MathText;
     theory_ = new MathText;
-    paperBackground(intro_);
-    paperBackground(theory_);
-    body->addWidget(title_);
-    body->addWidget(sub_);
-    body->addWidget(tabs_, 1);
-    splitter->addWidget(page);
-    splitter->setStretchFactor(1, 1);
-    splitter->setSizes({280, 900});
-    layout->addWidget(splitter, 1);
 
-    connect(tree_, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem* item) {
-        if (item && !item->data(0, Qt::UserRole).toString().isEmpty()) showTopic(item->data(0, Qt::UserRole).toString());
+    connect(tabs_, &QTabBar::currentChanged, this, [this](int index) {
+        if (index < pane_->count()) pane_->setCurrentIndex(index);
     });
+
+    QSettings settings;
     language_->setCurrentText(language);
+    letter_->setCurrentText(settings.value("letter", "Playwrite PT").toString());
+    changeLetter(letter_->currentText());
     connect(language_, &QComboBox::currentTextChanged, this, [this](const QString& value) { changeLanguage(value); });
+    connect(letter_, &QComboBox::currentTextChanged, this, [this](const QString& value) {
+        QSettings().setValue("letter", value);
+        changeLetter(value);
+        rebuild();
+    });
+    connect(night_, &QPushButton::clicked, this, [this](bool checked) {
+        QSettings().setValue("night", checked);
+        setNight(checked);
+    });
+    night_->setChecked(theme().night);
     changeLanguage(language);
+}
+
+void MainWindow::setNight(bool night) {
+    applyTheme(night);
+    night_->setChecked(night);
+    night_->setIcon(icon("noite", night ? theme().coral : theme().ink));
+    rebuild();
+}
+
+void MainWindow::changeLetter(const QString& family) {
+    QFont font;
+    font.setFamilies({family, "Delius", "DejaVu Sans"});  // os últimos têm os símbolos que faltem
+    // as cursivas de escola são muito largas: ficam um pouco menores
+    font.setPixelSize(family.startsWith("Playwrite") ? 13 : 15);
+    QApplication::setFont(font);
+    applyTheme(theme().night);  // a folha de estilos volta a herdar a letra
 }
 
 void MainWindow::changeLanguage(const QString& language) {
     if (!content_.load(language)) return;
     QSettings().setValue("language", language);
-    const QString keep = current_.isEmpty() ? content_.topics().front().id : current_;
-    const int tab = tabs_->currentIndex();
-    tree_->blockSignals(true);
-    tree_->clear();
-    QTreeWidgetItem* group = nullptr;
+    rebuild();
+}
+
+/// Refaz o menu e a folha com o idioma, a letra e as cores de agora.
+void MainWindow::rebuild() {
+    if (content_.topics().isEmpty()) return;
+    static const int hues[] = {215, 188, 145, 270, 22, 100, 315, 55, 240};
+    QVector<Bookmarks::Item> items{{"inicio", content_.text("home"), 4}};
+    QString group;
+    int number = -1;
     for (const Topic& topic : content_.topics()) {
-        if (!group || group->text(0) != topic.group) {
-            group = new QTreeWidgetItem(tree_, {topic.group});
-            group->setFlags(Qt::ItemIsEnabled);
-            group->setExpanded(true);
+        if (topic.group != group) {
+            group = topic.group;
+            items.push_back({"", group, 0});
+            ++number;
         }
-        auto* item = new QTreeWidgetItem(group, {topic.title});
-        item->setData(0, Qt::UserRole, topic.id);
+        items.push_back({topic.id, topic.title, hues[number % 9]});
     }
-    tree_->blockSignals(false);
-    current_.clear();
-    open(keep, std::max(tab, 0));
+    menu_->setItems(items);
+    night_->setToolTip(content_.text("night"));
+    night_->setIcon(icon("noite", night_->isChecked() ? theme().coral : theme().ink));
+    const QStringList names{content_.text("intro"), content_.text("theory"), content_.text("explore"), content_.text("quiz")};
+    const char* pictures[] = {"perceber", "teoria", "explorar", "teste"};
+    for (int i = 0; i < 4; ++i) {
+        tabs_->setTabText(i, names[i]);
+        tabs_->setTabIcon(i, icon(pictures[i], theme().ink));
+    }
+    if (book_->count() > 1) {
+        QWidget* old = book_->widget(1);
+        book_->removeWidget(old);
+        old->deleteLater();
+    }
+    book_->addWidget(makeHome(content_, [this](const QString& id) { open(id, 0); }));
+    open(current_, tabs_->currentIndex());
 }
 
 void MainWindow::open(const QString& topic, int tab) {
-    for (QTreeWidgetItemIterator it(tree_); *it; ++it)
-        if ((*it)->data(0, Qt::UserRole).toString() == topic) {
-            tree_->setCurrentItem(*it);
-            if (current_ != topic) showTopic(topic);
-        }
-    tabs_->setCurrentIndex(tab);
+    current_ = topic;
+    menu_->setCurrent(topic);
+    menuScroll_->ensureVisible(0, menu_->currentTop() + 15, 0, 60);
+    if (topic == "inicio") {
+        book_->setCurrentIndex(1);
+    } else {
+        showTopic(topic, tab);
+        book_->setCurrentIndex(0);
+    }
 }
 
-void MainWindow::showTopic(const QString& id) {
+void MainWindow::showTopic(const QString& id, int tab) {
+    int number = 0;
     for (const Topic& topic : content_.topics()) {
+        ++number;
         if (topic.id != id) continue;
-        current_ = id;
+        lesson_->setText(content_.text("lesson", {{"n", QString::number(number)}}) + "   ·   " +
+                         QLocale(language_->currentText()).toString(QDate::currentDate(), QLocale::LongFormat));
         title_->setText(topic.title);
-        sub_->setText(topic.sub);
+        summary_->setText(content_.text("summaryLine", {{"sub", topic.sub}}));
         intro_->setContent(topic.intro);
         theory_->setContent(topic.theory);
-        const int tab = std::max(tabs_->currentIndex(), 0);
-        while (tabs_->count()) {
-            QWidget* old = tabs_->widget(0);
-            tabs_->removeTab(0);
+        while (pane_->count()) {
+            QWidget* old = pane_->widget(0);
+            pane_->removeWidget(old);
             if (old != intro_ && old != theory_) old->deleteLater();
         }
-        tabs_->addTab(intro_, content_.text("intro"));
-        tabs_->addTab(theory_, content_.text("theory"));
-        tabs_->addTab(makeExplore(content_, id), content_.text("explore"));
-        tabs_->addTab(makeQuiz(content_, id, random_), content_.text("quiz"));
+        pane_->addWidget(intro_);
+        pane_->addWidget(theory_);
+        pane_->addWidget(makeExplore(content_, id));
+        pane_->addWidget(makeQuiz(content_, id, random_));
         tabs_->setCurrentIndex(tab);
+        pane_->setCurrentIndex(tab);
     }
 }
 

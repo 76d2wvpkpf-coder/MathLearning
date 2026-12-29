@@ -1,4 +1,4 @@
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets PrintSupport)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets PrintSupport Svg)
 
 # MicroTeX desenha as fórmulas LaTeX (licença MIT). Versão fixa para compilações iguais.
 include(FetchContent)
@@ -16,12 +16,16 @@ add_executable(mathlearning
   ../app/main.cpp
   content.cpp
   mathtext.cpp
+  theme.cpp
+  sheet.cpp
+  bookmarks.cpp
+  home.cpp
   graph.cpp
   explore.cpp
   quizview.cpp
   mainwindow.cpp)
 target_include_directories(mathlearning PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(mathlearning PRIVATE mlcore LaTeX Qt6::Widgets)
+target_link_libraries(mathlearning PRIVATE mlcore LaTeX Qt6::Widgets Qt6::Svg)
 set_target_properties(mathlearning PROPERTIES WIN32_EXECUTABLE ON)
 
 # os textos e os tipos de letra das fórmulas: ao lado do programa, ou em Resources no Mac

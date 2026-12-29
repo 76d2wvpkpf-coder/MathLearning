@@ -17,7 +17,7 @@ jobs:
 
       - name: Dependências (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev libgl1-mesa-dev libtinyxml2-dev ninja-build
+        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev libqt6svg6-dev libgl1-mesa-dev libtinyxml2-dev ninja-build
 
       - name: Dependências (Mac)
         if: runner.os == 'macOS'

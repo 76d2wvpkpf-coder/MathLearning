@@ -11,6 +11,11 @@ public:
     explicit MathText(QWidget* parent = nullptr);
     /// Junta a `errors` as fórmulas que não se conseguirem desenhar.
     void setContent(const QString& html, QStringList* errors = nullptr);
+    /// Volta a desenhar o último texto (mudou a letra ou a cor).
+    void redraw();
+
+private:
+    QString source_;
 };
 
 }  // namespace app

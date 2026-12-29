@@ -1,0 +1,115 @@
+#include "theme.h"
+
+#include <QApplication>
+#include <QMap>
+#include <QPainter>
+#include <QPalette>
+#include <QSvgRenderer>
+
+namespace app {
+namespace {
+
+Theme current;
+
+Theme day() {
+    return {false, "#c9b99b", "#fdfbf3", "#fffefa", "#1c2a6b", "#646a85", "#b9c3de", "#d3e0ef", "#1f49c7",
+            "#e6ecff", "#d5342c", "#1b7a45", "#e3f4e4", "#c4222b", "#ffe7e4", "#ffe45c", "#fff6b8", "#b5322f", "#e8706a"};
+}
+
+Theme evening() {
+    return {true,      "#2b241b", "#d6c7a4", "#ded0ae", "#322a3f", "#5d5344", "#ab9a76", "#c2b595", "#2b468c",
+            "#cbc3b0", "#9c332b", "#2b5f3b", "#c5cba0", "#96242a", "#dcb9a0", "#e3c25c", "#dfcb8c", "#5e3329", "#b9786a"};
+}
+
+QString styleSheet(const Theme& t) {
+    QString css = R"(
+QMainWindow, QWidget#desk { background: @desk; }
+QWidget#cover { background: @cover; }
+QWidget#cover QLabel { color: #fff; }
+QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 34px; color: #fdf3d8; }
+QLabel { color: @ink; background: transparent; }
+QLabel#lesson, QLabel#sub, QLabel#hint { color: @muted; }
+QLabel#title { font-size: 32px; font-weight: bold; color: @coral; border-bottom: 5px double @coral; padding: 0 8px 2px 0; }
+QLabel#heading { font-size: 24px; font-weight: bold; color: @coral; }
+QLabel#note { background: @note; color: @ink; padding: 10px 14px; border-radius: 3px; }
+QWidget#clear, QStackedWidget, QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: 0; }
+QTextBrowser { background: transparent; border: 0; color: @ink; }
+QFrame#card { background: @card; border: 2px solid @line; border-radius: 12px; }
+QTabBar { background: transparent; }
+QTabBar::tab { background: @card; color: @ink; border: 2px solid @line; border-bottom: 0;
+  border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 7px 16px; margin-right: 5px; }
+QTabBar::tab:selected { background: @marker; border-color: @ink; }
+QFrame#rule { background: @line; max-height: 2px; min-height: 2px; }
+QPushButton { background: @card; color: @ink; border: 2px solid @ink; border-top-left-radius: 14px;
+  border-bottom-right-radius: 14px; border-top-right-radius: 6px; border-bottom-left-radius: 6px; padding: 6px 14px; }
+QPushButton:hover { border-color: @blue; }
+QPushButton#primary { background: @blue; color: @card; }
+QPushButton:disabled { color: @muted; border-color: @line; }
+QPushButton[state="ok"] { background: @greenSoft; border-color: @green; color: @ink; }
+QPushButton[state="no"] { background: @redSoft; border-color: @red; color: @ink; }
+QLineEdit { background: transparent; color: @blue; border: 0; border-bottom: 2px solid @ink; padding: 4px; }
+QComboBox { background: @card; color: @ink; border: 2px solid @ink; border-radius: 9px; padding: 4px 10px; }
+QComboBox QAbstractItemView { background: @card; color: @ink; selection-background-color: @marker; selection-color: @ink; }
+QTableWidget { background: @card; color: @ink; border: 2px solid @line; gridline-color: @line; }
+QHeaderView::section { background: @blueSoft; color: @ink; border: 1px solid @line; padding: 4px; }
+QSlider::groove:horizontal { height: 6px; background: @grid; border-radius: 3px; }
+QSlider::sub-page:horizontal { background: @blue; border-radius: 3px; }
+QSlider::handle:horizontal { background: @card; border: 2px solid @ink; width: 14px; height: 14px; margin: -6px 0; border-radius: 9px; }
+QScrollBar:vertical { background: transparent; width: 9px; margin: 0; }
+QScrollBar::handle:vertical { background: @line; border-radius: 4px; min-height: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: transparent; height: 0; }
+)";
+    // os nomes mais compridos primeiro, para @green não apanhar @greenSoft
+    const std::pair<const char*, QColor> colours[] = {
+        {"@greenSoft", t.greenSoft}, {"@blueSoft", t.blueSoft}, {"@redSoft", t.redSoft}, {"@desk", t.desk},
+        {"@card", t.card}, {"@ink", t.ink}, {"@muted", t.muted}, {"@line", t.line}, {"@grid", t.grid},
+        {"@blue", t.blue}, {"@coral", t.coral}, {"@green", t.green}, {"@red", t.red}, {"@marker", t.marker},
+        {"@note", t.note}, {"@cover", t.cover}};
+    for (const auto& [name, colour] : colours) css.replace(name, colour.name());
+    return css;
+}
+
+}  // namespace
+
+const Theme& theme() { return current; }
+
+void applyTheme(bool night) {
+    current = night ? evening() : day();
+    // paleta própria: sem ela, o modo escuro do sistema pinta o texto de branco sobre o papel
+    QPalette palette;
+    for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText, QPalette::ToolTipText})
+        palette.setColor(role, current.ink);
+    for (const auto role : {QPalette::Window, QPalette::Base, QPalette::Button, QPalette::ToolTipBase})
+        palette.setColor(role, current.card);
+    palette.setColor(QPalette::AlternateBase, current.paper);
+    palette.setColor(QPalette::PlaceholderText, current.muted);
+    palette.setColor(QPalette::Highlight, current.marker);
+    palette.setColor(QPalette::HighlightedText, current.ink);
+    QApplication::setPalette(palette);
+    qApp->setStyleSheet(styleSheet(current));
+}
+
+QIcon icon(const QString& name, const QColor& colour) {
+    static const QMap<QString, QString> shapes{
+        {"perceber", "M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.6 1 2.5h6c0-.9.2-1.7 1-2.5A6 6 0 0 0 12 3Z"},
+        {"teoria", "M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5Zm0 0v14"},
+        {"explorar", "M4 3v17h17M7 16c3-1 3-9 6-9s2 6 6 4"},
+        {"exemplo", "m4 20 1-4L16 5l3 3L8 19Zm10-13 3 3"},
+        {"teste", "M9 4h6v3H9zM9 5.5H5V21h14V5.5h-4M8.5 14l2.5 2.5 4.5-5"},
+        {"seguinte", "M4 12h15M13 6l6 6-6 6"},
+        {"idioma", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"},
+        {"letra", "M3 19 8.5 5 14 19M5 14h7M21 12v7M21 14c-4-3-6 1-5 3s4 2 5-1"},
+        {"noite", "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500Z"}};
+    const QString svg = QStringLiteral(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%1' stroke-width='1.8' "
+        "stroke-linecap='round' stroke-linejoin='round'><path d='%2'/></svg>").arg(colour.name(), shapes.value(name));
+    QSvgRenderer renderer(svg.toUtf8());
+    QPixmap pixmap(64, 64);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    renderer.render(&painter);
+    return QIcon(pixmap);
+}
+
+}  // namespace app

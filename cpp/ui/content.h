@@ -6,7 +6,8 @@
 namespace app {
 
 struct Topic {
-    QString id, group, title, sub, intro, theory;
+    QString id, group, title, sub, intro, theory, sym;
+    QVector<double> thumb;  // f(x) de -6 a 6, para a capa do tema
 };
 
 struct Parameter {
@@ -25,6 +26,7 @@ public:
     explicit Content(QString directory);
     static QStringList languages() { return {"pt-PT", "pt-BR", "en", "es"}; }
 
+    const QString& directory() const { return directory_; }
     bool load(const QString& language);  // false se faltar um ficheiro
     const QVector<Topic>& topics() const { return topics_; }
     QString text(const QString& key, const QMap<QString, QString>& values = {}) const;

@@ -28,7 +28,8 @@ with sync_playwright() as p:
         data = page.evaluate("""() => TOPICS.map(t => ({
             id: t.id, group: t.group, title: t.title, sub: t.sub,
             intro: (INTRO[t.id] || "") + ((window.INVERSA && INVERSA[t.id]) || ""),
-            theory: TEORIA[t.id] || ""
+            theory: TEORIA[t.id] || "", sym: t.thumb ? "" : (t.sym || ""),
+            thumb: t.thumb ? Array.from({length: 61}, (_, i) => { const y = t.thumb(-6 + i * 0.2); return isFinite(y) ? Math.round(y * 100) / 100 : null; }) : []
         }))""")
         text = json.dumps({"topics": data}, ensure_ascii=False, indent=1)
         (OUT / f"{lang}.json").write_text(text + "\n", encoding="utf-8")

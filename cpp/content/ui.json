@@ -22,7 +22,15 @@
   "q.permutations": "De quantas maneiras se podem ordenar {n} livros diferentes?",
   "q.combinations": "Quantos grupos de {k} se podem escolher entre {n} pessoas?",
   "q.arrangements": "Quantas maneiras há de dar {k} prémios diferentes a {n} pessoas, sem repetir pessoas?",
-  "q.rows": "Quantas linhas tem a tabela de verdade de uma expressão com {n} variáveis?"
+  "q.rows": "Quantas linhas tem a tabela de verdade de uma expressão com {n} variáveis?",
+  "home": "Início",
+  "notebook": "Caderno de Matemática",
+  "homeTitle": "Matemática e programação",
+  "homeText": "Cada tema inclui uma introdução, a teoria, uma exploração interativa e um teste.",
+  "letter": "Letra",
+  "night": "Noite",
+  "lesson": "Lição n.º {n}",
+  "summaryLine": "Sumário: {sub}."
  },
  "en": {
   "intro": "Introduction",
@@ -47,7 +55,15 @@
   "q.permutations": "In how many ways can {n} different books be ordered?",
   "q.combinations": "How many groups of {k} can be chosen from {n} people?",
   "q.arrangements": "In how many ways can {k} different prizes go to {n} people, one each at most?",
-  "q.rows": "How many rows does the truth table of an expression with {n} variables have?"
+  "q.rows": "How many rows does the truth table of an expression with {n} variables have?",
+  "home": "Home",
+  "notebook": "Maths notebook",
+  "homeTitle": "Mathematics and programming",
+  "homeText": "Each topic has an introduction, the theory, an interactive exploration and a test.",
+  "letter": "Lettering",
+  "night": "Night",
+  "lesson": "Lesson no. {n}",
+  "summaryLine": "Summary: {sub}."
  },
  "es": {
   "intro": "Introducción",
@@ -72,7 +88,15 @@
   "q.permutations": "¿De cuántas maneras se pueden ordenar {n} libros distintos?",
   "q.combinations": "¿Cuántos grupos de {k} se pueden elegir entre {n} personas?",
   "q.arrangements": "¿De cuántas maneras se pueden dar {k} premios distintos a {n} personas, sin repetir persona?",
-  "q.rows": "¿Cuántas filas tiene la tabla de verdad de una expresión con {n} variables?"
+  "q.rows": "¿Cuántas filas tiene la tabla de verdad de una expresión con {n} variables?",
+  "home": "Inicio",
+  "notebook": "Cuaderno de Matemáticas",
+  "homeTitle": "Matemáticas y programación",
+  "homeText": "Cada tema incluye una introducción, la teoría, una exploración interactiva y un test.",
+  "letter": "Letra",
+  "night": "Noche",
+  "lesson": "Lección n.º {n}",
+  "summaryLine": "Sumario: {sub}."
  },
  "pt-BR": {
   "intro": "Introdução",
@@ -97,6 +121,14 @@
   "q.permutations": "De quantas maneiras é possível ordenar {n} livros diferentes?",
   "q.combinations": "Quantos grupos de {k} podem ser escolhidos entre {n} pessoas?",
   "q.arrangements": "De quantas maneiras é possível dar {k} prêmios diferentes a {n} pessoas, sem repetir pessoas?",
-  "q.rows": "Quantas linhas tem a tabela de verdade de uma expressão com {n} variáveis?"
+  "q.rows": "Quantas linhas tem a tabela de verdade de uma expressão com {n} variáveis?",
+  "home": "Início",
+  "notebook": "Caderno de Matemática",
+  "homeTitle": "Matemática e programação",
+  "homeText": "Cada tema inclui uma introdução, a teoria, uma exploração interativa e um teste.",
+  "letter": "Letra",
+  "night": "Noite",
+  "lesson": "Lição n.º {n}",
+  "summaryLine": "Resumo: {sub}."
  }
 }

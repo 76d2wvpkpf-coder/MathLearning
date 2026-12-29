@@ -38,7 +38,8 @@ bool Content::load(const QString& language) {
     for (const auto& value : topics) {
         const QJsonObject t = value.toObject();
         topics_.push_back({t["id"].toString(), t["group"].toString(), t["title"].toString(), t["sub"].toString(),
-                           t["intro"].toString(), t["theory"].toString()});
+                           t["intro"].toString(), t["theory"].toString(), t["sym"].toString(), {}});
+        for (const auto& y : t["thumb"].toArray()) topics_.back().thumb.push_back(y.toDouble(qQNaN()));
     }
     strings_.clear();
     for (auto it = strings.begin(); it != strings.end(); ++it) strings_.insert(it.key(), it.value().toString());

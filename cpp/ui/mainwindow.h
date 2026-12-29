@@ -2,10 +2,13 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QMainWindow>
-#include <QTabWidget>
-#include <QTreeWidget>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QStackedWidget>
+#include <QTabBar>
 #include <random>
 
+#include "bookmarks.h"
 #include "content.h"
 #include "mathtext.h"
 
@@ -14,20 +17,27 @@ namespace app {
 class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(Content& content, const QString& language);
+    /// `topic` é o identificador de um tema, ou "inicio".
     void open(const QString& topic, int tab);
+    void setNight(bool night);
 
 private:
     void changeLanguage(const QString& language);
-    void showTopic(const QString& topic);
+    void changeLetter(const QString& family);
+    void rebuild();
+    void showTopic(const QString& topic, int tab);
 
     Content& content_;
     std::mt19937 random_{std::random_device{}()};
-    QTreeWidget* tree_;
-    QComboBox* language_;
-    QLabel *title_, *sub_;
-    QTabWidget* tabs_;
+    Bookmarks* menu_;
+    QScrollArea* menuScroll_;
+    QComboBox *language_, *letter_;
+    QPushButton* night_;
+    QStackedWidget *book_, *pane_;
+    QLabel *lesson_, *title_, *summary_;
+    QTabBar* tabs_;
     MathText *intro_, *theory_;
-    QString current_;
+    QString current_{"inicio"};
 };
 
 }  // namespace app

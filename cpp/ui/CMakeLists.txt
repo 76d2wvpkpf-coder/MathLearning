@@ -31,6 +31,8 @@ if(APPLE)
   set_source_files_properties(${icon} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
   set_target_properties(mathlearning PROPERTIES
     MACOSX_BUNDLE ON
+    # sem isto, a aplicação instalada não encontra o Qt que o macdeployqt mete lá dentro
+    INSTALL_RPATH "@executable_path/../Frameworks"
     OUTPUT_NAME "MathLearning C++"
     MACOSX_BUNDLE_BUNDLE_NAME "MathLearning C++"
     MACOSX_BUNDLE_GUI_IDENTIFIER com.jeanabreu.MathLearning.cpp

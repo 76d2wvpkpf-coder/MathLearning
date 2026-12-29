@@ -77,8 +77,21 @@ jobs:
           codesign --force --deep --sign - "dist/MathLearning C++.app"
           codesign --verify --deep --strict "dist/MathLearning C++.app"
           lipo -archs "dist/MathLearning C++.app/Contents/MacOS/MathLearning C++" | tee /dev/stderr | grep -q arm64
-          QT_QPA_PLATFORM=offscreen "build/bin/MathLearning C++.app/Contents/MacOS/MathLearning C++" \
-            --lang pt-PT --topic grau2 --tab 2 --screenshot mac.png
+          # nada dentro da aplicação pode apontar para bibliotecas que só existem nesta máquina
+          if find "dist/MathLearning C++.app" -type f -print0 | xargs -0 otool -L | grep -E '^[[:space:]]+(/usr/local|/opt|/Users)/'; then
+            echo "há dependências de fora da aplicação"; exit 1
+          fi
+
+      - name: Arrancar a aplicação empacotada, sem o Qt da máquina (Mac)
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: |
+          mv "$QT_ROOT_DIR" "$QT_ROOT_DIR.escondido"
+          app="dist/MathLearning C++.app/Contents/MacOS/MathLearning C++"
+          env -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH -u QT_PLUGIN_PATH "$app" --check-formulas
+          env -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH -u QT_PLUGIN_PATH "$app" \
+            --lang pt-PT --topic grau2 --tab 2 --screenshot "$PWD/mac.png"
+          test -s mac.png
           ditto -c -k --keepParent "dist/MathLearning C++.app" MathLearning-Cpp-mac.zip
 
       - uses: actions/upload-artifact@v4

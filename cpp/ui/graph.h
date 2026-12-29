@@ -30,7 +30,8 @@ protected:
     bool event(QEvent*) override;
 
 private:
-    double unit() const { return std::min(width(), height()) / (2 * span_); }
+    double unit() const { return std::min(width(), height()) / (2 * span_); }  // píxeis por unidade em x
+    double unitY() const { return unit() * ratio_; }
     QPointF screen(double x, double y) const;
     double value(double x) const;
     void zoom(double factor);
@@ -39,6 +40,8 @@ private:
     bool marks_ = true;      // assinala os pontos nos eixos e lê o valor debaixo do rato
     std::optional<QPointF> vertex_;
     double span_ = 6, home_ = 6;  // metade da altura visível (agora e ao repor)
+    double ratio_ = 1;       // escala de y em relação à de x
+    QPointF start_{0, 0};   // vista a que o duplo clique volta
     QPointF centre_{0, 0};   // ponto do plano que está no meio
     QPoint drag_;
     std::optional<double> read_;  // x debaixo do rato

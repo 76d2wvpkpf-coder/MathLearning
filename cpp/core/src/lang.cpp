@@ -1,7 +1,9 @@
 #include "ml/lang.h"
 
 #include <cmath>
-#include <cstdio>
+#include <iomanip>
+#include <locale>
+#include <sstream>
 #include <numeric>
 
 namespace ml {
@@ -56,9 +58,11 @@ std::string Lang::L(const std::string& pt, const std::string& en, const std::str
 std::string Lang::fmt(double n, int decimals) const {
     if (std::isnan(n)) return tr("indefinido");
     if (std::isinf(n)) return n > 0 ? "+∞" : "−∞";
-    char buffer[64];
-    std::snprintf(buffer, sizeof buffer, "%.*f", decimals, n);
-    std::string out = buffer;
+    // sempre com ponto: o Qt põe o C no idioma do sistema, e o printf passaria a escrever vírgulas
+    std::ostringstream stream;
+    stream.imbue(std::locale::classic());
+    stream << std::fixed << std::setprecision(decimals) << n;
+    std::string out = stream.str();
     if (out.find('.') != std::string::npos) {
         out.erase(out.find_last_not_of('0') + 1);
         if (out.back() == '.') out.pop_back();

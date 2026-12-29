@@ -10,11 +10,24 @@
 
 namespace ml {
 
+/// Um segmento solto: lados de um triângulo, vetores, assíntotas verticais, colunas de áreas.
+struct Segment {
+    double x0, y0, x1, y1;
+    int colour = 0;      // 0 coral, 1 azul, 2 verde, 3 cinzento
+    bool arrow = false;  // com ponta, para vetores e complexos
+    bool dashed = false;
+    double width = 0;    // se > 0, é uma coluna translúcida desta largura
+};
+
 /// Um gráfico para acompanhar uma pergunta ou uma resolução.
 struct Sketch {
     std::vector<std::function<double(double)>> functions;
     std::vector<std::pair<double, double>> points;
     double span = 14;  // largura visível
+    double cx = 0, cy = 0;
+    std::vector<std::function<double(double)>> dashed{};  // retas de apoio
+    std::vector<Segment> segments{};
+    double spanY = 0;  // altura visível; 0 = a mesma escala nos dois eixos
 };
 
 /// Uma pergunta já escrita no idioma pedido; as fórmulas vêm entre $…$.

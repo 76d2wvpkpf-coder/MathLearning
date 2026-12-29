@@ -1,4 +1,6 @@
 // Testes do core, sem bibliotecas externas: cada CHECK que falha é impresso e o programa devolve 1.
+#include <clocale>
+#include "ml/example.h"
 #include <cmath>
 #include <iostream>
 #include <random>
@@ -96,6 +98,27 @@ int main() {
     }
     CHECK(pt.poly({1, -3, 2}) == "x^{2} - 3x + 2");
     CHECK(pt.fmt(-0.5) == "−0,5");
+
+    // o Qt põe o C no idioma do sistema: os números têm de continuar a ler-se e a escrever-se bem
+    for (const char* name : {"pt_PT.UTF-8", "de_DE.UTF-8"}) {
+        if (!std::setlocale(LC_ALL, name)) continue;
+        CHECK(pt.fmt(2.5) == "2,5");
+        CHECK(ml::Expression::parse("1.5 * 2").evaluate({}) == 3);
+    }
+    const auto solved = ml::solve("grau2", {{"a", "1"}, {"b", "-5"}, {"c", "6"}}, pt);
+    CHECK(solved.steps.size() == 5);
+    CHECK(solved.steps[2].find("x_1=2$ e $x_2=3") != std::string::npos);
+    CHECK(ml::solve("grau1", {{"a", "0,5"}, {"b", "1/4"}}, pt).steps.size() == 5);
+    for (const char* bad : {"", "abc", "1.2.3", "1e9"}) {
+        bool refused = false;
+        try {
+            ml::solve("grau1", {{"a", bad}, {"b", "1"}}, pt);
+        } catch (const std::invalid_argument&) {
+            refused = true;
+        }
+        CHECK(refused);
+    }
+    std::setlocale(LC_ALL, "C");
 
     if (failures) std::cerr << failures << " falha(s)\n";
     else std::cout << "todos os testes passaram\n";

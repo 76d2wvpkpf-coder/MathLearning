@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QPainter>
 
+#include "exampleview.h"
 #include "explore.h"
 #include "home.h"
 #include "quizview.h"
@@ -124,7 +125,7 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     tabs_->setDrawBase(false);
     tabs_->setExpanding(false);
     tabs_->setUsesScrollButtons(false);
-    for (int i = 0; i < 4; ++i) tabs_->addTab(QString());
+    for (int i = 0; i < 5; ++i) tabs_->addTab(QString());
     auto* rule = new QFrame;
     rule->setObjectName("rule");
     pane_ = new QStackedWidget;
@@ -202,9 +203,9 @@ void MainWindow::rebuild() {
     menu_->setItems(items);
     night_->setToolTip(content_.text("night"));
     night_->setIcon(icon("noite", night_->isChecked() ? theme().coral : theme().ink));
-    const QStringList names{content_.text("intro"), content_.text("theory"), content_.text("explore"), content_.text("quiz")};
-    const char* pictures[] = {"perceber", "teoria", "explorar", "teste"};
-    for (int i = 0; i < 4; ++i) {
+    const QStringList names{content_.text("intro"), content_.text("theory"), content_.text("explore"), content_.text("example"), content_.text("quiz")};
+    const char* pictures[] = {"perceber", "teoria", "explorar", "exemplo", "teste"};
+    for (int i = 0; i < 5; ++i) {
         tabs_->setTabText(i, names[i]);
         tabs_->setTabIcon(i, icon(pictures[i], theme().ink));
     }
@@ -248,6 +249,7 @@ void MainWindow::showTopic(const QString& id, int tab) {
         pane_->addWidget(intro_);
         pane_->addWidget(theory_);
         pane_->addWidget(makeExplore(content_, id));
+        pane_->addWidget(makeExample(content_, id, random_));
         pane_->addWidget(makeQuiz(content_, id, random_));
         tabs_->setCurrentIndex(tab);
         pane_->setCurrentIndex(tab);

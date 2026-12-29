@@ -42,6 +42,8 @@ QTabBar::tab:selected { background: @marker; border-color: @ink; }
 QFrame#rule { background: @line; max-height: 2px; min-height: 2px; }
 QPushButton { background: @card; color: @ink; border: 2px solid @ink; border-top-left-radius: 14px;
   border-bottom-right-radius: 14px; border-top-right-radius: 6px; border-bottom-left-radius: 6px; padding: 6px 14px; }
+QLabel#heading { font-size: 19px; color: @coral; }
+QLabel#error { color: @red; }
 QPushButton:hover { border-color: @blue; }
 QPushButton#primary { background: @blue; color: @card; }
 QPushButton:disabled { color: @muted; border-color: @line; }

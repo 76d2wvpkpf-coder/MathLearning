@@ -141,6 +141,16 @@ bool eval(const Node& n, const std::vector<char>& variables, int row) {
     }
 }
 
+std::string tex(const Node& n, int up) {
+    if (n.op == 'v') return std::string(1, n.name);
+    if (n.op == 'k') return n.value ? "1" : "0";
+    if (n.op == '!') return "\\overline{" + tex(*n.left, 0) + "}";
+    const int level = n.op == '=' ? 1 : n.op == '>' ? 2 : n.op == '|' ? 3 : n.op == '^' ? 4 : 5;
+    const char* symbol = level == 1 ? "\\leftrightarrow" : level == 2 ? "\\rightarrow" : level == 3 ? "\\lor" : level == 4 ? "\\oplus" : "\\land";
+    const std::string text = tex(*n.left, level) + " " + symbol + " " + tex(*n.right, level + 1);
+    return level < up ? "(" + text + ")" : text;
+}
+
 struct Implicant {
     int value = 0, mask = 0;  // mask: bits que já não importam
     bool covers(int minterm) const { return (minterm & ~mask) == value; }
@@ -163,6 +173,8 @@ std::vector<bool> BoolExpression::truthTable() const {
     for (int row = 0; row < (1 << variables_.size()); ++row) table.push_back(eval(*root_, variables_, row));
     return table;
 }
+
+std::string BoolExpression::latex() const { return tex(*root_, 0); }
 
 std::string minimise(const std::vector<char>& variables, const std::vector<int>& minterms) {
     const int bits = static_cast<int>(variables.size());

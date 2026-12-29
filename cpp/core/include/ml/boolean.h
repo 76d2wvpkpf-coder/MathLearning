@@ -14,6 +14,8 @@ public:
     const std::vector<char>& variables() const { return variables_; }
     /// Uma linha por combinação; a primeira variável é o bit mais significativo.
     std::vector<bool> truthTable() const;
+    /// A expressão escrita em LaTeX, só com os parênteses necessários.
+    std::string latex() const;
 
     struct Node;
 

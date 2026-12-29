@@ -13,6 +13,7 @@
 #include "content.h"
 #include "mainwindow.h"
 #include "mathtext.h"
+#include "ml/example.h"
 #include "ml/quiz.h"
 #include "theme.h"
 
@@ -60,6 +61,27 @@ int checkFormulas(app::Content& content) {
                     page.setContent(all, &errors);
                     if (all.contains(QChar(0x27E8))) errors << "por preencher: " + all;
                 }
+        }
+        // os exemplos: com os valores iniciais, os predefinidos e outros ao acaso
+        for (const app::Topic& topic : content.topics()) {
+            const std::string id = topic.id.toStdString();
+            if (!ml::hasExample(id)) continue;
+            const ml::ExampleForm form = ml::exampleForm(id, content.lang());
+            std::vector<ml::Values> cases(1);
+            for (const ml::Field& f : form.fields) cases[0][f.key] = f.value;
+            for (const ml::Preset& p : form.presets) cases.push_back(p.values);
+            for (int i = 0; i < 25; ++i) cases.push_back(ml::randomValues(id, random, content.lang()));
+            for (const ml::Values& values : cases) {
+                try {
+                    QString all;
+                    for (const std::string& step : ml::solve(id, values, content.lang()).steps) all += QString::fromStdString(step) + ' ';
+                    page.setContent(all, &errors);
+                    if (all.contains(QChar(0x27E8))) errors << "por preencher: " + all;
+                } catch (const std::invalid_argument& complaint) {
+                    // ao acaso pode sair um caso que o tema recusa (det = 0 não; a = 0 sim)
+                    if (&values == &cases[0]) errors << topic.id + ": " + complaint.what();
+                }
+            }
         }
         for (const std::string& key : content.lang().missing) errors << language + " sem tradução: " + QString::fromStdString(key);
     }

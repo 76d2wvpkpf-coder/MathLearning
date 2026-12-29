@@ -23,7 +23,13 @@ add_library(mlcore STATIC
   core/src/quiz/numbers.cpp
   core/src/quiz/algebra.cpp
   core/src/quiz/discrete.cpp
-  core/src/quiz/programming.cpp)
+  core/src/quiz/programming.cpp
+  core/src/example/example.cpp
+  core/src/example/functions.cpp
+  core/src/example/numbers.cpp
+  core/src/example/algebra.cpp
+  core/src/example/discrete.cpp
+  core/src/example/programming.cpp)
 target_include_directories(mlcore PUBLIC core/include)
 
 enable_testing()

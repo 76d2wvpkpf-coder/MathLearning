@@ -27,7 +27,13 @@
   "incorrect": "Ainda não.",
   "finish": "Ver resultado",
   "result": "Acertaste em {right} de {total}.",
-  "again": "Novo teste"
+  "again": "Novo teste",
+  "example": "Exemplo",
+  "exampleHelp": "Escreve os valores (podes usar vírgula ou frações como 1/2) e vê a resolução passo a passo.",
+  "solve": "Resolver",
+  "random": "Gerar ao acaso",
+  "resolution": "Resolução",
+  "noExample": "Este tema não tem exemplo."
  },
  "en": {
   "intro": "Introduction",
@@ -57,7 +63,13 @@
   "incorrect": "Not quite.",
   "finish": "See result",
   "result": "You got {right} out of {total}.",
-  "again": "New test"
+  "again": "New test",
+  "example": "Example",
+  "exampleHelp": "Type the values (decimals or fractions such as 1/2) and see the worked solution step by step.",
+  "solve": "Solve",
+  "random": "Random",
+  "resolution": "Solution",
+  "noExample": "This topic has no example."
  },
  "es": {
   "intro": "Introducción",
@@ -87,7 +99,13 @@
   "incorrect": "Todavía no.",
   "finish": "Ver resultado",
   "result": "Has acertado {right} de {total}.",
-  "again": "Nuevo test"
+  "again": "Nuevo test",
+  "example": "Ejemplo",
+  "exampleHelp": "Escribe los valores (puedes usar coma o fracciones como 1/2) y mira la resolución paso a paso.",
+  "solve": "Resolver",
+  "random": "Generar al azar",
+  "resolution": "Resolución",
+  "noExample": "Este tema no tiene ejemplo."
  },
  "pt-BR": {
   "intro": "Introdução",
@@ -117,6 +135,12 @@
   "incorrect": "Ainda não.",
   "finish": "Ver resultado",
   "result": "Você acertou {right} de {total}.",
-  "again": "Novo teste"
+  "again": "Novo teste",
+  "example": "Exemplo",
+  "exampleHelp": "Digite os valores (pode usar vírgula ou frações como 1/2) e veja a resolução passo a passo.",
+  "solve": "Resolver",
+  "random": "Gerar ao acaso",
+  "resolution": "Resolução",
+  "noExample": "Este tema não tem exemplo."
  }
 }

@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-15]
+        os: [ubuntu-24.04, windows-2022, macos-26-intel]  # no Mac sai uma aplicação universal (Intel e Apple Silicon)
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,14 @@ jobs:
 
       - name: Dependências (Mac)
         if: runner.os == 'macOS'
-        run: brew install tinyxml2 ninja pkgconf
+        run: |
+          brew install ninja pkgconf
+          # o tinyxml2 do Homebrew só tem a arquitetura da máquina; compila-se aqui para as duas
+          git clone -q --depth 1 --branch 10.0.0 https://github.com/leethomason/tinyxml2.git "$RUNNER_TEMP/tinyxml2"
+          cmake -S "$RUNNER_TEMP/tinyxml2" -B "$RUNNER_TEMP/tinyxml2/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DBUILD_SHARED_LIBS=OFF \
+            -Dtinyxml2_BUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/deps"
+          cmake --build "$RUNNER_TEMP/tinyxml2/build" --target install
 
       - name: Qt (Windows e Mac)
         if: runner.os != 'Linux'
@@ -45,8 +52,9 @@ jobs:
       - name: Compilar (Mac)
         if: runner.os == 'macOS'
         run: |
-          export CPATH="$(brew --prefix)/include" LIBRARY_PATH="$(brew --prefix)/lib"
-          cmake -S cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          export PKG_CONFIG_PATH="$RUNNER_TEMP/deps/lib/pkgconfig" CPATH="$RUNNER_TEMP/deps/include" LIBRARY_PATH="$RUNNER_TEMP/deps/lib"
+          cmake -S cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
           cmake --build build
 
       - name: Testes
@@ -64,9 +72,10 @@ jobs:
       - name: Aplicação completa e assinada localmente (Mac)
         if: runner.os == 'macOS'
         run: |
-          macdeployqt "dist/MathLearning C++.app" -libpath="$(brew --prefix)/lib"
+          macdeployqt "dist/MathLearning C++.app"
           codesign --force --deep --sign - "dist/MathLearning C++.app"
           codesign --verify --deep --strict "dist/MathLearning C++.app"
+          lipo -archs "dist/MathLearning C++.app/Contents/MacOS/MathLearning C++" | tee /dev/stderr | grep -q arm64
           QT_QPA_PLATFORM=offscreen "build/bin/MathLearning C++.app/Contents/MacOS/MathLearning C++" \
             --lang pt-PT --topic grau2 --tab 2 --screenshot mac.png
           ditto -c -k --keepParent "dist/MathLearning C++.app" MathLearning-Cpp-mac.zip

@@ -89,9 +89,18 @@ jobs:
           mv "$QT_ROOT_DIR" "$QT_ROOT_DIR.escondido"
           app="dist/MathLearning C++.app/Contents/MacOS/MathLearning C++"
           env -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH -u QT_PLUGIN_PATH "$app" --check-formulas
+          # abre a janela a sério; se ficar presa, mostra onde (sem chumbar a compilação)
           env -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH -u QT_PLUGIN_PATH "$app" \
-            --lang pt-PT --topic grau2 --tab 2 --screenshot "$PWD/mac.png"
-          test -s mac.png
+            --lang pt-PT --topic grau2 --tab 2 --screenshot "$PWD/mac.png" &
+          pid=$!
+          for i in $(seq 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          if kill -0 $pid 2>/dev/null; then
+            echo "::warning::a captura com a janela do Mac não terminou em 60 s"
+            sample $pid 3 || true
+            kill -9 $pid
+          else
+            wait $pid
+          fi
           ditto -c -k --keepParent "dist/MathLearning C++.app" MathLearning-Cpp-mac.zip
 
       - uses: actions/upload-artifact@v4

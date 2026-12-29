@@ -16,6 +16,7 @@ A pasta `web` é a aplicação completa. Abre `web/index.html` num navegador.
 
 - **Calcular expressão**: derivadas, primitivas e integrais, limites e somatórios (`web/operacoes.js`), trigonometria completa e hiperbólica, fatorial e combinações; escrita como no caderno (frações empilhadas, raízes e expoentes), resolução escrita a lápis linha por linha (e gráficos traçados a lápis), teclado matemático, funções, equações, inequações e contas com resolução passo a passo (`web/cas.js`), gráfico, domínio, zeros, assíntotas, derivada, extremos, concavidade, área, interseções e tabela de valores
 - Funções: conceito, 1.º, 2.º (incluindo Δ negativo e raízes complexas) e 3.º grau, polinómios, módulo, exponencial, logarítmica, raiz, racional, trigonométricas
+- Sucessões: progressões aritméticas e geométricas
 - Trigonometria, dízimas periódicas, π, e, números complexos
 - Limites, derivadas, integrais
 - Álgebra linear: vetores, matrizes e determinantes

@@ -115,7 +115,7 @@ function analyse(node) {
       if (!(a * b < 0) || !isFinite(y)) continue;
       const k = a > 0 ?  tr("Máximo") :  tr("Mínimo");
       found.push( tr`${k} local em $(${CAS.nice(x)};\\,${CAS.nice(y)})$`);
-      points.push({ x, y, label: k.slice(0, 3).toLowerCase() + ".", color: "--blue" });
+      points.push({ x, y, vertex: true, label: k.slice(0, 3).toLowerCase() + ".", color: "--blue" });
     }
     ms.push(found.length ? found.join("; ") + "." :  tr("Não há máximos nem mínimos locais."));
     sections.push([ tr("Monotonia e extremos"), ms]);

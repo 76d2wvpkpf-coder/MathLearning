@@ -13,13 +13,13 @@
 </head>
 <body>
 <header class="top">
+  <button id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-tr="Temas">Temas</button>
   <a class="brand" href="#inicio"><img src="icon.svg" alt="" width="36" height="36"><span>MathLearning</span></a>
   <div class="prefs">
     <label class="pref lang"><span data-tr="Idioma">Idioma</span> <select id="lang" data-tr-label="Idioma" aria-label="Idioma"></select></label>
     <div class="pref"><span data-tr="Letra">Letra</span> <button type="button" id="letraBtn" aria-haspopup="dialog"><span></span></button></div>
     <label class="pref"><span data-tr="Lápis">Lápis</span> <select id="speed" data-tr-label="Velocidade do lápis" aria-label="Velocidade do lápis"><option value="devagar" data-tr="Devagar">Devagar</option><option value="normal" data-tr="Normal">Normal</option><option value="rapido" data-tr="Rápido">Rápido</option></select></label>
   </div>
-  <button id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" data-tr="Temas">Temas</button>
 </header>
 <div class="shell">
   <nav id="nav" aria-label="Temas" data-tr-label="Temas"></nav>
@@ -36,6 +36,7 @@
 <script src="funcoes.js"></script>
 <script src="temas.js"></script>
 <script src="algebra.js"></script>
+<script src="sucessoes.js"></script>
 <script src="cas.js"></script>
 <script src="complexos.js"></script>
 <script src="dicas.js"></script>

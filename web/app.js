@@ -1,6 +1,6 @@
 "use strict";
 const main = document.getElementById("main"), nav = document.getElementById("nav"), menuBtn = document.getElementById("menuBtn");
-const GROUPS = [ tr("Funções"),  tr("Trigonometria e números"),  tr("Cálculo"), tr("Álgebra linear")];
+const GROUPS = [ tr("Funções"), tr("Sucessões"),  tr("Trigonometria e números"),  tr("Cálculo"), tr("Álgebra linear")];
 let best = {};
 try { best = JSON.parse(localStorage.getItem("mathlearning.best") || "{}") || {}; } catch (e) {}
 function saveBest(id, pct) { if (!(best[id] >= pct)) { best[id] = pct; try { localStorage.setItem("mathlearning.best", JSON.stringify(best)); } catch (e) {} drawNav(); } }
@@ -12,7 +12,7 @@ function drawNav() {
     let n = 0;
     const link = (id, label, hue) => `<a class="mark" href="#${id}" data-id="${id}" style="--h:${hue};--i:${n++}"><span>${label}</span><small></small></a>`;
     nav.innerHTML = link("inicio", tr("Início"), 4) + link("laboratorio", tr("Calcular expressão"), 36) + link("teste-geral", tr("Teste geral"), 330) +
-      GROUPS.map((g, k) => `<h3>${g}</h3>` + TOPICS.filter(t => t.group === g).map(t => link(t.id, t.title, [215, 145, 270, 22][k % 4])).join("")).join("");
+      GROUPS.map((g, k) => `<h3>${g}</h3>` + TOPICS.filter(t => t.group === g).map(t => link(t.id, t.title, [215, 188, 145, 270, 22][k % 5])).join("")).join("");
   }
   nav.querySelectorAll("a[data-id]").forEach(a => {
     const id = a.dataset.id, small = a.lastElementChild;
@@ -104,9 +104,14 @@ function example(host, ex) {
 }
 
 /* ---------- páginas ---------- */
+/* introdução em estilo de manual (i18n/intro-*.js); as tabelas vêm do próprio tema */
+function introHtml(t) {
+  const text = window.INTRO?.[t.id], table = String(t.intro || "").match(/<div class="tablewrap">[\s\S]*<\/div>/)?.[0] || "";
+  return text ? text.replace("<!--tabela-->", table) : t.intro;
+}
 /* cabeçalho de cada folha: número da lição e data, como no caderno */
 const licao = titulo => `<p class="licao"><span>${titulo}</span><span>${new Date().toLocaleDateString(LANG, { day: "numeric", month: "long", year: "numeric" })}</span></p>`;
-const TABS = [["perceber",  tr("Perceber")], ["teoria", tr("Teoria")], ["explorar",  tr("Explorar")], ["exemplo",  tr("Exemplo")], ["teste",  tr("Teste")]];
+const TABS = [["perceber",  tr("Introdução")], ["teoria", tr("Teoria")], ["explorar",  tr("Explorar")], ["exemplo",  tr("Exemplo")], ["teste",  tr("Teste")]];
 function topicPage(t, tab) {
   if (!TABS.some(x => x[0] === tab)) tab = "perceber";
   main.innerHTML =  tr`${licao( tr`Lição n.º ${TOPICS.indexOf(t) + 1}`)}<h1>${t.title}</h1><p><b>Sumário:</b> ${t.sub}.</p><div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-k="${k}">${l}</button>`).join("")}</div><div id="pane"></div>`;
@@ -119,20 +124,21 @@ function topicPage(t, tab) {
   const pane = document.getElementById("pane"), idx = TOPICS.indexOf(t);
   if (tab === "perceber") {
     const next = TOPICS[idx + 1];
-    pane.innerHTML =  tr`<div class="card">${t.intro}</div><div class="row"><a class="btn primary" href="#${t.id}-explorar">Explorar o gráfico</a>${next ?  tr`<a class="btn" href="#${next.id}">Tema seguinte: ${next.title}</a>` : ""}</div>`;
+    pane.innerHTML =  tr`<div class="card">${introHtml(t)}</div><div class="row"><a class="btn primary" href="#${t.id}-explorar">Explorar o gráfico</a>${next ?  tr`<a class="btn" href="#${next.id}">Tema seguinte: ${next.title}</a>` : ""}</div>`;
     /* fora do tr: a chave da tradução não muda */
+    pane.querySelector(".card").classList.add("manual");
     if (window.INVERSA?.[t.id]) pane.querySelector(".card").insertAdjacentHTML("beforeend", `<div class="inversa">${window.INVERSA[t.id]}</div>`);
     tex(pane);
   } else if (tab === "teoria") {
     const c = el(`<div class="card teoria">${window.TEORIA?.[t.id] || ""}</div>`); pane.appendChild(c); tex(c);
   } else if (tab === "explorar") {
-    const c = el( tr`<div class="card"><p>Mexe nos controlos e observa o que muda. No gráfico podes arrastar, usar + e − e passar o cursor para ler valores.</p></div>`); pane.appendChild(c); t.lab(c);
+    const c = el( tr`<div class="card"><p>Varia os parâmetros e analisa o efeito no gráfico. O gráfico pode ser arrastado e ampliado; o cursor indica as coordenadas.</p></div>`); pane.appendChild(c); t.lab(c);
   } else if (tab === "exemplo") example(pane, t.example);
   else quiz(pane, t.id, t.quiz, 6);
 }
 function home() {
   const done = TOPICS.filter(t => best[t.id] >= 70).length;
-  main.innerHTML =  tr`${licao( tr("Caderno de Matemática"))}<h1>Aprende matemática a ver as funções mexer</h1><p>Em cada tema: percebe a ideia, explora o gráfico, cria um exemplo e faz o teste. Já passaste <strong>${done}</strong> de ${TOPICS.length} testes com 70% ou mais.</p><a class="card calclink" href="#laboratorio"><strong>Calcular expressão</strong><span>Escreve uma função ou equação e vê a resolução passo a passo e o gráfico.</span></a>` +
+  main.innerHTML =  tr`${licao( tr("Caderno de Matemática"))}<h1>Funções, sucessões, cálculo e álgebra</h1><p>Cada tema inclui uma introdução, a teoria, um gráfico interativo, exemplos resolvidos e um teste. Testes concluídos com 70% ou mais: <strong>${done}</strong> de ${TOPICS.length}.</p><a class="card calclink" href="#laboratorio"><strong>Calcular expressão</strong><span>Escreve uma função ou equação e vê a resolução passo a passo e o gráfico.</span></a>` +
     GROUPS.map(g => `<h2>${g}</h2><div class="tiles">${TOPICS.filter(t => t.group === g).map(t => `<a class="tile" href="#${t.id}">${t.thumb ? `<canvas data-id="${t.id}"></canvas>` : `<div class="sym" aria-hidden="true">${t.sym}</div>`}<span>${t.title}</span><small>${t.sub}${best[t.id] !== undefined ? ` · ${best[t.id]}%` : ""}</small></a>`).join("")}</div>`).join("");
   thumbs();
 }

@@ -33,6 +33,7 @@ const tr = (() => {
   const file = LANGS.find(l => l[0] === LANG)[2];
   if (file) document.write(`<script src="i18n/${file}.js"><\/script>`);
   document.write(`<script src="i18n/teoria-${file || "pt"}.js"><\/script>`);
+  document.write(`<script src="i18n/intro-${file || "pt"}.js"><\/script>`);
 }
 document.documentElement.lang = LANG;
 /* os textos fixos da página */

@@ -114,7 +114,7 @@ tema({
       const xv = -b / (2 * a), yv = f(xv), r = D < 0 ? [] : [...new Set([(-b - Math.sqrt(D)) / (2 * a), (-b + Math.sqrt(D)) / (2 * a)])].sort((p, q) => p - q);
       const im = complexo ? Math.sqrt(-D) / (2 * Math.abs(a)) : 0;
       if (complexo && plano) plano(xv, im);
-      return { eq: `f(x)=${poly([a, b, c])}`, cy: complexo ? alturaVista(yv) : 0, fns: [{ f }], points: [{ x: xv, y: yv, label:  tr("vértice"), color: "--blue" }, ...r.map(x => ({ x, y: 0, color: "--green" }))], under: vline(xv),
+      return { eq: `f(x)=${poly([a, b, c])}`, cy: complexo ? alturaVista(yv) : 0, fns: [{ f }], points: [{ x: xv, y: yv, vertex: true, label:  tr("vértice"), color: "--blue" }, ...r.map(x => ({ x, y: 0, color: "--green" }))], under: vline(xv),
         facts: [["Δ", `$${T(D)}$`], [ tr("Zeros"), r.length ? r.map(x => `$${T(x)}$`).join(" e ") :  tr("não há zeros reais")], ...(complexo ? [[ tr("Raízes complexas"), `$${T(xv)}\\pm ${T(im)}\\,i$`], [ tr("Sinal"), a > 0 ?  tr("sempre positiva") :  tr("sempre negativa")]] : []), [ tr("Vértice"), `$(${T(xv)};\\,${T(yv)})$`], [ tr("Contradomínio"), a > 0 ? `$[${T(yv)};\\,+\\infty[$` : `$]-\\infty;\\,${T(yv)}]$`]] };
     });
     host.appendChild(extra);
@@ -137,7 +137,7 @@ tema({
       if (!a) throw new Error( tr("Numa função do 2.º grau, a não pode ser 0."));
       const D = b * b - 4 * a * c, f = x => a * x * x + b * x + c, xv = -b / (2 * a);
       const steps = [ tr`Função: $f(x)=${poly([a, b, c])}$. A parábola abre para <strong>${a > 0 ?  tr("cima") :  tr("baixo")}</strong>.`, `Discriminante: $\\Delta=${P(b)}^2-4\\cdot${P(a)}\\cdot${P(c)}=${T(D)}$.`];
-      const points = [{ x: xv, y: f(xv), label:  tr("vértice") }];
+      const points = [{ x: xv, y: f(xv), vertex: true, label:  tr("vértice") }];
       if (D < 0) {
         const raiz = Math.sqrt(-D), im = raiz / (2 * Math.abs(a)), exata = Math.abs(raiz - Math.round(raiz)) < 1e-9;
         steps.push( tr`Como $\\Delta\\lt0$, <strong>não há zeros reais</strong>: a parábola não toca no eixo $x$ e a função é sempre <strong>${a > 0 ?  tr("positiva") :  tr("negativa")}</strong>.`,
@@ -148,7 +148,9 @@ tema({
       }
       else { const x1 = (-b - Math.sqrt(D)) / (2 * a), x2 = (-b + Math.sqrt(D)) / (2 * a); steps.push( tr`Fórmula resolvente: $x=\\dfrac{${T(-b)}\\pm\\sqrt{${T(D)}}}{${T(2 * a)}}$, logo $x_1=${T(x1)}$ e $x_2=${T(x2)}$.`); points.push(pt(x1, 0), pt(x2, 0)); }
       steps.push( tr`Vértice: $x_v=-\\dfrac{b}{2a}=${T(xv)}$ e $y_v=f(x_v)=${T(f(xv))}$.`,  tr`Corta o eixo $y$ em $(0;\\,${T(c)})$.`);
-      return { steps, fns: [{ f }], points, cy: D < 0 ? alturaVista(f(xv)) : 0 };
+      /* zeros muito juntos: aproxima, para os rótulos não se sobreporem */
+      const perto = D >= 0 && Math.sqrt(D) / Math.abs(a) < 2.5 && Math.abs(f(xv)) < 2;
+      return { steps, fns: [{ f }], points, cy: D < 0 ? alturaVista(f(xv)) : 0, ...(perto ? { view: { cx: xv, span: 8 } } : {}) };
     }
   },
   quiz: [
@@ -292,7 +294,7 @@ tema({
   lab(host) {
     fnLab(host, [["a", "a", -3, 3, .5, 1], ["h",  tr("h (move na horizontal)"), -5, 5, .5, 1], ["k",  tr("k (move na vertical)"), -5, 5, .5, -2]], ({ a, h, k }) => {
       const f = x => a * Math.abs(x - h) + k, z = a && -k / a > 0 ? [h + k / a, h - k / a].sort((p, q) => p - q) : a && k === 0 ? [h] : [];
-      return { eq: `f(x)=${a === 1 ? "" : a === -1 ? "-" : T(a)}|x${h ? " " + S(-h) : ""}|${k ? " " + S(k) : ""}`, fns: [{ f }, dashed(Math.abs)], points: [{ x: h, y: k, label:  tr("vértice") }, ...z.map(x => ({ x, y: 0, color: "--green" }))],
+      return { eq: `f(x)=${a === 1 ? "" : a === -1 ? "-" : T(a)}|x${h ? " " + S(-h) : ""}|${k ? " " + S(k) : ""}`, fns: [{ f }, dashed(Math.abs)], points: [{ x: h, y: k, vertex: true, label:  tr("vértice") }, ...z.map(x => ({ x, y: 0, color: "--green" }))],
         facts: [[ tr("Vértice"), `$(${T(h)};${T(k)})$`], [ tr("Zeros"), !a ? (k ?  tr("não tem") :  tr("todos")) : z.length ? z.map(x => `$${T(x)}$`).join(" e ") :  tr("não tem")], [ tr("Contradomínio"), a > 0 ? `$y\\ge ${T(k)}$` : a < 0 ? `$y\\le ${T(k)}$` : `$y=${T(k)}$`], [ tr("Tracejado"),  tr("$|x|$, para comparar")]] };
     });
   },
@@ -305,6 +307,7 @@ tema({
       const points = [];
       if (c < 0) steps.push( tr("Um módulo nunca é negativo, por isso a equação <strong>não tem solução</strong>."));
       else { const x1 = (c - b) / a, x2 = (-c - b) / a; steps.push( tr`Há dois casos: $${poly([a, b])}=${T(c)}$ ou $${poly([a, b])}=${T(-c)}$.`, `1.º caso: $x=${T(x1)}$.`, `2.º caso: $x=${T(x2)}$.`, c ?  tr("No gráfico, são os pontos onde o V cruza a reta horizontal.") :  tr("Aqui os dois casos coincidem.")); points.push(pt(x1, c), pt(x2, c)); }
+      points.push({ x: -b / a, y: 0, vertex: true, label: tr("vértice") });
       return { steps, fns: [{ f }, dashed(() => c)], points };
     }
   },
@@ -388,7 +391,7 @@ tema({
 <ul><li>Só existe quando o que está dentro é $\ge0$: domínio $x\ge h$.</li><li>Começa no ponto $(h;k)$ e sobe cada vez mais devagar (se $a\gt0$).</li><li>É a inversa de $x^2$ para $x\ge0$.</li></ul>`,
   lab(host) {
     fnLab(host, [["a", "a", -3, 3, .5, 1], ["h", "h", -5, 5, .5, 0], ["k", "k", -5, 5, .5, 0]], ({ a, h, k }) => ({
-      eq: `f(x)=${a === 1 ? "" : a === -1 ? "-" : T(a)}\\sqrt{x${h ? " " + S(-h) : ""}}${k ? " " + S(k) : ""}`, fns: [{ f: x => x >= h ? a * Math.sqrt(x - h) + k : NaN }], points: [pt(h, k)],
+      eq: `f(x)=${a === 1 ? "" : a === -1 ? "-" : T(a)}\\sqrt{x${h ? " " + S(-h) : ""}}${k ? " " + S(k) : ""}`, fns: [{ f: x => x >= h ? a * Math.sqrt(x - h) + k : NaN }], points: [{ ...pt(h, k), vertex: true }],
       facts: [[ tr("Domínio"), `$x\\ge ${T(h)}$`], [ tr("Contradomínio"), a > 0 ? `$y\\ge ${T(k)}$` : a < 0 ? `$y\\le ${T(k)}$` : `$y=${T(k)}$`]]
     }));
   },

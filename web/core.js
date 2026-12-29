@@ -97,6 +97,71 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 function niceStep(span, px) { const raw = span / Math.max(2, px / 70), p = 10 ** Math.floor(Math.log10(raw)), r = raw / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
 
 /* desenha num canvas já dimensionado; devolve as transformações */
+/* onde a curva corta o eixo dos x, entre a e b (inclui raízes duplas e o começo do domínio) */
+function zerosOf(f, a, b, n) {
+  const out = [], step = (b - a) / n, add = x => { if (!out.some(z => Math.abs(z - x) < step * 2)) out.push(Math.abs(x) < 1e-7 ? 0 : x); };
+  const small = x => Math.abs(f(x)) < 1e-5;
+  let p = a - step, fp = f(p), x = a, fx = f(x);
+  for (let i = 0; i <= n && out.length < 24; i++) {
+    const q = a + (i + 1) * step, fq = f(q);
+    if (fx === 0) { if (fp !== 0 || fq !== 0) add(x); }
+    else if (isFinite(fx) && isFinite(fq) && fx * fq < 0) {
+      let l = x, r = q, fl = fx;
+      for (let k = 0; k < 50; k++) { const m = (l + r) / 2, fm = f(m); if (fl * fm <= 0) r = m; else { l = m; fl = fm; } }
+      if (small((l + r) / 2)) add((l + r) / 2); /* um salto (assíntota) não é um zero */
+    } else if (isFinite(fp) && isFinite(fq) && fp * fx > 0 && fx * fq > 0 && Math.abs(fx) < Math.abs(fp) && Math.abs(fx) <= Math.abs(fq)) {
+      let l = p, r = q;
+      for (let k = 0; k < 60; k++) { const u = l + (r - l) / 3, v = r - (r - l) / 3; if (Math.abs(f(u)) < Math.abs(f(v))) r = v; else l = u; }
+      if (small((l + r) / 2)) add((l + r) / 2);
+    } else if (isFinite(fx) !== isFinite(fq)) {
+      let inside = isFinite(fx) ? x : q, outside = isFinite(fx) ? q : x;
+      for (let k = 0; k < 50; k++) { const m = (inside + outside) / 2; if (isFinite(f(m))) inside = m; else outside = m; }
+      if (Math.abs(f(inside)) < 1e-4) add(Math.round(inside * 1e6) / 1e6);
+    }
+    p = x; fp = fx; x = q; fx = fq;
+  }
+  return out;
+}
+/* texto sobre um fundo de papel, para se ler por cima da grelha */
+function tag(ctx, text, x, y, color) {
+  const m = ctx.measureText(text).width, left = ctx.textAlign === "right" ? x - m : ctx.textAlign === "center" ? x - m / 2 : x;
+  const top = ctx.textBaseline === "bottom" ? y - 15 : ctx.textBaseline === "middle" ? y - 8 : y;
+  ctx.fillStyle = css("--card"); ctx.globalAlpha = .9; ctx.fillRect(left - 3, top - 1, m + 6, 18); ctx.globalAlpha = 1;
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+/* tracejados do vértice até cada eixo, com o valor escrito junto ao eixo */
+function guides(ctx, X, Y, w, h, p) {
+  const px = X(p.x), py = Y(p.y), ax = X(0), ay = Y(0), col = css("--blue");
+  const dot = (x, y) => { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]);
+  if (Math.abs(py - ay) > 6) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, ay); ctx.stroke(); }
+  if (Math.abs(px - ax) > 6) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ax, py); ctx.stroke(); }
+  ctx.setLineDash([]);
+  if (Math.abs(py - ay) > 6 && Math.abs(px - ax) > 6) {
+    dot(px, ay); dot(ax, py);
+    ctx.textAlign = "center"; ctx.textBaseline = py < ay ? "top" : "bottom"; tag(ctx, fmt(p.x, 2), px, ay + (py < ay ? 7 : -7), col);
+    ctx.textAlign = px > ax ? "right" : "left"; ctx.textBaseline = "middle"; tag(ctx, fmt(p.y, 2), ax + (px > ax ? -8 : 8), py, col);
+  }
+  ctx.restore();
+}
+/* os pontos em que a curva toca nos eixos, com um halo à volta */
+function axisMarks(ctx, X, Y, w, h, x0, x1, fn, points) {
+  const zeros = zerosOf(fn.f, x0, x1, Math.round(w / 2));
+  const list = zeros.length < 16 ? zeros.map(x => ({ x, y: 0 })) : [];
+  const b = fn.f(0);
+  if (isFinite(b) && x0 < 0 && x1 > 0 && !list.some(p => p.x === 0 && Math.abs(b) < 1e-6)) list.push({ x: 0, y: b });
+  const near = p => points.some(q => Math.hypot(X(q.x) - X(p.x), Y(q.y) - Y(p.y)) < 6);
+  for (const p of list) {
+    const px = X(p.x), py = Y(p.y), col = css("--green");
+    if (py < -5 || py > h + 5) continue;
+    ctx.beginPath(); ctx.arc(px, py, 10, 0, 7); ctx.fillStyle = col; ctx.globalAlpha = .25; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = css("--card"); ctx.stroke();
+    if (list.length <= 4 && !near(p)) {
+      ctx.textAlign = px > w - 90 ? "right" : "left"; ctx.textBaseline = "top";
+      tag(ctx, `(${fmt(p.x, 2)}; ${fmt(p.y, 2)})`, px + (px > w - 90 ? -9 : 9), py + 6, col);
+    }
+  }
+}
 function paint(ctx, w, h, view, data, opt = {}) {
   let { cx, cy, span } = view;
   const sx = w / span, sy = opt.free ? h / view.spanY : sx;
@@ -159,6 +224,11 @@ function paint(ctx, w, h, view, data, opt = {}) {
     ctx.stroke(); ctx.setLineDash([]);
   });
   if (progress < 1) return api;
+  const points = (data.points || []).filter(p => isFinite(p.x) && isFinite(p.y));
+  if (!opt.bare) {
+    points.filter(p => p.vertex).forEach(p => guides(ctx, X, Y, w, h, p));
+    if (fns.length && !data.noMarks) axisMarks(ctx, X, Y, w, h, x0, x1, fns[0], points);
+  }
   (data.points || []).forEach(p => {
     if (!isFinite(p.x) || !isFinite(p.y)) return;
     ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 7); ctx.fillStyle = p.hollow ? css("--card") : css(p.color || "--blue"); ctx.fill();

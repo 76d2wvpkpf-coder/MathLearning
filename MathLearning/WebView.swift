@@ -35,7 +35,7 @@ struct WebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let view = makeWebView()
         view.scrollView.contentInsetAdjustmentBehavior = .never
-        view.allowsBackForwardNavigationGestures = true
+        view.allowsBackForwardNavigationGestures = false // deslizar abre os marcadores (gestos.js)
         return view
     }
     func updateUIView(_ view: WKWebView, context: Context) {}

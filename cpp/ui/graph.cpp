@@ -1,63 +1,246 @@
 #include "graph.h"
 
+#include <QMouseEvent>
+#include <QNativeGestureEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QWheelEvent>
 #include <cmath>
+#include <vector>
 
 #include "theme.h"
 
 namespace app {
+namespace {
 
-Graph::Graph(QWidget* parent) : QWidget(parent) { setMinimumSize(360, 300); }
+double niceStep(double span, double pixels) {
+    const double raw = span / std::max(2.0, pixels / 60), power = std::pow(10, std::floor(std::log10(raw))), r = raw / power;
+    return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * power;
+}
+
+QString number(double v) {
+    if (std::fabs(v) < 1e-9) v = 0;
+    return QString::number(std::round(v * 100) / 100).replace('-', QChar(0x2212));
+}
+
+/// Texto sobre um fundo de papel, para se ler por cima da grelha.
+void tag(QPainter& p, QPointF at, const QString& text, const QColor& colour) {
+    const QRectF box = p.fontMetrics().boundingRect(text).translated(at.toPoint()).adjusted(-3, -1, 3, 1);
+    QColor back = theme().card;
+    back.setAlpha(230);
+    p.fillRect(box, back);
+    p.setPen(colour);
+    p.drawText(at, text);
+}
+
+/// O lápis, com a ponta em `tip`.
+void drawPencil(QPainter& p, QPointF tip) {
+    p.save();
+    p.translate(tip);
+    p.rotate(45);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor("#ecd0a4"));
+    p.drawPolygon(QPolygonF({{0, 0}, {-7, -15}, {7, -15}}));
+    p.setBrush(QColor("#2b2b33"));
+    p.drawPolygon(QPolygonF({{0, 0}, {-3, -6}, {3, -6}}));
+    p.setBrush(QColor("#f4b71f"));
+    p.drawRect(QRectF(-7, -55, 14, 40));
+    p.setBrush(QColor("#ffd04a"));
+    p.drawRect(QRectF(-7, -55, 5, 40));
+    p.setBrush(QColor("#b9bfca"));
+    p.drawRect(QRectF(-7, -61, 14, 6));
+    p.setBrush(QColor("#e8807d"));
+    p.drawRoundedRect(QRectF(-7, -71, 14, 11), 4, 4);
+    p.restore();
+}
+
+}  // namespace
+
+Graph::Graph(QWidget* parent) : QWidget(parent) {
+    setMinimumSize(360, 300);
+    setMouseTracking(true);
+    setCursor(Qt::OpenHandCursor);
+    pencil_.setStartValue(0.0);
+    pencil_.setEndValue(1.0);
+    pencil_.setDuration(2200);
+    connect(&pencil_, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
+        progress_ = v.toDouble();
+        update();
+    });
+}
 
 void Graph::plot(const ml::Expression& function, const ml::Variables& parameters) {
     function_ = function;
     parameters_ = parameters;
+    pencil_.stop();
+    progress_ = 1;
+    update();
+}
+
+void Graph::setVertex(std::optional<QPointF> vertex) {
+    vertex_ = vertex;
+    update();
+}
+
+void Graph::showEvent(QShowEvent*) {
+    if (traced_) return;
+    traced_ = true;
+    progress_ = 0;
+    pencil_.start();
+}
+
+QPointF Graph::screen(double x, double y) const {
+    return QPointF(width() / 2.0 + (x - centre_.x()) * unit(), height() / 2.0 - (y - centre_.y()) * unit());
+}
+
+double Graph::value(double x) const {
+    ml::Variables variables = parameters_;
+    variables["x"] = x;
+    return function_->evaluate(variables);
+}
+
+void Graph::zoom(double factor) {
+    span_ = std::clamp(span_ * factor, 0.05, 1000.0);
+    update();
+}
+
+void Graph::wheelEvent(QWheelEvent* event) {
+    // sem Ctrl/Cmd, a roda continua a deslizar a folha
+    if (!(event->modifiers() & Qt::ControlModifier)) return event->ignore();
+    zoom(event->angleDelta().y() > 0 ? 0.9 : 1.1);
+}
+
+bool Graph::event(QEvent* event) {
+    if (event->type() == QEvent::NativeGesture) {
+        auto* gesture = static_cast<QNativeGestureEvent*>(event);
+        if (gesture->gestureType() == Qt::ZoomNativeGesture) {
+            zoom(1 / (1 + gesture->value()));
+            return true;
+        }
+    }
+    return QWidget::event(event);
+}
+
+void Graph::mousePressEvent(QMouseEvent* event) {
+    drag_ = event->position().toPoint();
+    pencil_.stop();
+    progress_ = 1;
+    update();
+}
+
+void Graph::mouseMoveEvent(QMouseEvent* event) {
+    const QPoint at = event->position().toPoint();
+    if (event->buttons() & Qt::LeftButton) {
+        centre_ += QPointF(drag_.x() - at.x(), at.y() - drag_.y()) / unit();
+        drag_ = at;
+    }
+    read_ = centre_.x() + (at.x() - width() / 2.0) / unit();
+    update();
+}
+
+void Graph::mouseDoubleClickEvent(QMouseEvent*) {  // repõe a vista
+    span_ = 6;
+    centre_ = {0, 0};
+    update();
+}
+
+void Graph::leaveEvent(QEvent*) {
+    read_.reset();
     update();
 }
 
 void Graph::paintEvent(QPaintEvent*) {
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
     const Theme& t = theme();
-    painter.fillRect(rect(), t.card);
-    const double span = 10, unit = std::min(width(), height()) / (2 * span);
-    const QPointF centre(width() / 2.0, height() / 2.0);
-    const auto screen = [&](double x, double y) { return centre + QPointF(x * unit, -y * unit); };
+    p.fillRect(rect(), t.card);
+    QFont small = font();
+    small.setPixelSize(12);
+    p.setFont(small);
 
-    const int columns = static_cast<int>(width() / unit / 2) + 1, rows = static_cast<int>(height() / unit / 2) + 1;
-    painter.setPen(QPen(t.grid, 1));
-    for (int i = -columns; i <= columns; ++i) painter.drawLine(screen(i, rows), screen(i, -rows));
-    for (int i = -rows; i <= rows; ++i) painter.drawLine(screen(-columns, i), screen(columns, i));
-    painter.setPen(QPen(t.ink, 1.5));
-    painter.drawLine(screen(-columns, 0), screen(columns, 0));
-    painter.drawLine(screen(0, -rows), screen(0, rows));
-    for (int i = -(columns / 2) * 2; i <= columns; i += 2)
-        if (i) painter.drawText(screen(i, 0) + QPointF(-6, 16), QString::number(i));
-    for (int i = -(rows / 2) * 2; i <= rows; i += 2)
-        if (i) painter.drawText(screen(0, i) + QPointF(6, 4), QString::number(i));
-    if (!function_) return;
+    const double x0 = centre_.x() - width() / 2.0 / unit(), x1 = centre_.x() + width() / 2.0 / unit();
+    const double y0 = centre_.y() - height() / 2.0 / unit(), y1 = centre_.y() + height() / 2.0 / unit();
+    const double step = niceStep(x1 - x0, width());
+    p.setPen(QPen(t.grid, 1));
+    for (double k = std::ceil(x0 / step); k * step <= x1; ++k) p.drawLine(screen(k * step, y0), screen(k * step, y1));
+    for (double k = std::ceil(y0 / step); k * step <= y1; ++k) p.drawLine(screen(x0, k * step), screen(x1, k * step));
+    p.setPen(QPen(t.muted, 1.4));
+    p.drawLine(screen(x0, 0), screen(x1, 0));
+    p.drawLine(screen(0, y0), screen(0, y1));
+    for (double k = std::ceil(x0 / step); k * step <= x1; ++k)
+        if (k != 0) p.drawText(screen(k * step, 0) + QPointF(-6, 15), number(k * step));
+    for (double k = std::ceil(y0 / step); k * step <= y1; ++k)
+        if (k != 0) p.drawText(screen(0, k * step) + QPointF(6, 4), number(k * step));
 
-    QPainterPath path;
-    bool drawing = false;
-    double previous = 0;
-    ml::Variables variables = parameters_;
-    for (int px = 0; px <= width(); ++px) {
-        const double x = (px - centre.x()) / unit;
-        variables["x"] = x;
-        const double y = function_->evaluate(variables);
-        // interrompe a linha onde a função não existe ou salta (assíntotas)
-        if (!std::isfinite(y) || std::fabs(y) > 3 * rows) {
-            drawing = false;
-        } else {
-            if (drawing && std::fabs(y - previous) < rows) path.lineTo(screen(x, y));
-            else path.moveTo(screen(x, y));
+    if (function_) {
+        QPainterPath path;
+        bool drawing = false;
+        double previous = 0;
+        QPointF tip(-100, -100);
+        const int end = static_cast<int>(width() * progress_);
+        for (int px = 0; px <= end; ++px) {
+            const double x = x0 + px / unit(), y = value(x), tall = y1 - y0;
+            // interrompe a linha onde a função não existe ou salta (assíntotas)
+            if (!std::isfinite(y) || y > y1 + tall || y < y0 - tall) {
+                drawing = false;
+                continue;
+            }
+            const QPointF at = screen(x, y);
+            if (drawing && std::fabs(y - previous) < tall) path.lineTo(at);
+            else path.moveTo(at);
             drawing = true;
             previous = y;
+            if (rect().contains(at.toPoint())) tip = at;
         }
+        p.setPen(QPen(t.coral, 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawPath(path);
+        if (progress_ < 1) return drawPencil(p, tip);
+
+        if (vertex_) {
+            const QPointF v = screen(vertex_->x(), vertex_->y()), onX = screen(vertex_->x(), 0), onY = screen(0, vertex_->y());
+            p.setPen(QPen(t.blue, 1.8, Qt::DashLine));
+            p.drawLine(v, onX);
+            p.drawLine(v, onY);
+            p.setPen(Qt::NoPen);
+            p.setBrush(t.blue);
+            for (const QPointF& dot : {v, onX, onY}) p.drawEllipse(dot, 4.5, 4.5);
+            tag(p, onX + QPointF(-10, vertex_->y() < 0 ? -8 : 20), number(vertex_->x()), t.blue);
+            tag(p, onY + QPointF(vertex_->x() < 0 ? 8 : -34, 4), number(vertex_->y()), t.blue);
+        }
+
+        // onde a curva toca nos eixos: mudanças de sinal (e não os saltos) e x = 0
+        std::vector<QPointF> marks;
+        const double d = 2 / unit();
+        for (double a = x0; a < x1 && marks.size() < 16; a += d) {
+            double low = a, high = a + d, fl = value(low);
+            const double fh = value(high);
+            if (!std::isfinite(fl) || !std::isfinite(fh) || (fl > 0) == (fh > 0)) continue;
+            for (int i = 0; i < 40; ++i) {
+                const double mid = (low + high) / 2, fm = value(mid);
+                if ((fm > 0) == (fl > 0)) low = mid, fl = fm;
+                else high = mid;
+            }
+            if (std::fabs(value(low)) < 1e-5) marks.push_back({low, 0});
+        }
+        if (const double b = value(0); std::isfinite(b)) marks.push_back({0, b});
+        for (const QPointF& mark : marks) {
+            const QPointF at = screen(mark.x(), mark.y());
+            QColor halo = t.green;
+            halo.setAlpha(64);
+            p.setPen(Qt::NoPen);
+            p.setBrush(halo);
+            p.drawEllipse(at, 10, 10);
+            p.setPen(QPen(t.card, 1.5));
+            p.setBrush(t.green);
+            p.drawEllipse(at, 5.5, 5.5);
+            if (marks.size() <= 4) tag(p, at + QPointF(9, 16), QString("(%1; %2)").arg(number(mark.x()), number(mark.y())), t.green);
+        }
+        if (read_)
+            tag(p, {10, height() - 10.0}, QString("x = %1   f(x) = %2").arg(number(*read_), number(value(*read_))), t.ink);
     }
-    painter.setPen(QPen(t.coral, 2.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter.drawPath(path);
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(t.line, 2));
+    p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 6, 6);
 }
 
 }  // namespace app

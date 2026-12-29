@@ -22,7 +22,7 @@ No Mac chama-se «MathLearning C++» e convive com a versão Swift.
 Linux (Ubuntu 24.04):
 
 ```sh
-sudo apt install qt6-base-dev libgl1-mesa-dev libtinyxml2-dev cmake ninja-build g++
+sudo apt install qt6-base-dev libqt6svg6-dev libgl1-mesa-dev libtinyxml2-dev cmake ninja-build g++
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build

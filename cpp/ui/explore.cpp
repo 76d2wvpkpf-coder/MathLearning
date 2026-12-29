@@ -16,10 +16,10 @@
 namespace app {
 namespace {
 
-QWidget* functionExplorer(const Function& function) {
+QWidget* functionExplorer(const Function& function, bool parabola) {
     auto* page = new QWidget;
     auto* layout = new QVBoxLayout(page);
-    auto* formula = new QLabel("y = " + function.expression);
+    auto* formula = new QLabel("y = " + QString(function.expression).replace("^2", "²").replace("^3", "³").remove('*'));
     formula->setObjectName("note");
     auto* graph = new Graph;
     layout->addWidget(formula);
@@ -27,6 +27,14 @@ QWidget* functionExplorer(const Function& function) {
 
     const auto expression = ml::Expression::parse(function.expression.toStdString());
     auto values = std::make_shared<ml::Variables>();
+    const auto draw = [=] {
+        graph->plot(expression, *values);
+        if (!parabola) return;
+        const double a = (*values)["a"], b = (*values)["b"], c = (*values)["c"];
+        std::optional<QPointF> vertex;
+        if (a != 0) vertex = QPointF(-b / (2 * a), c - b * b / (4 * a));
+        graph->setVertex(vertex);
+    };
     for (const Parameter& p : function.params) {
         (*values)[p.name.toStdString()] = p.value;
         auto* label = new QLabel;
@@ -37,13 +45,13 @@ QWidget* functionExplorer(const Function& function) {
         QObject::connect(slider, &QSlider::valueChanged, page, [=](int step) {
             (*values)[p.name.toStdString()] = p.min + step * p.step;
             show();
-            graph->plot(expression, *values);
+            draw();
         });
         show();
         layout->addWidget(label);
         layout->addWidget(slider);
     }
-    graph->plot(expression, *values);
+    draw();
     return page;
 }
 
@@ -101,7 +109,7 @@ QWidget* truthTableExplorer(const Content& content) {
 }  // namespace
 
 QWidget* makeExplore(const Content& content, const QString& topic) {
-    if (const Function* function = content.function(topic)) return functionExplorer(*function);
+    if (const Function* function = content.function(topic)) return functionExplorer(*function, topic == "grau2");
     if (topic == "booleana") return truthTableExplorer(content);
     auto* label = new QLabel(content.text("noExplore"));
     label->setAlignment(Qt::AlignCenter);

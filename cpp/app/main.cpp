@@ -91,7 +91,7 @@ int main(int argc, char* argv[]) {
     window.show();
     if (options.isSet("topic")) window.open(options.value("topic"), options.value("tab").toInt());
     if (options.isSet("screenshot"))
-        QTimer::singleShot(500, &window, [&] {
+        QTimer::singleShot(2800, &window, [&] {
             window.grab().save(options.value("screenshot"));
             application.quit();
         });

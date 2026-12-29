@@ -31,8 +31,8 @@ const char* const theme = R"(
 QMainWindow, QWidget#page { background: #c8b99a; }
 QWidget#cover { background: #b5332f; }
 QWidget#cover QLabel { color: #f8edd2; }
-QLabel#brand { font-size: 26px; font-style: italic; }
-QLabel#title { font-size: 26px; color: #c8322f; }
+QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 34px; }
+QLabel#title { font-family: Caveat; font-weight: bold; font-size: 36px; color: #c8322f; }
 QLabel#sub { color: #4a5578; }
 QLabel#note { background: #fff3b0; color: #1d2b53; padding: 10px; font-size: 17px; }
 QLabel { color: #1d2b53; }

@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFontDatabase>
 #include <QLocale>
 #include <QSettings>
 #include <QTextStream>
@@ -14,6 +15,17 @@
 #include "mathtext.h"
 
 namespace {
+
+/// Os tipos de letra vão com a aplicação, para ela ter o mesmo aspeto em todos os sistemas.
+/// Os tamanhos são em píxeis porque o «ponto» não vale o mesmo no Mac e no Windows.
+void useBundledFonts(const QString& directory) {
+    for (const QString& file : QDir(directory).entryList({"*.ttf"}))
+        QFontDatabase::addApplicationFont(directory + '/' + file);
+    QFont font;
+    font.setFamilies({"Delius", "DejaVu Sans"});  // o DejaVu tem os símbolos que faltam ao Delius
+    font.setPixelSize(15);
+    QApplication::setFont(font);
+}
 
 QString systemLanguage() {
     const QString name = QLocale::system().name();  // ex.: pt_BR
@@ -60,6 +72,7 @@ int main(int argc, char* argv[]) {
 #else
     const QString base = QCoreApplication::applicationDirPath();
 #endif
+    useBundledFonts(base + "/content/fonts");
     app::MathText::initialise(base + "/res");
     app::Content content(base + "/content");
     if (options.isSet("check-formulas")) return checkFormulas(content);

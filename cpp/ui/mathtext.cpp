@@ -51,11 +51,11 @@ MathText::MathText(QWidget* parent) : QTextBrowser(parent) {
     setFrameShape(QFrame::NoFrame);
     document()->setDocumentMargin(24);
     QFont body = font();
-    body.setPointSizeF(13.5);  // ao tamanho das fórmulas
+    body.setPixelSize(18);  // ao tamanho das fórmulas
     document()->setDefaultFont(body);
     document()->setDefaultStyleSheet(
         "h3 { color: #c8322f; } li { margin-bottom: 6px; } p { line-height: 130%; }"
-        "pre { background-color: #fffdf7; font-family: monospace; } code { font-family: monospace; }");
+        "pre { background-color: #fffdf7; font-family: 'DejaVu Sans Mono'; } code { font-family: 'DejaVu Sans Mono'; }");
 }
 
 void MathText::setContent(const QString& source, QStringList* errors) {

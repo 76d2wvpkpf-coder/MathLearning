@@ -34,7 +34,8 @@ jobs:
         if: runner.os != 'Linux'
         uses: jurplel/install-qt-action@v4
         with:
-          version: "6.10.*"  # as anteriores pedem a framework AGL, que o macOS 26 já não tem
+          # no Windows o teste das fórmulas falha com o Qt 6.10; no Mac o 6.8 pede a framework AGL, que já não existe
+          version: ${{ runner.os == 'macOS' && '6.10.*' || '6.8.*' }}
 
       - name: Compilar (Linux)
         if: runner.os == 'Linux'

@@ -1,0 +1,16 @@
+#pragma once
+#include <QStringList>
+#include <QTextBrowser>
+
+namespace app {
+
+/// Mostra o HTML dos textos, desenhando as fórmulas entre $…$ com o MicroTeX.
+class MathText : public QTextBrowser {
+public:
+    static void initialise(const QString& resources);
+    explicit MathText(QWidget* parent = nullptr);
+    /// Junta a `errors` as fórmulas que não se conseguirem desenhar.
+    void setContent(const QString& html, QStringList* errors = nullptr);
+};
+
+}  // namespace app

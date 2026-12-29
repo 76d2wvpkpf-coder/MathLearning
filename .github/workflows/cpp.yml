@@ -1,0 +1,86 @@
+name: Versão C++ (Windows, Linux e Mac)
+
+on:
+  push:
+    paths: ["cpp/**", ".github/workflows/cpp.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependências (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev libgl1-mesa-dev libtinyxml2-dev ninja-build
+
+      - name: Dependências (Mac)
+        if: runner.os == 'macOS'
+        run: brew install tinyxml2 ninja pkgconf
+
+      - name: Qt (Windows e Mac)
+        if: runner.os != 'Linux'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+
+      - name: Compilar (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Compilar (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          vcpkg install tinyxml2:x64-windows
+          cmake -S cpp -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          cmake --build build --config Release
+
+      - name: Compilar (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          export CPATH="$(brew --prefix)/include" LIBRARY_PATH="$(brew --prefix)/lib"
+          cmake -S cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Testes
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Juntar os ficheiros
+        run: cmake --install build --config Release --prefix dist
+
+      - name: Bibliotecas ao lado do programa (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          Copy-Item build/bin/Release/*.dll dist/
+          windeployqt --release dist/mathlearning.exe
+
+      - name: Aplicação completa e assinada localmente (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          macdeployqt "dist/MathLearning C++.app" -libpath="$(brew --prefix)/lib"
+          codesign --force --deep --sign - "dist/MathLearning C++.app"
+          codesign --verify --deep --strict "dist/MathLearning C++.app"
+          QT_QPA_PLATFORM=offscreen "build/bin/MathLearning C++.app/Contents/MacOS/MathLearning C++" \
+            --lang pt-PT --topic grau2 --tab 2 --screenshot mac.png
+          ditto -c -k --keepParent "dist/MathLearning C++.app" MathLearning-Cpp-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'macOS'
+        with:
+          name: MathLearning-${{ runner.os }}
+          path: dist
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: MathLearning-macOS
+          path: |
+            MathLearning-Cpp-mac.zip
+            mac.png

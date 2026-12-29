@@ -36,3 +36,7 @@ O texto de origem é o português de Portugal (`web/i18n.js`); as traduções es
 ## Testar no iPhone ou no iPad
 
 No Xcode, escolher o aparelho (ligado por cabo, com o Modo de programador ativo em Definições › Privacidade e segurança) ou um simulador, e carregar em ▶.
+
+## Versão C++ (Windows e Linux)
+
+Em construção, na pasta [`cpp/`](cpp/README.md).

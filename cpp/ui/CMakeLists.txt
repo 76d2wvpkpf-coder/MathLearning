@@ -1,0 +1,55 @@
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets PrintSupport)
+
+# MicroTeX desenha as fórmulas LaTeX (licença MIT). Versão fixa para compilações iguais.
+include(FetchContent)
+set(QT ON CACHE BOOL "" FORCE)
+set(HAVE_LOG OFF CACHE BOOL "" FORCE)
+set(GRAPHICS_DEBUG OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(microtex
+  GIT_REPOSITORY https://github.com/NanoMichael/MicroTeX.git
+  GIT_TAG 0e3707f6dafebb121d98b53c64364d16fefe481d
+  SOURCE_SUBDIR do-not-add)  # adicionado abaixo, sem os programas de exemplo
+FetchContent_MakeAvailable(microtex)
+add_subdirectory(${microtex_SOURCE_DIR} ${microtex_BINARY_DIR} EXCLUDE_FROM_ALL)
+
+add_executable(mathlearning
+  ../app/main.cpp
+  content.cpp
+  mathtext.cpp
+  graph.cpp
+  explore.cpp
+  quizview.cpp
+  mainwindow.cpp)
+target_include_directories(mathlearning PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(mathlearning PRIVATE mlcore LaTeX Qt6::Widgets)
+set_target_properties(mathlearning PROPERTIES WIN32_EXECUTABLE ON)
+
+# os textos e os tipos de letra das fórmulas: ao lado do programa, ou em Resources no Mac
+if(APPLE)
+  set(icon ${PROJECT_SOURCE_DIR}/app/MathLearning.icns)
+  target_sources(mathlearning PRIVATE ${icon})
+  set_source_files_properties(${icon} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(mathlearning PROPERTIES
+    MACOSX_BUNDLE ON
+    OUTPUT_NAME "MathLearning C++"
+    MACOSX_BUNDLE_BUNDLE_NAME "MathLearning C++"
+    MACOSX_BUNDLE_GUI_IDENTIFIER com.jeanabreu.MathLearning.cpp
+    MACOSX_BUNDLE_ICON_FILE MathLearning.icns
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION})
+  set(data_dir $<TARGET_BUNDLE_CONTENT_DIR:mathlearning>/Resources)
+else()
+  set(data_dir $<TARGET_FILE_DIR:mathlearning>)
+endif()
+add_custom_command(TARGET mathlearning POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/content ${data_dir}/content
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${microtex_SOURCE_DIR}/res ${data_dir}/res
+  VERBATIM)
+
+add_test(NAME formulas COMMAND mathlearning --check-formulas)
+set_tests_properties(formulas PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+install(TARGETS mathlearning BUNDLE DESTINATION . RUNTIME DESTINATION .)
+if(NOT APPLE)  # no Mac já vão dentro da aplicação
+  install(DIRECTORY ${PROJECT_SOURCE_DIR}/content ${microtex_SOURCE_DIR}/res DESTINATION .)
+endif()

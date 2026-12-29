@@ -16,6 +16,24 @@
 
 namespace {
 
+/// A aplicação é sempre papel claro. Sem uma paleta própria, o modo escuro do sistema
+/// pinta o texto de branco e ele desaparece no papel.
+void usePaperPalette() {
+    const QColor ink("#1d2b53"), paper("#fdfaf3");
+    QPalette palette;
+    for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText, QPalette::ToolTipText})
+        palette.setColor(role, ink);
+    for (const auto role : {QPalette::Window, QPalette::Base, QPalette::Button, QPalette::ToolTipBase})
+        palette.setColor(role, paper);
+    palette.setColor(QPalette::AlternateBase, QColor("#efe6d0"));
+    palette.setColor(QPalette::PlaceholderText, QColor("#7a809a"));
+    palette.setColor(QPalette::Highlight, QColor("#ffe566"));
+    palette.setColor(QPalette::HighlightedText, ink);
+    for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
+        palette.setColor(QPalette::Disabled, role, QColor("#7a809a"));
+    QApplication::setPalette(palette);
+}
+
 /// Os tipos de letra vão com a aplicação, para ela ter o mesmo aspeto em todos os sistemas.
 /// Os tamanhos são em píxeis porque o «ponto» não vale o mesmo no Mac e no Windows.
 void useBundledFonts(const QString& directory) {
@@ -61,6 +79,7 @@ int main(int argc, char* argv[]) {
     application.setOrganizationName("MathLearning");
     application.setApplicationName("MathLearning");
     application.setStyle("Fusion");  // o mesmo aspeto no Windows e no Linux
+    usePaperPalette();
 
     QCommandLineParser options;
     options.addOptions({{"check-formulas", "Verifica as fórmulas"}, {"screenshot", "Guarda uma imagem", "ficheiro"},

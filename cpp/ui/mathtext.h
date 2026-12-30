@@ -4,6 +4,7 @@
 #include <QImage>
 #include <QStringList>
 #include <QTextBrowser>
+#include <QVariantAnimation>
 
 namespace app {
 
@@ -31,6 +32,8 @@ protected:
     QMimeData* createMimeDataFromSelection() const override;  // as fórmulas copiam-se escritas
 
 private:
+    int hovered_ = -1;            // o parágrafo cujo altifalante está debaixo do rato
+    QVariantAnimation grow_;      // e o quanto já cresceu
     QString source_;
     QStringList formulas_;
     /// Onde estão os altifalantes (na parte à vista) e o bloco que cada um lê.

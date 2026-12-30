@@ -571,3 +571,29 @@ font:400 2rem/1.15 -apple-system,system-ui,sans-serif;color:#111;filter:drop-sha
 .tk-sys .cline{position:relative}
 .tk-sys .crow input.nativo{display:block;position:absolute;left:30px;right:0;top:0;bottom:0;width:auto;height:100%;margin:0;border:0;padding:0;background:none;box-shadow:none;opacity:0;font-size:16px;z-index:2}
 .tk-sys .crow.escreve math-field{box-shadow:0 2px 0 #0a7aff}
+
+/* ---------- ao passar o rato: tudo o que se pode clicar responde (só com rato) ---------- */
+@media (hover:hover) and (pointer:fine){
+  button,.btn,summary,select,input,label:has(input),main a:not(.tile),.shell nav a:not(.mark),.pref{
+    transition:translate .18s cubic-bezier(.2,.8,.3,1),scale .18s cubic-bezier(.2,.8,.3,1),transform .18s ease,background-color .18s,border-color .18s,color .18s,box-shadow .18s,filter .18s}
+  .tile{transition:translate .18s ease,transform .18s ease,box-shadow .18s ease,border-color .18s}
+  button:not(:disabled):hover,.btn:hover{translate:0 -2px;box-shadow:3px 4px 0 #0000002b}
+  button:not(:disabled):active,.btn:active{translate:1px 1px;box-shadow:none}
+  .tile:hover{translate:0 -4px}
+  .tabs button:hover{background:var(--blue-soft);border-radius:8px 8px 0 0;box-shadow:none}
+  header.top #menuBtn:hover,header.top .pref:hover{translate:0 -2px;scale:1.08;background:#ffffff26}
+  button.falar:not(:disabled):hover{translate:0;scale:1.2;box-shadow:0 2px 6px #0003}
+  button.ler-selecao:not(:disabled):hover{translate:0;scale:1.06;box-shadow:0 6px 20px #0006}
+  .plot .zoom button:hover,.matin input:hover{translate:0;scale:1.12}
+  .shell nav a:not(.mark):hover{translate:4px 0}
+  summary:hover{translate:4px 0;color:var(--blue)}
+  label:has(input[type=checkbox]):hover,label:has(input[type=radio]):hover{translate:3px 0;color:var(--blue)}
+  input[type=checkbox]:hover,input[type=radio]:hover{scale:1.2}
+  input[type=range]:hover{scale:1 1.25;filter:brightness(1.1)}
+  select:hover,input:not([type=checkbox]):not([type=radio]):not([type=range]):hover{border-color:var(--blue)}
+  main a:not(.tile):not(.btn):hover{filter:brightness(1.35)}
+}
+/* ponto do gráfico debaixo do rato: um anel que pulsa */
+.ponto-hover{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:2.5px solid var(--coral);border-radius:50%;pointer-events:none;animation:a-ponto .9s ease-in-out infinite alternate}
+.ponto-hover[hidden]{display:none}
+@keyframes a-ponto{from{scale:.75;opacity:.6}to{scale:1.15;opacity:1}}

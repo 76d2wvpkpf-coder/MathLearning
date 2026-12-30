@@ -191,13 +191,17 @@ function calculator() {
   };
   /* o histórico: o que se resolveu sem erros, do mais recente para o mais antigo */
   const HIST = "mathlearning.historico";
-  const history = () => { try { const h = JSON.parse(localStorage.getItem(HIST) || "[]"); return Array.isArray(h) ? h.filter(x => Array.isArray(x?.l)) : []; } catch (e) { return []; } };
+  const HIST_MAX = 10;
+  const history = () => { try { const h = JSON.parse(localStorage.getItem(HIST) || "[]"); const list = Array.isArray(h) ? h.filter(x => Array.isArray(x?.l)) : [];
+    /* só se guardam os HIST_MAX mais recentes: os mais antigos apagam-se, mesmo os que já lá estavam */
+    if (list.length > HIST_MAX) localStorage.setItem(HIST, JSON.stringify(list.slice(0, HIST_MAX)));
+    return list.slice(0, HIST_MAX); } catch (e) { return []; } };
   const keepHistory = h => { try { localStorage.setItem(HIST, JSON.stringify(h)); } catch (e) {} drawHistory(); };
   const record = () => {
     const used = fields().filter(f => f.value.trim());
     if (!used.length) return;
     const entry = { l: used.map(f => f.value), s: used.map(f => f.typed.source()) };
-    keepHistory([entry, ...history().filter(x => x.l.join("\n") !== entry.l.join("\n"))].slice(0, 40));
+    keepHistory([entry, ...history().filter(x => x.l.join("\n") !== entry.l.join("\n"))].slice(0, HIST_MAX));
   };
   const reuse = entry => {
     rows.querySelectorAll(".crow").forEach((r, i) => { if (i) r.remove(); });

@@ -100,6 +100,7 @@ QString simplify(QString html) {
 void MathText::initialise(const QString& resources) { tex::LaTeX::init(resources.toStdString()); }
 
 MathText::MathText(QWidget* parent) : QTextBrowser(parent) {
+    QObject::connect(&grow_, &QVariantAnimation::valueChanged, this, [this] { viewport()->update(); });
     setFrameShape(QFrame::NoFrame);
     document()->setDocumentMargin(4);
     viewport()->setAutoFillBackground(false);
@@ -207,8 +208,12 @@ void MathText::paintEvent(QPaintEvent* event) {
         if (at.bottom() < 0 || at.top() > viewport()->height()) continue;
         p.setPen(QPen(theme().line, 1));
         p.setBrush(theme().card);
-        p.drawEllipse(at);
-        p.drawPixmap(at.adjusted(4, 4, -4, -4), speaker);
+        const double grown = block.blockNumber() == hovered_ ? grow_.currentValue().toDouble() : 0;
+        const QRectF round = QRectF(at).adjusted(-3 * grown, -3 * grown, 3 * grown, 3 * grown);
+        if (grown > 0) p.setPen(QPen(theme().blue, 1 + grown));
+        p.drawEllipse(round);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.drawPixmap(round.adjusted(4, 4, -4, -4), speaker, QRectF(speaker.rect()));
         speakers_.push_back({at, block.blockNumber()});
     }
 }
@@ -232,7 +237,19 @@ void MathText::mouseReleaseEvent(QMouseEvent* event) {
 
 void MathText::mouseMoveEvent(QMouseEvent* event) {
     QTextBrowser::mouseMoveEvent(event);
-    viewport()->setCursor(speakerAt(event->pos()) >= 0 ? Qt::PointingHandCursor : Qt::IBeamCursor);
+    const int over = speakerAt(event->pos());
+    viewport()->setCursor(over >= 0 ? Qt::PointingHandCursor : Qt::IBeamCursor);
+    if (over != hovered_) {
+        hovered_ = over;
+        grow_.stop();
+        if (over >= 0) {
+            grow_.setStartValue(0.0);
+            grow_.setEndValue(1.0);
+            grow_.setDuration(180);
+            grow_.start();
+        }
+        viewport()->update();
+    }
 }
 
 QMimeData* MathText::createMimeDataFromSelection() const {

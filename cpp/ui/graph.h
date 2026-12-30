@@ -108,6 +108,8 @@ private:
     QRectF close_;                  // a cruz do cartão
     bool quiet_ = false;
     QVariantAnimation flight_;
+    QVariantAnimation pulse_;       // o anel no ponto que está debaixo do rato
+    std::optional<QPointF> hot_;    // esse ponto, em coordenadas do gráfico
     QPointF fromCentre_, toCentre_;
     double fromSpan_ = 6, toSpan_ = 6;
     QTimer glide_;                  // o gráfico ainda desliza depois de largado

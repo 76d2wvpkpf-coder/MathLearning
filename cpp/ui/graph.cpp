@@ -58,6 +58,12 @@ Graph::Graph(QWidget* parent) : QWidget(parent) {
         progress_ = v.toDouble();
         update();
     });
+    pulse_.setStartValue(0.0);
+    pulse_.setKeyValueAt(.5, 1.0);
+    pulse_.setEndValue(0.0);
+    pulse_.setDuration(1100);
+    pulse_.setLoopCount(-1);
+    connect(&pulse_, &QVariantAnimation::valueChanged, this, [this] { update(); });
     flight_.setStartValue(0.0);
     flight_.setEndValue(1.0);
     flight_.setEasingCurve(QEasingCurve::InOutCubic);
@@ -317,6 +323,15 @@ void Graph::mouseMoveEvent(QMouseEvent* event) {
         velocity_ = velocity_ * .4 + step / std::max<qint64>(8, moved_.isValid() ? moved_.restart() : 8) * .6;
     }
     read_ = centre_.x() + (at.x() - width() / 2.0) / unit();
+    hot_.reset();
+    if (!(event->buttons() & Qt::LeftButton))
+        for (const Spot& spot : spots_) {
+            const QPointF d = screen(spot.x, spot.y) - event->position();
+            if (std::hypot(d.x(), d.y()) < 24) hot_ = QPointF(spot.x, spot.y);
+        }
+    setCursor(hot_ ? Qt::PointingHandCursor : Qt::OpenHandCursor);
+    if (!hot_) pulse_.stop();
+    else if (pulse_.state() != QAbstractAnimation::Running) pulse_.start();
     update();
 }
 
@@ -351,6 +366,8 @@ void Graph::mouseDoubleClickEvent(QMouseEvent* event) {
 
 void Graph::leaveEvent(QEvent*) {
     read_.reset();
+    hot_.reset();
+    pulse_.stop();
     update();
 }
 
@@ -579,6 +596,12 @@ void Graph::paintEvent(QPaintEvent*) {
             tip = at;
         }
         drawPencil(p, tip);
+    }
+    if (hot_ && pulse_.state() == QAbstractAnimation::Running) {
+        const double v = pulse_.currentValue().toDouble();
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(t.coral, 2.5));
+        p.drawEllipse(screen(hot_->x(), hot_->y()), 8 + 5 * v, 8 + 5 * v);
     }
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(t.line, 2));

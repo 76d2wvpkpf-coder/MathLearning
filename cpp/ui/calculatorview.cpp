@@ -35,6 +35,8 @@
 namespace app {
 namespace {
 
+constexpr int historyMax = 10;  // entradas guardadas em «Calcular expressão»
+
 constexpr int textWidth = 660;
 
 QString qs(const std::string& s) { return QString::fromStdString(s); }
@@ -530,7 +532,9 @@ QWidget* expressionPage(const Content& content) {
             if (item->widget()) item->widget()->deleteLater();
             delete item;
         }
-        const QStringList list = QSettings().value("history").toStringList();
+        QStringList list = QSettings().value("history").toStringList();
+        // os mais antigos apagam-se, mesmo os que já lá estavam
+        if (list.size() > historyMax) QSettings().setValue("history", list = list.mid(0, historyMax));
         if (list.isEmpty()) return;
         auto* head = new QPushButton((*open ? "▼ " : "▶ ") + say("Histórico", "History", "Historial") + QString(" (%1)").arg(list.size()));
         head->setCursor(Qt::PointingHandCursor);
@@ -600,7 +604,7 @@ QWidget* expressionPage(const Content& content) {
         QStringList list = QSettings().value("history").toStringList();
         list.removeAll(parts.join('\n'));
         list.prepend(parts.join('\n'));
-        keep(list.mid(0, 40));
+        keep(list.mid(0, historyMax));
     };
 
     // a resolução anterior apaga-se com a borracha antes de vir a nova

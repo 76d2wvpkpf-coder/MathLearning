@@ -363,7 +363,23 @@ class Plot {
       } else if (e.timeStamp - moved < 60) this.glide(speed[0], speed[1]);
       down = null;
     };
-    cv.onpointerleave = () => { this.read.textContent = ""; };
+    /* com o rato em cima de um ponto destacado: mostra que dá para clicar */
+    const ring = host.appendChild(el(`<div class="ponto-hover" hidden></div>`));
+    const unring = () => { ring.hidden = true; cv.style.cursor = ""; };
+    const hover = e => {
+      const a = this.api;
+      if (!a || e.pointerType !== "mouse" || pts.size || this.anim || this.progress < 1) return unring();
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const p = (a.hot || []).find(p => Math.hypot(a.X(p.x) - x, a.Y(p.y) - y) < 28);
+      if (!p) return unring();
+      ring.hidden = false; cv.style.cursor = "pointer";
+      ring.style.left = cv.offsetLeft + a.X(p.x) + "px"; ring.style.top = cv.offsetTop + a.Y(p.y) + "px";
+    };
+    cv.addEventListener("pointermove", hover);
+    cv.addEventListener("pointerdown", unring);
+    cv.addEventListener("wheel", unring, { passive: true });
+    zi.addEventListener("click", unring); zo.addEventListener("click", unring); zr.addEventListener("click", unring);
+    cv.onpointerleave = () => { this.read.textContent = ""; unring(); };
     cv.onpointermove = e => {
       const r = cv.getBoundingClientRect(), old = pts.get(e.pointerId);
       if (old) {

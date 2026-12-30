@@ -1,6 +1,17 @@
 #include "theme.h"
 
+#include "bookmarks.h"
+#include "scrolling.h"
+
+#include <QAbstractButton>
+#include <QAbstractScrollArea>
 #include <QApplication>
+#include <QComboBox>
+#include <QEvent>
+#include <QHoverEvent>
+#include <QSlider>
+#include <QTabBar>
+#include <QVariantAnimation>
 #include <QMap>
 #include <QPainter>
 #include <QPalette>
@@ -72,7 +83,9 @@ QSlider::sub-page:horizontal { background: @blue; border-radius: 3px; }
 QSlider::handle:horizontal { background: @card; border: 2px solid @ink; width: 14px; height: 14px; margin: -6px 0; border-radius: 9px; }
 QScrollBar:vertical { background: transparent; width: 9px; margin: 0; }
 QScrollBar::handle:vertical { background: @line; border-radius: 4px; min-height: 30px; }
-QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: transparent; height: 0; }
+QScrollBar:horizontal { background: transparent; height: 9px; margin: 0; }
+QScrollBar::handle:horizontal { background: @line; border-radius: 4px; min-width: 30px; }
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: transparent; height: 0; width: 0; }
 )";
     // os nomes mais compridos primeiro, para @green não apanhar @greenSoft
     const std::pair<const char*, QColor> colours[] = {
@@ -110,6 +123,112 @@ public:
     }
 };
 
+/// O brilho que aparece por cima do que se pode clicar quando o rato lá passa: uma tinta leve
+/// que surge aos poucos e um traço que cresce do meio. Não mexe na disposição nem apanha o rato.
+class Glow : public QWidget {
+public:
+    explicit Glow(QWidget* host) : QWidget(host) {
+        setObjectName("glow");
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        fade_.setDuration(190);
+        fade_.setEasingCurve(QEasingCurve::OutCubic);
+        QObject::connect(&fade_, &QVariantAnimation::valueChanged, this, [this] { update(); });
+        QObject::connect(&fade_, &QVariantAnimation::finished, this, [this] {
+            if (fade_.endValue().toDouble() == 0) deleteLater();
+        });
+    }
+
+    void go(double to) {
+        const double from = value();
+        fade_.stop();
+        fade_.setStartValue(from);
+        fade_.setEndValue(to);
+        fade_.start();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        const double v = value();
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        QColor tint = current.night ? QColor("#2b468c") : QColor("#1f49c7");
+        tint.setAlphaF(.10 * v);
+        p.setBrush(tint);
+        p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -2, -2), 8, 8);
+        tint.setAlphaF(.85 * v);
+        p.setBrush(tint);
+        const double half = std::max(0.0, width() / 2.0 - 7) * v;
+        p.drawRoundedRect(QRectF(width() / 2.0 - half, height() - 5, half * 2, 2.6), 1.3, 1.3);
+    }
+
+private:
+    double value() const { return fade_.currentValue().isValid() ? fade_.currentValue().toDouble() : 0; }
+
+    QVariantAnimation fade_;
+};
+
+class Hovering : public QObject {
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* object, QEvent* event) override {
+        const auto type = event->type();
+        if (type != QEvent::Enter && type != QEvent::Leave && type != QEvent::HoverMove && type != QEvent::Resize) return false;
+        if (!object->isWidgetType()) return false;
+        auto* widget = static_cast<QWidget*>(object);
+        if (!clickable(widget)) return false;
+        // (sem Q_OBJECT, findChild<Glow*> devolvia qualquer outro filho)
+        Glow* glow = nullptr;
+        for (QObject* child : widget->children())
+            if (auto* found = dynamic_cast<Glow*>(child)) glow = found;
+        if (type == QEvent::Leave) {
+            if (glow) glow->go(0);
+            return false;
+        }
+        if (type == QEvent::Resize) {
+            if (glow && !qobject_cast<QTabBar*>(widget)) glow->setGeometry(widget->rect());
+            return false;
+        }
+        QRect area = widget->rect();
+        // nos separadores, só o que está debaixo do rato
+        if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
+            const QPoint at = tabs->mapFromGlobal(QCursor::pos());
+            const int index = tabs->tabAt(type == QEvent::HoverMove ? static_cast<QHoverEvent*>(event)->position().toPoint() : at);
+            if (index < 0 || index == tabs->currentIndex()) {
+                if (glow) glow->go(0);
+                return false;
+            }
+            area = tabs->tabRect(index).adjusted(0, 0, -5, 0);
+        } else if (type == QEvent::HoverMove) {
+            return false;
+        }
+        if (!glow) {
+            glow = new Glow(widget);
+            glow->setGeometry(area);
+            glow->show();
+        } else if (glow->geometry() != area) {
+            glow->setGeometry(area);
+        } else if (type == QEvent::HoverMove) {
+            return false;
+        }
+        glow->raise();
+        glow->go(1);
+        return false;
+    }
+
+private:
+    static bool clickable(QWidget* widget) {
+        if (!widget->isEnabled() || widget->objectName() == QLatin1String("glow") || widget->objectName() == QLatin1String("tile")) return false;
+        if (qobject_cast<QAbstractButton*>(widget) || qobject_cast<QComboBox*>(widget) || qobject_cast<QSlider*>(widget) || qobject_cast<QTabBar*>(widget))
+            return true;
+        // títulos e cartões que também abrem com um clique (não o texto, que muda de cursor sozinho)
+        return widget->testAttribute(Qt::WA_SetCursor) && widget->cursor().shape() == Qt::PointingHandCursor &&
+               !qobject_cast<QAbstractScrollArea*>(widget->parentWidget()) && !dynamic_cast<Bookmarks*>(widget);
+    }
+};
+
 }  // namespace
 
 const Theme& theme() { return current; }
@@ -129,6 +248,9 @@ void applyTheme(bool night) {
     QApplication::setPalette(palette);
     static Shadows* shadows = nullptr;
     if (!shadows) qApp->installEventFilter(shadows = new Shadows(qApp));
+    static Hovering* hovering = nullptr;
+    if (!hovering) qApp->installEventFilter(hovering = new Hovering(qApp));
+    installNativeScrolling();
     qApp->setStyleSheet(styleSheet(current));
 }
 

@@ -7,6 +7,7 @@
 #include <QPainterPath>
 #include <QResizeEvent>
 #include <QScrollArea>
+#include <QVariantAnimation>
 #include <QVBoxLayout>
 #include <cmath>
 
@@ -23,18 +24,26 @@ public:
         setMinimumWidth(180);
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
+        setObjectName("tile");
+        lift_.setDuration(180);
+        lift_.setEasingCurve(QEasingCurve::OutCubic);
+        QObject::connect(&lift_, &QVariantAnimation::valueChanged, this, [this] { update(); });
     }
 
 protected:
+    void enterEvent(QEnterEvent*) override { lift(1); }
+    void leaveEvent(QEvent*) override { lift(0); }
+
     void paintEvent(QPaintEvent*) override {
         const Theme& t = theme();
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         const bool over = underMouse();
-        const QRectF book = QRectF(rect()).adjusted(1, over ? 0 : 2, -5, over ? -7 : -5);
+        const double up = lift_.currentValue().isValid() ? lift_.currentValue().toDouble() : 0;
+        const QRectF book = QRectF(rect()).adjusted(1, 5 - 4 * up, -5, -4 - 4 * up);
         QPainterPath shape;
         shape.addRoundedRect(book, 8, 8);
-        p.fillPath(shape.translated(3, 4), QColor(0, 0, 0, 30));
+        p.fillPath(shape.translated(3, 4 + 3 * up), QColor(0, 0, 0, 30 + int(14 * up)));
         p.fillPath(shape, t.card);
         p.save();
         p.setClipPath(shape);
@@ -94,7 +103,16 @@ protected:
     }
 
 private:
+    void lift(double to) {
+        const double from = lift_.currentValue().isValid() ? lift_.currentValue().toDouble() : 0;
+        lift_.stop();
+        lift_.setStartValue(from);
+        lift_.setEndValue(to);
+        lift_.start();
+    }
+
     Topic topic_;
+    QVariantAnimation lift_;
 };
 
 /// Uma grelha que muda o número de colunas com a largura.

@@ -25,7 +25,7 @@ add_executable(mathlearning
   graph.cpp
   explore.cpp
   quizview.cpp exampleview.cpp calculatorview.cpp
-  toolsview.cpp writing.cpp mathedit.cpp letters.cpp
+  toolsview.cpp writing.cpp mathedit.cpp letters.cpp scrolling.cpp
   mainwindow.cpp)
 target_include_directories(mathlearning PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(mathlearning PRIVATE mlcore LaTeX Qt6::Widgets Qt6::Svg)

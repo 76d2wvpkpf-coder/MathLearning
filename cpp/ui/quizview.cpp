@@ -53,6 +53,17 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
     scroll->setWidget(page);
     page->setAutoFillBackground(false);
 
+    // antes de começar: o que é o teste e o melhor resultado até agora
+    auto* title = new QLabel;
+    title->setObjectName("heading");
+    auto* about = new QLabel;
+    about->setWordWrap(true);
+    auto* begin = new QPushButton;
+    begin->setObjectName("primary");
+    begin->setIcon(icon("comecar", Qt::white));
+    layout->addWidget(title);
+    layout->addWidget(about);
+    layout->addWidget(begin, 0, Qt::AlignLeft);
     auto* progress = new QLabel;
     progress->setObjectName("note");
     auto* question = new QLabel;
@@ -79,6 +90,7 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
 
     auto state = std::make_shared<State>();
     const Content* texts = &content;  // vive mais do que as páginas
+    const auto L = [texts](const char* pt, const char* en, const char* es) { return QString::fromStdString(texts->lang().L(pt, en, es)); };
     const auto ask = [=] {
         const ml::Question& q = state->list[state->at];
         state->answered = false;
@@ -110,6 +122,10 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
             state->list = ml::makeTest(topic.toStdString(), questions, random, texts->lang());
         }
         state->at = state->right = 0;
+        title->hide();
+        about->hide();
+        begin->hide();
+        progress->show();
         ask();
     };
     for (int i = 0; i < 4; ++i)
@@ -141,15 +157,44 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
         why->hide();
         next->setText(texts->text("again"));
         const int percent = static_cast<int>(std::lround(100.0 * state->right / std::max<std::size_t>(1, state->list.size())));
+        feedback->setText(percent >= 85   ? L("Excelente, dominas este teste.", "Excellent, you have mastered this test.", "Excelente, dominas este test.")
+                          : percent >= 50 ? L("Bom caminho. Revê as explicações das que falhaste e tenta outra vez.",
+                                              "Good progress. Review the explanations of the ones you missed and try again.",
+                                              "Buen camino. Repasa las explicaciones de las que fallaste y prueba otra vez.")
+                                          : L("Volta à Introdução e a «Explorar», depois tenta de novo. É assim que se aprende.",
+                                              "Go back to the Introduction and to “Explore”, then try again. That is how we learn.",
+                                              "Vuelve a la Introducción y a «Explorar», y prueba de nuevo. Así se aprende."));
+        feedback->show();
         if (percent > bestScore(topic)) {
             QSettings().setValue("best/" + topic, percent);
             if (recorded) recorded();
         }
     });
 
+    question->setWordWrap(true);
+    feedback->setWordWrap(true);
     if (topic == "teste-geral" || ml::hasQuiz(topic.toStdString())) {
-        start();
+        title->setText(L("Testa o que aprendeste", "Test what you have learned", "Pon a prueba lo que has aprendido"));
+        QString text = QString("%1 %2").arg(topic == "teste-geral" ? 12 : questions)
+                           .arg(L("perguntas com números gerados na hora, por isso cada teste é diferente.",
+                                  "questions with numbers generated on the spot, so every test is different.",
+                                  "preguntas con números generados al momento, así que cada test es distinto."));
+        if (bestScore(topic) >= 0)
+            text += QString(" %1 %2%.").arg(L("O teu melhor resultado:", "Your best result:", "Tu mejor resultado:")).arg(bestScore(topic));
+        about->setText(text);
+        begin->setText(L("Começar teste", "Start test", "Empezar test"));
+        QObject::connect(begin, &QPushButton::clicked, page, start);
+        progress->hide();
+        question->hide();
+        graph->hide();
+        for (auto* button : buttons) button->hide();
+        feedback->hide();
+        why->hide();
+        next->hide();
     } else {
+        title->hide();
+        about->hide();
+        begin->hide();
         progress->setText(content.text("noQuiz"));
         question->hide();
         graph->hide();

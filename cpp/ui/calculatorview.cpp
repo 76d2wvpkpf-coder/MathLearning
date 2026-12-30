@@ -1,6 +1,8 @@
 #include "calculatorview.h"
 
+#include <QApplication>
 #include <QCheckBox>
+#include <QKeyEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -448,6 +450,36 @@ QWidget* expressionPage(const Content& content) {
         preview(row);
         more->setEnabled(state->rows.size() < 3);
     };
+
+    // para andar dentro das frações sem o teclado do computador
+    {
+        const std::pair<const char*, int> arrows[] = {{"←", Qt::Key_Left}, {"→", Qt::Key_Right}, {"↑", Qt::Key_Up},
+                                                      {"↓", Qt::Key_Down}, {"⌫", Qt::Key_Backspace}};
+        const char* const tips[][3] = {{"Mover o cursor para a esquerda", "Move the cursor left", "Mover el cursor a la izquierda"},
+                                       {"Mover o cursor para a direita", "Move the cursor right", "Mover el cursor a la derecha"},
+                                       {"Subir (numerador)", "Up (numerator)", "Subir (numerador)"},
+                                       {"Descer (denominador)", "Down (denominator)", "Bajar (denominador)"},
+                                       {"Apagar", "Delete", "Borrar"}};
+        auto* across = new QHBoxLayout;
+        int i = 0;
+        for (const auto& [label, code] : arrows) {
+            auto* button = new QPushButton(QString::fromUtf8(label));
+            button->setFocusPolicy(Qt::NoFocus);
+            button->setCursor(Qt::PointingHandCursor);
+            button->setMinimumWidth(56);
+            button->setToolTip(qs(texts->lang().L(tips[i][0], tips[i][1], tips[i][2])));
+            ++i;
+            QObject::connect(button, &QPushButton::clicked, page, [state = state.get(), code = code] {
+                MathEdit* input = state->active ? state->active : state->rows.first().input;
+                QKeyEvent press(QEvent::KeyPress, code, Qt::NoModifier);
+                QApplication::sendEvent(input, &press);
+                input->setFocus();
+            });
+            across->addWidget(button);
+        }
+        across->addStretch();
+        layout->addLayout(across);
+    }
 
     // o teclado matemático
     for (const Group& group : groups()) {

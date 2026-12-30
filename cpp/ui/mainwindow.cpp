@@ -138,6 +138,22 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     book_->addWidget(lesson);
     intro_ = new MathText;
     theory_ = new MathText;
+    introPage_ = new QWidget;
+    auto* intro = new QVBoxLayout(introPage_);
+    intro->setContentsMargins(0, 0, 0, 0);
+    intro->addWidget(intro_, 1);
+    auto* onwards = new QHBoxLayout;
+    toExplore_ = new QPushButton;
+    toExplore_->setObjectName("primary");
+    toNext_ = new QPushButton;
+    for (QPushButton* button : {toExplore_, toNext_}) {
+        button->setCursor(Qt::PointingHandCursor);
+        onwards->addWidget(button);
+    }
+    onwards->addStretch();
+    intro->addLayout(onwards);
+    connect(toExplore_, &QPushButton::clicked, this, [this] { tabs_->setCurrentIndex(2); });
+    connect(toNext_, &QPushButton::clicked, this, [this] { open(next_, 0); });
 
     connect(tabs_, &QTabBar::currentChanged, this, [this](int index) {
         if (index < pane_->count()) pane_->setCurrentIndex(index);
@@ -305,9 +321,21 @@ void MainWindow::showTopic(const QString& id, int tab) {
         while (pane_->count()) {
             QWidget* old = pane_->widget(0);
             pane_->removeWidget(old);
-            if (old != intro_ && old != theory_) old->deleteLater();
+            if (old != introPage_ && old != theory_) old->deleteLater();
         }
-        pane_->addWidget(intro_);
+        pane_->addWidget(introPage_);
+        const ml::Lang& lang = content_.lang();
+        toExplore_->setText(QString::fromStdString(topic.thumb.isEmpty()
+                                                       ? lang.L("Explorar", "Explore", "Explorar")
+                                                       : lang.L("Explorar o gráfico", "Explore the graph", "Explorar el gráfico")));
+        toExplore_->setIcon(icon("explorar", Qt::white));
+        toNext_->setVisible(number < content_.topics().size());
+        if (number < content_.topics().size()) {
+            const Topic& after = content_.topics()[number];
+            next_ = after.id;
+            toNext_->setText(QString::fromStdString(lang.L("Tema seguinte", "Next topic", "Tema siguiente")) + ": " + after.title);
+            toNext_->setIcon(icon("seguinte", theme().ink));
+        }
         pane_->addWidget(theory_);
         pane_->addWidget(makeExplore(content_, id));
         pane_->addWidget(makeExample(content_, id, random_));

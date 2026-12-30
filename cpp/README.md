@@ -59,5 +59,3 @@ guardados; «Calcular expressão» (expressões, polinómios, matrizes e vetores
 frações e legendas nos símbolos; função inversa, derivada, áreas e tabela de valores; o caderno (lápis
 com três velocidades, marca-texto, borracha, régua, mudança de página) e a escolha da letra com
 pré-visualização.
-
-Diferença conhecida em relação à versão Swift: nem todos os botões têm ícone.

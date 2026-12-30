@@ -39,6 +39,9 @@ private:
     QStackedWidget *book_, *pane_;
     QLabel *lesson_, *title_, *summary_;
     QTabBar* tabs_;
+    QWidget* introPage_;  // o texto da introdução e os botões para continuar
+    QPushButton *toExplore_, *toNext_;
+    QString next_;       // o tema seguinte
     MathText *intro_, *theory_;
     QString current_{"inicio"};
 };

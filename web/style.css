@@ -513,3 +513,16 @@ font:400 2rem/1.15 -apple-system,system-ui,sans-serif;color:#111;filter:drop-sha
 @keyframes balao{from{transform:scale(.85);transform-origin:bottom center}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .balao{color:#fff}:root:not([data-theme="light"]) .balao::before,:root:not([data-theme="light"]) .balao::after{background:#7b7b80}:root:not([data-theme="light"]) .teclado button.carregada{background:#8e8e93}}
 :root[data-theme="dark"] .balao{color:#fff}:root[data-theme="dark"] .balao::before,:root[data-theme="dark"] .balao::after{background:#7b7b80}:root[data-theme="dark"] .teclado button.carregada{background:#8e8e93}
+
+/* ---------- por baixo da caixa: teclado, microfone e sugestões ---------- */
+.sug{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 4px;scrollbar-width:none;align-items:center}
+.sug::-webkit-scrollbar{display:none}
+.sug button{flex:none;min-width:40px;min-height:34px;padding:3px 12px;margin:0;border-radius:999px;font:500 1rem -apple-system,system-ui,sans-serif;box-shadow:none;border:1px solid var(--line);transform:none;white-space:nowrap}
+.sug .modo,.sug .mic{border-color:#0a7aff;color:#0a60d0}
+.sug .mic.ouve{background:#ff3b30;border-color:#ff3b30;color:#fff;animation:ouve 1s ease-in-out infinite}
+@keyframes ouve{50%{box-shadow:0 0 0 6px #ff3b3033}}
+.sug .ouvido{white-space:nowrap;font-style:italic;opacity:.75}
+.crow input.nativo{display:none}
+.tk-sys .cline{position:relative}
+.tk-sys .crow input.nativo{display:block;position:absolute;left:30px;right:0;top:0;bottom:0;width:auto;height:100%;margin:0;border:0;padding:0;background:none;box-shadow:none;opacity:0;font-size:16px;z-index:2}
+.tk-sys .crow.escreve math-field{box-shadow:0 2px 0 #0a7aff}

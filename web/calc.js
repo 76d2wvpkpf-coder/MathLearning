@@ -180,7 +180,7 @@ function calculator() {
   let active = null;
   const fields = () => [...rows.querySelectorAll("math-field")];
   const textOf = mf => latexToText(mf.value);
-  const save = () => { calcState.latex = fields().map(f => f.value); calcState.src = fields().map(f => f.typed?.source() ?? null); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} };
+  const save = () => { calcState.latex = fields().map(f => f.value); calcState.src = fields().map(f => f.typed?.source() ?? null); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} drawBar(); };
   let erasing = false;
   const show = () => {
     const go = () => { erasing = false; if (!out.isConnected) return; run(); if (!out.querySelector(".error")) record(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -240,6 +240,87 @@ function calculator() {
     box.appendChild(card); tex(card);
   }
 
+  /* ---------- por baixo da caixa: o teclado, o microfone e as sugestões ---------- */
+  const TK = "mathlearning.teclado";
+  const touch = document.documentElement.classList.contains("tk");
+  const system = () => document.documentElement.classList.contains("tk-sys");
+  if (touch) { let kind = null; try { kind = localStorage.getItem(TK); } catch (e) {} document.documentElement.classList.toggle("tk-sys", kind === "sistema"); }
+  /* o que a caixa tem, em texto; null quando há coisas que só se editam como fórmula */
+  const written = mf => {
+    if (!mf.value) return "";
+    const src = mf.typed.source();
+    if (src !== null) return src;
+    const plain = COPIAR.plain(mf.value);
+    return /[∫Σ▢\[\]]|lim|_/.test(plain) ? null : plain;
+  };
+  const bar = document.createElement("div");
+  bar.className = "sug";
+  bar.onpointerdown = e => e.preventDefault(); /* não rouba o cursor à caixa */
+  let barRow = null, micText = "";
+  function drawBar() {
+    const mf = active && active.isConnected ? active : fields()[0];
+    if (!mf?.typed) return;
+    const row = mf.closest(".crow");
+    if (barRow !== row) { row.appendChild(bar); barRow = row; }
+    const button = (cls, text, label, click) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = cls; b.textContent = text; b.onclick = click;
+      if (label) b.setAttribute("aria-label", b.title = label);
+      return b;
+    };
+    const items = [];
+    if (touch) items.push(button("modo", system() ? "ƒx" : "⌨︎", system() ? L("Teclado de expressões", "Expression keyboard", "Teclado de expresiones") : L("Teclado do iPhone", "iPhone keyboard", "Teclado del iPhone"), () => switchKeyboard()));
+    if (VOZ.available()) items.push(button(mic ? "mic ouve" : "mic", mic ? "■" : "🎤", L("Ditar a expressão", "Dictate the expression", "Dictar la expresión"), () => dictate(mf)));
+    if (micText) items.push(Object.assign(document.createElement("span"), { className: "ouvido", textContent: micText }));
+    else {
+      const src = written(mf);
+      if (src !== null) SUGERIR.list(src, history().map(h => h.s?.length === 1 ? h.s[0] : null).filter(Boolean)).forEach(o => items.push(button("s", o.label, null, () => {
+        mf.typed.set(o.next); sync(mf); save();
+      })));
+    }
+    bar.replaceChildren(...items);
+  }
+  let mic = false;
+  function dictate(mf) {
+    if (mic) return VOZ.stop();
+    const before = written(mf) ?? "";
+    mic = true; micText = L("A ouvir…", "Listening…", "Escuchando…");
+    VOZ.start((text, said) => { if (!mf.isConnected) return; micText = `«${said}»`; mf.typed.set(before + text); sync(mf); save(); },
+      problem => {
+        mic = false;
+        micText = problem ? L("Não foi possível usar o microfone. Vê as permissões nas Definições.", "The microphone couldn't be used. Check the permissions in Settings.", "No se pudo usar el micrófono. Revisa los permisos en Ajustes.") : "";
+        drawBar();
+        if (micText) setTimeout(() => { micText = ""; drawBar(); }, 4000);
+      });
+    drawBar();
+  }
+  /* no teclado do aparelho escreve-se num campo invisível por cima da caixa, que continua a mostrar a fórmula */
+  const proxy = mf => mf.closest(".cline").querySelector("input.nativo");
+  const sync = mf => { const i = proxy(mf); if (i) i.value = written(mf) ?? ""; };
+  function addNative(mf) {
+    const input = el(`<input class="nativo" data-kb="nativo" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">`);
+    input.setAttribute("aria-label", L("Expressão", "Expression", "Expresión"));
+    mf.parentNode.insertBefore(input, mf.nextSibling);
+    input.onfocus = () => { active = mf; sync(mf); input.setSelectionRange(input.value.length, input.value.length); mf.closest(".crow").classList.add("escreve"); drawBar(); };
+    input.onblur = () => mf.closest(".crow")?.classList.remove("escreve");
+    input.oninput = e => {
+      /* o que chega de uma vez (o ditado do teclado) vem por palavras */
+      if ((e.data?.length ?? 0) > 1 && /\p{L}{2,}/u.test(e.data)) input.value = VOZ.toText(input.value, document.documentElement.lang);
+      mf.typed.set(input.value.toLowerCase()); save();
+    };
+    input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); input.blur(); show(); } };
+  }
+  function switchKeyboard() {
+    const to = !system();
+    document.documentElement.classList.toggle("tk-sys", to);
+    try { localStorage.setItem(TK, to ? "sistema" : "app"); } catch (e) {}
+    const mf = active && active.isConnected ? active : fields()[0];
+    document.activeElement?.blur();
+    if (to) proxy(mf).focus(); else mf.focus();
+    drawBar();
+  }
+  window.CALC_SWITCH = switchKeyboard;
+
   const addRow = latex => {
     const n = fields().length;
     const row = el(`<div class="crow"><div class="cline"><i class="dot" style="background:var(${CALC_COLORS[n]})"></i>${n ? `<button type="button" aria-label="Remover esta expressão">✕</button>` : ""}</div></div>`);
@@ -251,8 +332,9 @@ function calculator() {
     const typed = TEXTO.box(mf, latex ? calcState.src?.[n] : "", save);
     setupMathField(mf, latex);
     if (calcState.src?.[n] && latex) typed.set(calcState.src[n]);
-    mf.addEventListener("focusin", () => { active = mf; });
+    mf.addEventListener("focusin", () => { active = mf; drawBar(); });
     mf.addEventListener("input", save);
+    addNative(mf);
     mf.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); mf.blur(); show(); } }, { capture: true });
     const rm = row.querySelector(".cline button");
     if (rm) rm.onclick = () => { row.remove(); active = fields()[0]; rows.querySelectorAll(".dot").forEach((d, i) => d.style.background = `var(${CALC_COLORS[i]})`); $("#addf").disabled = false; save(); run(); };
@@ -479,7 +561,7 @@ function calculator() {
     }
   }
   $("#cf").onsubmit = e => { e.preventDefault(); document.activeElement.blur(); show(); };
-  (calcState.latex || calcState.exprs.map(textToLatex)).forEach(addRow); active = fields()[0];
+  (calcState.latex || calcState.exprs.map(textToLatex)).forEach(addRow); active = fields()[0]; drawBar();
   /* um exemplo escolhido no glossário */
   if (TEXTO.pending) { active.typed.set(TEXTO.pending); TEXTO.pending = null; }
   run();

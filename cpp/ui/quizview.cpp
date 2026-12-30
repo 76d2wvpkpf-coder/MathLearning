@@ -68,6 +68,7 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
     progress->setObjectName("note");
     auto* question = new QLabel;
     auto* graph = new Graph;
+    graph->setQuiet();
     graph->setFixedSize(520, 300);
     layout->addWidget(progress);
     layout->addWidget(question);

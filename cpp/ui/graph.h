@@ -1,4 +1,6 @@
 #pragma once
+#include <QElapsedTimer>
+#include <QTimer>
 #include <QVariantAnimation>
 #include <QWidget>
 #include <functional>
@@ -10,6 +12,9 @@
 #include "ml/quiz.h"
 
 namespace app {
+
+/// Idioma em que os gráficos descrevem o ponto escolhido (vale para todos).
+void setGraphLanguage(const ml::Lang& lang);
 
 /// Gráfico de uma função de x, em papel quadriculado. Arrasta-se e amplia-se com a roda
 /// ou os dois dedos; da primeira vez é traçado a lápis.
@@ -25,6 +30,8 @@ public:
     void setInverse(ml::Branch mode, int colour = 2);
     /// Uma frase sobre a inversa (constante, ou só um ramo); vazia se não houver nada a dizer.
     QString inverseNote(const ml::Lang& lang) const;
+    /// Nas perguntas o duplo clique só amplia: dizer as coordenadas seria dar a resposta.
+    void setQuiet() { quiet_ = true; }
     std::function<void()> changed;  // o gráfico passou a mostrar outra função
 
 protected:
@@ -33,16 +40,29 @@ protected:
     void wheelEvent(QWheelEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
+    void mouseReleaseEvent(QMouseEvent*) override;
     void mouseDoubleClickEvent(QMouseEvent*) override;
     void leaveEvent(QEvent*) override;
     bool event(QEvent*) override;
 
 private:
+    struct Spot {
+        double x = 0, y = 0;
+        bool vertex = false;
+        QString label;
+    };
+    void fly(QPointF centre, double span, int ms);
+    void stopMoving();
+    void unfocus();
+    void leaveSpot();  // volta à vista de antes de escolher o ponto
+    QPointF plane(QPointF pixel) const;
+    void zoomAt(double factor, QPointF pixel);
+    void paintFocus(QPainter& p);
+
     double unit() const { return std::min(width(), height()) / (2 * span_); }  // píxeis por unidade em x
     double unitY() const { return unit() * ratio_; }
     QPointF screen(double x, double y) const;
     double value(double x) const;
-    void zoom(double factor);
     void findBranch();
     void paintInverse(QPainter& p, double x0, double x1, double y0, double y1);
 
@@ -61,6 +81,19 @@ private:
     ml::Branch inverse_ = ml::Branch::None;
     int inverseColour_ = 2;
     std::optional<std::pair<double, double>> branch_;
+
+    std::vector<Spot> spots_;       // os pontos destacados, onde o duplo clique apanha
+    std::optional<Spot> focus_;     // o escolhido
+    QPointF beforeCentre_{0, 0};
+    double beforeSpan_ = 6;
+    QRectF close_;                  // a cruz do cartão
+    bool quiet_ = false;
+    QVariantAnimation flight_;
+    QPointF fromCentre_, toCentre_;
+    double fromSpan_ = 6, toSpan_ = 6;
+    QTimer glide_;                  // o gráfico ainda desliza depois de largado
+    QPointF velocity_;              // unidades do plano por milissegundo
+    QElapsedTimer moved_;
 };
 
 /// A caixa que liga e desliga a inversa, por baixo do gráfico; nullptr se o tema não a mostra.

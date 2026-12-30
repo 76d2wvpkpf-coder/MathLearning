@@ -13,6 +13,7 @@
 #include "calculatorview.h"
 #include "exampleview.h"
 #include "explore.h"
+#include "graph.h"
 #include "home.h"
 #include "letters.h"
 #include "quizview.h"
@@ -294,6 +295,7 @@ void MainWindow::open(const QString& topic, int tab) {
     const QPixmap before = turning ? sheet->grab() : QPixmap();
     current_ = topic;
     // a folha abre em branco e o lápis escreve-a, depois de a anterior se virar
+    setGraphLanguage(content_.lang());
     writePage(sheet, book_, turning ? 480 : 40);
     menu_->setCurrent(topic);
     menuScroll_->ensureVisible(0, menu_->currentTop() + 15, 0, 60);

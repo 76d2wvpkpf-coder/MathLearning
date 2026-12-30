@@ -38,7 +38,11 @@ void tag(QPainter& p, QPointF at, const QString& text, const QColor& colour) {
     p.drawText(at, text);
 }
 
+const ml::Lang* language = nullptr;
+
 }  // namespace
+
+void setGraphLanguage(const ml::Lang& lang) { language = &lang; }
 
 Graph::Graph(QWidget* parent) : QWidget(parent) {
     setMinimumSize(360, 300);
@@ -51,9 +55,74 @@ Graph::Graph(QWidget* parent) : QWidget(parent) {
         progress_ = v.toDouble();
         update();
     });
+    flight_.setStartValue(0.0);
+    flight_.setEndValue(1.0);
+    flight_.setEasingCurve(QEasingCurve::InOutCubic);
+    connect(&flight_, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
+        if (flight_.state() != QAbstractAnimation::Running) return;
+        const double e = v.toDouble(), change = toSpan_ - fromSpan_;
+        span_ = e >= 1 ? toSpan_ : fromSpan_ * std::pow(toSpan_ / fromSpan_, e);
+        // o centro acompanha a ampliação, para o destino não fugir do ecrã a meio
+        const double m = e < 1 && std::fabs(change) > 1e-9 ? (span_ - fromSpan_) / change : e;
+        centre_ = fromCentre_ + (toCentre_ - fromCentre_) * m;
+        update();
+    });
+    glide_.setTimerType(Qt::PreciseTimer);
+    glide_.setInterval(8);
+    connect(&glide_, &QTimer::timeout, this, [this] {
+        const double dt = std::min<qint64>(40, moved_.restart());
+        centre_ += velocity_ * dt;
+        velocity_ *= std::exp(-dt / 260);
+        if (std::hypot(velocity_.x(), velocity_.y()) * unit() < .02) glide_.stop();
+        update();
+    });
+}
+
+void Graph::stopMoving() {
+    flight_.stop();
+    glide_.stop();
+}
+
+void Graph::fly(QPointF centre, double span, int ms) {
+    stopMoving();
+    fromCentre_ = centre_;
+    fromSpan_ = span_;
+    toCentre_ = centre;
+    toSpan_ = span;
+    flight_.setDuration(ms);
+    flight_.start();
+}
+
+void Graph::unfocus() {
+    focus_.reset();
+    close_ = {};
+}
+
+void Graph::leaveSpot() {
+    if (!focus_) return;
+    unfocus();
+    fly(beforeCentre_, beforeSpan_, 420);
+}
+
+QPointF Graph::plane(QPointF pixel) const {
+    return {centre_.x() + (pixel.x() - width() / 2.0) / unit(), centre_.y() - (pixel.y() - height() / 2.0) / unitY()};
+}
+
+void Graph::zoomAt(double factor, QPointF pixel) {
+    stopMoving();
+    pencil_.stop();
+    progress_ = 1;
+    const QPointF still = plane(pixel);
+    const double span = std::clamp(span_ * factor, 0.05, 1000.0);
+    centre_ = still + (centre_ - still) * (span / span_);
+    span_ = span;
+    update();
 }
 
 void Graph::plot(const ml::Expression& function, const ml::Variables& parameters) {
+    stopMoving();
+    if (focus_) centre_ = beforeCentre_, span_ = beforeSpan_;
+    unfocus();
     sketch_ = {{[function, parameters](double x) {
                     ml::Variables variables = parameters;
                     variables["x"] = x;
@@ -70,6 +139,8 @@ void Graph::plot(const ml::Expression& function, const ml::Variables& parameters
 }
 
 void Graph::draw(const ml::Sketch& sketch) {
+    stopMoving();
+    unfocus();
     sketch_ = sketch;
     marks_ = sketch.marks;
     vertex_.reset();
@@ -164,22 +235,17 @@ QPointF Graph::screen(double x, double y) const {
 
 double Graph::value(double x) const { return sketch_.functions.front()(x); }
 
-void Graph::zoom(double factor) {
-    span_ = std::clamp(span_ * factor, 0.05, 1000.0);
-    update();
-}
-
 void Graph::wheelEvent(QWheelEvent* event) {
     // sem Ctrl/Cmd, a roda continua a deslizar a folha
     if (!(event->modifiers() & Qt::ControlModifier)) return event->ignore();
-    zoom(event->angleDelta().y() > 0 ? 0.9 : 1.1);
+    zoomAt(event->angleDelta().y() > 0 ? 0.9 : 1.1, event->position());
 }
 
 bool Graph::event(QEvent* event) {
     if (event->type() == QEvent::NativeGesture) {
         auto* gesture = static_cast<QNativeGestureEvent*>(event);
         if (gesture->gestureType() == Qt::ZoomNativeGesture) {
-            zoom(1 / (1 + gesture->value()));
+            zoomAt(1 / (1 + gesture->value()), gesture->position());
             return true;
         }
     }
@@ -188,6 +254,10 @@ bool Graph::event(QEvent* event) {
 
 void Graph::mousePressEvent(QMouseEvent* event) {
     drag_ = event->position().toPoint();
+    if (focus_ && close_.contains(event->position())) return leaveSpot();
+    stopMoving();
+    velocity_ = {};
+    moved_.start();
     pencil_.stop();
     progress_ = 1;
     update();
@@ -196,17 +266,42 @@ void Graph::mousePressEvent(QMouseEvent* event) {
 void Graph::mouseMoveEvent(QMouseEvent* event) {
     const QPoint at = event->position().toPoint();
     if (event->buttons() & Qt::LeftButton) {
-        centre_ += QPointF((drag_.x() - at.x()) / unit(), (at.y() - drag_.y()) / unitY());
+        const QPointF step((drag_.x() - at.x()) / unit(), (at.y() - drag_.y()) / unitY());
+        centre_ += step;
         drag_ = at;
+        velocity_ = velocity_ * .4 + step / std::max<qint64>(8, moved_.isValid() ? moved_.restart() : 8) * .6;
     }
     read_ = centre_.x() + (at.x() - width() / 2.0) / unit();
     update();
 }
 
-void Graph::mouseDoubleClickEvent(QMouseEvent*) {  // repõe a vista
-    span_ = home_;
-    centre_ = start_;
-    update();
+void Graph::mouseReleaseEvent(QMouseEvent*) {
+    // só desliza se ainda ia a arrastar quando largou
+    if (flight_.state() == QAbstractAnimation::Running || !moved_.isValid() || moved_.elapsed() > 60) return;
+    if (std::hypot(velocity_.x(), velocity_.y()) * unit() < .15) return;
+    moved_.restart();
+    glide_.start();
+}
+
+// num ponto destacado aproxima-se dele; fora, volta atrás (ou repõe a vista)
+void Graph::mouseDoubleClickEvent(QMouseEvent* event) {
+    const Spot* nearest = nullptr;
+    double best = 24;
+    for (const Spot& spot : spots_) {
+        const QPointF d = screen(spot.x, spot.y) - event->position();
+        if (const double distance = std::hypot(d.x(), d.y()); distance < best) best = distance, nearest = &spot;
+    }
+    const bool same = nearest && focus_ && std::hypot(nearest->x - focus_->x, nearest->y - focus_->y) < 1e-6;
+    if (nearest && !same) {
+        if (!focus_) beforeCentre_ = centre_, beforeSpan_ = span_;
+        focus_ = *nearest;
+        read_.reset();
+        fly({focus_->x, focus_->y}, std::min(span_, beforeSpan_ * .4), 520);
+    } else if (focus_) {
+        leaveSpot();
+    } else {
+        fly(start_, home_, 420);
+    }
 }
 
 void Graph::leaveEvent(QEvent*) {
@@ -219,6 +314,7 @@ void Graph::paintEvent(QPaintEvent*) {
     p.setRenderHint(QPainter::Antialiasing);
     const Theme& t = theme();
     p.fillRect(rect(), t.card);
+    spots_.clear();
     QFont small = font();
     small.setPixelSize(12);
     p.setFont(small);
@@ -232,8 +328,9 @@ void Graph::paintEvent(QPaintEvent*) {
     // primeiro os eixos, traçados à régua; só depois a curva
     const bool curves = !sketch_.functions.empty();
     const bool ruled = curves && progress_ < .2;
-    const double axes = ruled ? progress_ / .2 : 1.0;
-    const double curveDone = std::clamp((progress_ - .2) / .45, 0.0, 1.0);
+    const auto smooth = [](double v) { return v * v * (3 - 2 * v); };  // arranca e pára devagar
+    const double axes = ruled ? smooth(progress_ / .2) : 1.0;
+    const double curveDone = smooth(std::clamp((progress_ - .2) / .45, 0.0, 1.0));
     // depois das curvas o lápis faz os tracejados e marca os pontos
     const double when = curves ? progress_ : .65 + .35 * progress_;
     const auto phase = [when](double from, double to) { return std::clamp((when - from) / (to - from), 0.0, 1.0); };
@@ -304,8 +401,9 @@ void Graph::paintEvent(QPaintEvent*) {
         QPainterPath path;
         bool drawing = false;
         double previous = 0;
-        const int end = static_cast<int>(width() * curveDone);
-        for (int px = 0; px <= end; ++px) {
+        const double end = width() * curveDone;
+        // o último ponto pode cair entre dois píxeis: assim o lápis não anda aos saltinhos
+        for (double px = 0; px <= end; px = px < end ? std::min(end, px + 1) : end + 1) {
             const double x = x0 + px / unit(), y = sketch_.functions[curve](x), tall = y1 - y0;
             // interrompe a linha onde a função não existe ou salta (assíntotas)
             if (!std::isfinite(y) || y > y1 + tall || y < y0 - tall) {
@@ -361,6 +459,7 @@ void Graph::paintEvent(QPaintEvent*) {
             if (std::fabs(value(low)) < 1e-5) marks.push_back({low, 0});
         }
         if (const double b = value(0); marks_ && std::isfinite(b)) marks.push_back({0, b});
+        for (const QPointF& mark : marks) spots_.push_back({mark.x(), mark.y(), false, {}});
         for (std::size_t i = 0; i < upTo(marks.size()); ++i) {
             const QPointF mark = marks[i], at = screen(mark.x(), mark.y());
             if (dots < 1) tip = at;
@@ -374,7 +473,7 @@ void Graph::paintEvent(QPaintEvent*) {
             p.drawEllipse(at, 5.5, 5.5);
             if (marks.size() <= 4) tag(p, at + QPointF(9, 16), QString("(%1; %2)").arg(number(mark.x()), number(mark.y())), t.green);
         }
-        if (marks_ && read_ && progress_ >= 1)
+        if (marks_ && read_ && !focus_ && progress_ >= 1)
             tag(p, {10, height() - 10.0}, QString("x = %1   f(x) = %2").arg(number(*read_), number(value(*read_))), t.ink);
     }
     for (std::size_t i = 0; i < upTo(sketch_.points.size()); ++i) {
@@ -392,6 +491,14 @@ void Graph::paintEvent(QPaintEvent*) {
         p.setBrush(t.card);
         p.drawEllipse(at, 5, 5);
     }
+    // o vértice e os pontos vão à frente, para o nome deles ganhar ao de uma marca no mesmo sítio
+    if (vertex_) spots_.insert(spots_.begin(), {vertex_->x(), vertex_->y(), true, {}});
+    auto where = spots_.begin() + (vertex_ ? 1 : 0);
+    for (std::size_t i = 0; i < sketch_.points.size(); ++i) {
+        const auto& [x, y] = sketch_.points[i];
+        where = spots_.insert(where, {x, y, false, i < sketch_.labels.size() ? QString::fromStdString(sketch_.labels[i]) : QString()}) + 1;
+    }
+    if (focus_ && progress_ >= 1) paintFocus(p);
     // o lápis (e a régua, enquanto traça os eixos) ficam por cima de tudo
     // à espera de que a página acabe de ser escrita, o gráfico é só a quadrícula
     if (progress_ > 0 && progress_ < 1) {
@@ -414,6 +521,75 @@ void Graph::paintEvent(QPaintEvent*) {
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(t.line, 2));
     p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 6, 6);
+}
+
+void Graph::paintFocus(QPainter& p) {
+    const Theme& t = theme();
+    const Spot& s = *focus_;
+    const QPointF at = screen(s.x, s.y), onX = screen(s.x, 0), onY = screen(0, s.y);
+    p.setPen(QPen(t.blue, 1.8, Qt::DashLine));
+    p.drawLine(at, onX);
+    p.drawLine(at, onY);
+    p.setPen(QPen(t.blue, 2.4));
+    p.setBrush(Qt::NoBrush);
+    p.drawEllipse(at, 13, 13);
+    p.setPen(Qt::NoPen);
+    p.setBrush(t.blue);
+    p.drawEllipse(at, 5.5, 5.5);
+    if (quiet_ || !language) return;
+
+    const ml::Lang& lang = *language;
+    const auto L = [&lang](const char* pt, const char* en, const char* es) { return QString::fromStdString(lang.L(pt, en, es)); };
+    const auto n = [&lang](double v, int decimals) { return QString::fromStdString(lang.fmt(v, decimals)); };
+    const bool zx = std::fabs(s.x) < 1e-7, zy = std::fabs(s.y) < 1e-7;
+    const std::function<double(double)>* curve = nullptr;
+    for (const auto& f : sketch_.functions)
+        if (std::fabs(f(s.x) - s.y) < 1e-4) {
+            curve = &f;
+            break;
+        }
+    const QString title = s.vertex ? L("Vértice", "Vertex", "Vértice")
+                        : !s.label.isEmpty() ? s.label
+                        : zx && zy ? L("Origem", "Origin", "Origen")
+                        : zy && curve ? L("Zero da função", "Zero of the function", "Cero de la función")
+                        : zx && curve ? L("Corta o eixo dos y", "Crosses the y-axis", "Corta el eje y")
+                                      : L("Ponto", "Point", "Punto");
+    QStringList rows{"x = " + n(s.x, 4), "y = " + n(s.y, 4)};
+    if (curve) {
+        const auto& f = *curve;
+        const double h = 1e-5, l = (s.y - f(s.x - h)) / h, r = (f(s.x + h) - s.y) / h;
+        if (std::isfinite(l) && std::isfinite(r)) {
+            if (std::fabs(l - r) > .01) {
+                rows << L("Há um bico: não tem derivada", "A corner: no derivative here", "Hay un pico: no tiene derivada");
+            } else {
+                const double m = (l + r) / 2, a = f(s.x - 1e-3), b = f(s.x + 1e-3);
+                rows << L("Declive", "Slope", "Pendiente") + ": " + n(std::fabs(m) < 1e-4 ? 0 : m, 3);
+                rows << (a < s.y && b < s.y   ? L("Máximo local", "Local maximum", "Máximo local")
+                         : a > s.y && b > s.y ? L("Mínimo local", "Local minimum", "Mínimo local")
+                         : m > 1e-4 || b > a  ? L("Aqui a função cresce", "The function is increasing here", "Aquí la función crece")
+                         : m < -1e-4 || b < a ? L("Aqui a função decresce", "The function is decreasing here", "Aquí la función decrece")
+                                              : L("Aqui a função é constante", "The function is constant here", "Aquí la función es constante"));
+            }
+        }
+    }
+    QFont body = p.font(), bold = body;
+    bold.setBold(true);
+    const QFontMetrics metrics(body), strong(bold);
+    int wide = strong.horizontalAdvance(title) + 26;
+    for (const QString& row : rows) wide = std::max(wide, metrics.horizontalAdvance(row));
+    const int line = metrics.height() + 1;
+    const QRectF box(10, 10, wide + 20, line * (rows.size() + 1) + 12);
+    p.setPen(QPen(t.blue, 2));
+    p.setBrush(t.card);
+    p.drawRoundedRect(box, 6, 6);
+    p.setFont(bold);
+    p.setPen(t.blue);
+    p.drawText(box.topLeft() + QPointF(10, 6 + metrics.ascent()), title);
+    close_ = QRectF(box.right() - 24, box.top() + 2, 22, 22);
+    p.drawText(close_, Qt::AlignCenter, "×");
+    p.setFont(body);
+    p.setPen(t.ink);
+    for (int i = 0; i < rows.size(); ++i) p.drawText(box.topLeft() + QPointF(10, 6 + metrics.ascent() + line * (i + 1)), rows[i]);
 }
 
 QWidget* inverseSwitch(Graph* graph, const std::string& topic, const ml::Lang& lang) {

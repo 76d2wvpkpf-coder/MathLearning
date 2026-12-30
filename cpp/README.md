@@ -54,5 +54,5 @@ As frases da interface C++ e das perguntas estão em `content/ui.json`.
 Feito: os 35 temas com Introdução e Teoria; explorar as funções e as tabelas de verdade;
 testes de 5 temas (1.º e 2.º grau, contagem, combinações, tabelas de verdade).
 
-Falta: o editor de fórmulas dentro do caderno, as animações do
-lápis e os tipos de letra do caderno.
+Falta: o editor de fórmulas dentro do caderno e a escolha da
+velocidade do lápis.

@@ -16,6 +16,7 @@
 #include "graph.h"
 #include "mathtext.h"
 #include "toolsview.h"
+#include "writing.h"
 
 namespace app {
 namespace {
@@ -124,15 +125,18 @@ QWidget* section(const ml::Section& part) {
         if (open && !*filled) {  // as fórmulas só se desenham quando se abre
             *filled = true;
             int number = 0;
+            QList<Written*> ink;
             for (const std::string& line : lines) {
                 auto* across = new QHBoxLayout;
                 auto* badge = new QLabel(QString::number(++number) + ".");
                 badge->setFixedWidth(28);
                 across->addWidget(badge, 0, Qt::AlignTop);
-                across->addWidget(picture(line), 0, Qt::AlignTop);
+                ink << new Written(MathText::picture(qs(line), textWidth));
+                across->addWidget(ink.back(), 0, Qt::AlignTop);
                 across->addStretch();
                 steps->addLayout(across);
             }
+            writeInOrder(card, ink);  // o lápis escreve os passos; um toque salta
         }
         body->setVisible(open);
     };

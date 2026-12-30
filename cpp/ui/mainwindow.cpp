@@ -17,6 +17,7 @@
 #include "quizview.h"
 #include "sheet.h"
 #include "theme.h"
+#include "writing.h"
 
 namespace app {
 namespace {
@@ -227,6 +228,10 @@ void MainWindow::rebuild() {
 }
 
 void MainWindow::open(const QString& topic, int tab) {
+    // ao mudar de página, a folha antiga vira-se
+    QWidget* sheet = book_->parentWidget();
+    const bool turning = isVisible() && !current_.isEmpty() && current_ != topic;
+    const QPixmap before = turning ? sheet->grab() : QPixmap();
     current_ = topic;
     menu_->setCurrent(topic);
     menuScroll_->ensureVisible(0, menu_->currentTop() + 15, 0, 60);
@@ -238,6 +243,7 @@ void MainWindow::open(const QString& topic, int tab) {
         showTopic(topic, tab);
         book_->setCurrentIndex(0);
     }
+    if (turning) turnPage(sheet, before);
 }
 
 void MainWindow::showTopic(const QString& id, int tab) {

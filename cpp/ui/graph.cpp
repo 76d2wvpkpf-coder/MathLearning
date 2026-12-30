@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "theme.h"
+#include "writing.h"
 
 namespace app {
 namespace {
@@ -32,27 +33,6 @@ void tag(QPainter& p, QPointF at, const QString& text, const QColor& colour) {
     p.fillRect(box, back);
     p.setPen(colour);
     p.drawText(at, text);
-}
-
-/// O lápis, com a ponta em `tip`.
-void drawPencil(QPainter& p, QPointF tip) {
-    p.save();
-    p.translate(tip);
-    p.rotate(45);
-    p.setPen(Qt::NoPen);
-    p.setBrush(QColor("#ecd0a4"));
-    p.drawPolygon(QPolygonF({{0, 0}, {-7, -15}, {7, -15}}));
-    p.setBrush(QColor("#2b2b33"));
-    p.drawPolygon(QPolygonF({{0, 0}, {-3, -6}, {3, -6}}));
-    p.setBrush(QColor("#f4b71f"));
-    p.drawRect(QRectF(-7, -55, 14, 40));
-    p.setBrush(QColor("#ffd04a"));
-    p.drawRect(QRectF(-7, -55, 5, 40));
-    p.setBrush(QColor("#b9bfca"));
-    p.drawRect(QRectF(-7, -61, 14, 6));
-    p.setBrush(QColor("#e8807d"));
-    p.drawRoundedRect(QRectF(-7, -71, 14, 11), 4, 4);
-    p.restore();
 }
 
 }  // namespace

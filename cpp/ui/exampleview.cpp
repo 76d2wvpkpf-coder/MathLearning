@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "graph.h"
+#include "writing.h"
 #include "mathtext.h"
 #include "ml/example.h"
 
@@ -24,8 +25,7 @@ QString qs(const std::string& s) { return QString::fromStdString(s); }
 struct State {
     QMap<QString, QLineEdit*> boxes;
     QList<QWidget*> steps;  // o que se apaga quando se resolve outra vez
-    QTimer reveal;          // os passos aparecem um a um
-    int shown = 0;
+    QObject* pen = nullptr;  // a animação da resolução atual
 };
 
 }  // namespace
@@ -98,16 +98,9 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
     layout->addLayout(out);
     layout->addStretch();
 
-    state->reveal.setInterval(450);
-    QObject::connect(&state->reveal, &QTimer::timeout, page, [state = state.get(), scroll] {
-        if (state->shown >= state->steps.size()) return state->reveal.stop();
-        QWidget* next = state->steps[state->shown++];
-        next->show();
-        QTimer::singleShot(0, next, [scroll, next] { scroll->ensureWidgetVisible(next, 0, 20); });
-    });
-
     const auto run = [=](bool animate) {
-        state->reveal.stop();
+        delete state->pen;
+        state->pen = new QObject(page);
         for (QWidget* old : state->steps) {
             old->hide();
             old->deleteLater();
@@ -128,14 +121,15 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
         title->setObjectName("heading");
         state->steps.push_back(title);
         int number = 0;
+        QList<Written*> ink;
         for (const std::string& step : resolution.steps) {
             auto* line = new QWidget;
             auto* across = new QHBoxLayout(line);
             across->setContentsMargins(0, 0, 0, 0);
             auto* badge = new QLabel(QString::number(++number) + ".");
             badge->setFixedWidth(28);
-            auto* text = new QLabel;
-            text->setPixmap(MathText::picture(qs(step), textWidth));
+            auto* text = new Written(MathText::picture(qs(step), textWidth));
+            ink << text;
             across->addWidget(badge, 0, Qt::AlignTop);
             across->addWidget(text, 0, Qt::AlignTop);
             across->addStretch();
@@ -151,8 +145,15 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
             graph->setFixedSize(560, 340);
             graph->draw(*resolution.graph);
         }
-        state->shown = 0;
-        if (animate) state->reveal.start();
+        if (!animate) return;
+        title->show();
+        // cada passo aparece quando chega a sua vez de ser escrito; o gráfico vem no fim
+        writeInOrder(state->pen, ink, [scroll, graph, last = ink.isEmpty() ? nullptr : ink.back()](Written* text) {
+            QWidget* line = text->parentWidget();
+            line->show();
+            if (graph && text == last) graph->show();
+            QTimer::singleShot(0, line, [scroll, line] { scroll->ensureWidgetVisible(line, 0, 20); });
+        });
     };
 
     const auto fill = [state = state.get()](const ml::Values& values) {

@@ -70,7 +70,7 @@ pagina({
   title: L("Tabelas de verdade", "Truth tables", "Tablas de verdad"),
   sub: L("Operadores lógicos", "Logical operators", "Operadores lógicos"),
   lab(host) {
-    const box = el(`<div><label>${L("Expressão", "Expression", "Expresión")}<input class="wide" value="(A ∨ B) ∧ ¬C" autocapitalize="characters" autocomplete="off"></label><div class="row">${["¬", "∧", "∨", "⊕", "→", "↔", "(", ")", "A", "B", "C", "D"].map(k => `<button type="button">${k}</button>`).join("")}</div><div class="res" aria-live="polite"></div></div>`);
+    const box = el(`<div><label>${L("Expressão", "Expression", "Expresión")}<input class="wide" data-kb="logica" value="(A ∨ B) ∧ ¬C" autocapitalize="characters" autocomplete="off"></label><div class="row">${["¬", "∧", "∨", "⊕", "→", "↔", "(", ")", "A", "B", "C", "D"].map(k => `<button type="button">${k}</button>`).join("")}</div><div class="res" aria-live="polite"></div></div>`);
     host.appendChild(box);
     const input = box.querySelector("input"), res = box.querySelector(".res");
     const update = () => { try { const t = tabela(input.value); res.innerHTML = `${t.html}<p>${L("É uma", "It is a", "Es una")} ${t.tipo}.</p><p>${L("Forma mínima:", "Minimal form:", "Forma mínima:")} $${t.min}$</p>`; tex(res); } catch (e) { res.innerHTML = `<p class="error">${esc(e.message)}</p>`; } };
@@ -78,6 +78,7 @@ pagina({
     input.oninput = update; update();
   },
   example: {
+    kb: "logica",
     fields: [["x", L("Expressão", "Expression", "Expresión"), "A → (B ∨ C)", "expr"]],
     rand: () => ({ x: pick(["¬(A ∧ B)", "A ∨ (A ∧ B)", "(A → B) ↔ (¬B → ¬A)", "A ⊕ B ⊕ C", "AB + A'C + BC", "¬A ∨ (B ∧ C)", "A ∧ ¬A"]) }),
     make({ x }) {
@@ -121,6 +122,7 @@ pagina({
     draw();
   },
   example: {
+    kb: "dados",
     fields: [["m", L("Mintermos (0 a 15)", "Minterms (0 to 15)", "Minitérminos (0 a 15)"), "0 2 8 10", "expr"]],
     rand: () => ({ m: shuffle(Array.from({ length: 16 }, (_, i) => i)).slice(0, rint(3, 8)).sort((a, b) => a - b).join(" ") }),
     make({ m }) {

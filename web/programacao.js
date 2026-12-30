@@ -233,6 +233,7 @@ pagina({
     ]);
   },
   example: {
+    kb: "dados",
     fields: [["d", L("Números para o vetor", "Numbers for the vector", "Números para el vector"), "5 2 9 1", "expr"]],
     rand: () => ({ d: Array.from({ length: rint(3, 6) }, () => rint(1, 30)).join(" ") }),
     make({ d }) {

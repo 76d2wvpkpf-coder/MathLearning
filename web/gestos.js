@@ -10,7 +10,7 @@
   addEventListener("keydown", e => { if (e.key === "Escape") set(false); });
   /* onde o dedo já serve para outra coisa, o gesto não conta (a não ser que comece na margem) */
   const busy = t => {
-    if (t.closest("canvas,input,select,math-field,dialog,.matwrap,.keys")) return true;
+    if (t.closest("canvas,input,select,math-field,dialog,.matwrap,.keys,.teclado")) return true;
     for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX) && n.scrollLeft > 0) return true;
     return false;
   };

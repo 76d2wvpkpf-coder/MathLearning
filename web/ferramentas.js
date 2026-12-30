@@ -187,7 +187,7 @@ const ABAS = (() => {
   function polynomials() {
     const s = { p: "x³ − 2x² − 5x + 6", q: "x − 1", a: "2", ...store("pol") };
     const { run } = frame("polinomios", tr("Escreve polinómios em x (usa ^ para as potências, por exemplo x^3 − 2x + 1) e escolhe a operação."),
-      `<div class="fields"><label>P(x)<input class="wide" id="pp"></label><label>Q(x)<input class="wide" id="pq"></label><label>a<input id="pa"></label></div>` +
+      `<div class="fields"><label>P(x)<input class="wide" id="pp" data-kb="poli"></label><label>Q(x)<input class="wide" id="pq" data-kb="poli"></label><label>a<input id="pa"></label></div>` +
       ops([["sum", "P + Q", tr("somar")], ["dif", "P − Q", tr("subtrair")], ["mul", "P × Q", tr("multiplicar")], ["div", "P ÷ Q", tr("dividir: quociente e resto")], ["roots", tr("Raízes e fatores"), tr("raízes e fatorização")], ["val", "P(a)", tr("valor no ponto a (Ruffini)")], ["der", "P′(x)", tr("derivada")]]));
     const f = id => main.querySelector(id);
     for (const [k, id] of [["p", "#pp"], ["q", "#pq"], ["a", "#pa"]]) { f(id).value = s[k]; f(id).oninput = () => { s[k] = f(id).value; keep("pol", s); }; }

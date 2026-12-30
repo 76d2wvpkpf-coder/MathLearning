@@ -71,7 +71,7 @@ function example(host, ex) {
   const box = card.querySelector(".fields"), err = card.querySelector(".error"), out = card.querySelector(".out");
   const inputs = {};
   ex.fields.forEach(([k, label, def, type]) => {
-    const l = el(`<label>${label}<input id="ex${++uid}" autocomplete="off" ${type === "expr" ? 'class="wide"' : ""}></label>`);
+    const l = el(`<label>${label}<input id="ex${++uid}" autocomplete="off" data-kb="${type === "expr" ? ex.kb || "expr" : type === "digits" ? "digitos" : "num"}" ${type === "expr" ? 'class="wide"' : ""}></label>`);
     inputs[k] = l.querySelector("input"); inputs[k].value = def; box.appendChild(l);
   });
   const run = (animate = true) => {

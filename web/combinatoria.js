@@ -16,6 +16,7 @@ pagina({
     });
   },
   example: {
+    kb: "letras",
     fields: [["p", L("Palavra (até 12 letras)", "Word (up to 12 letters)", "Palabra (hasta 12 letras)"), "BANANA", "expr"]],
     rand: () => ({ p: pick(["MATEMATICA", "ARARA", "BANANA", "LISBOA", "CASA", "PORTO", "OSSO", "ABACAXI"]) }),
     make({ p }) {

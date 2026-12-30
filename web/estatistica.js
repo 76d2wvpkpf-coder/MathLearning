@@ -21,7 +21,7 @@ pagina({
   title: L("Estatística descritiva", "Descriptive statistics", "Estadística descriptiva"),
   sub: L("Média, mediana, moda e dispersão", "Mean, median, mode and spread", "Media, mediana, moda y dispersión"),
   lab(host) {
-    const box = el(`<label>${L("Dados (separados por espaços)", "Data (separated by spaces)", "Datos (separados por espacios)")}<input class="wide" value="2 3 3 4 5 5 5 6 8 9"></label>`); host.appendChild(box);
+    const box = el(`<label>${L("Dados (separados por espaços)", "Data (separated by spaces)", "Datos (separados por espacios)")}<input class="wide" data-kb="dados" value="2 3 3 4 5 5 5 6 8 9"></label>`); host.appendChild(box);
     const g = el(`<div></div>`), info = el(`<div class="facts"></div>`); host.appendChild(g); host.appendChild(info);
     const draw = barras(g, L("Frequência de cada valor", "Frequency of each value", "Frecuencia de cada valor"));
     const update = () => {
@@ -33,6 +33,7 @@ pagina({
     box.querySelector("input").oninput = update; update();
   },
   example: {
+    kb: "dados",
     fields: [["d", L("Dados", "Data", "Datos"), "12 15 11 18 15 14", "expr"]],
     rand: () => ({ d: Array.from({ length: rint(5, 9) }, () => rint(1, 20)).join(" ") }),
     make({ d }) {

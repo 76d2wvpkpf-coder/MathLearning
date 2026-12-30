@@ -80,7 +80,7 @@ function leaveGroups(mf) {
 function setupMathField(mf, latex) {
   mf.menuItems = [];
   mf.smartMode = false;
-  const short = { ...mf.inlineShortcuts, log: "\\log", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", sen: "\\sin", tg: "\\tan", raiz: "\\sqrt{#?}", cot: "\\cot", sec: "\\sec", cosec: "\\csc", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh", "<=": "\\le", ">=": "\\ge" };
+  const short = { ...mf.inlineShortcuts, log: "\\log", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", sen: "\\sin", tg: "\\tan", raiz: "\\sqrt{#?}", cot: "\\cot", sec: "\\sec", cosec: "\\csc", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh", "<=": "\\le", ">=": "\\ge", "**": "^{#?}", abs: "\\left|#?\\right|", inf: "\\infty" };
   delete short.xx;
   mf.inlineShortcuts = short;
   mf.value = latex;

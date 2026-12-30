@@ -1,5 +1,6 @@
 // Testes do core, sem bibliotecas externas: cada CHECK que falha é impresso e o programa devolve 1.
 #include <clocale>
+#include "ml/plaintext.h"
 #include "ml/inverse.h"
 #include "ml/mathedit.h"
 #include "ml/example.h"
@@ -276,6 +277,21 @@ int main() {
         }
         CHECK(refused);
     }
+    // «escrever em texto»: palavras para sinais, e todos os exemplos do glossário se calculam
+    CHECK(ml::fromPlainText("x ao cubo") == "x ³");
+    CHECK(ml::fromPlainText("raiz(5; x)") == "(x)^(1/(5))");
+    CHECK(ml::fromPlainText("abs(2x-3) <= 1") == "|2x-3| ≤ 1");
+    CHECK(ml::fromPlainText("sen(2pi*x)") == "sen(2π×x)");
+    CHECK(ml::fromPlainText("C(5; 2)") == "C(5; 2)");
+    for (const auto& group : ml::glossary())
+        for (const auto& entry : group.entries) {
+            try {
+                ml::calculate({ml::fromPlainText(entry.source)}, pt);
+            } catch (const std::exception& problem) {
+                std::cerr << entry.source << ": " << problem.what() << '\n';
+                ++failures;
+            }
+        }
     std::setlocale(LC_ALL, "C");
 
     if (failures) std::cerr << failures << " falha(s)\n";

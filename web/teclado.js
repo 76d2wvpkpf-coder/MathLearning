@@ -57,10 +57,10 @@
   document.body.appendChild(painel);
   let campo = null, layout = [], aberta = 0, tipo = "";
 
-  const serve = e => e?.matches?.("math-field, input:not([type]), input[type=text]");
+  const serve = e => e?.matches?.("math-field, input:not([type]), input[type=text]:not([data-kb=nativo])");
   const mat = () => campo.tagName === "MATH-FIELD";
   /* sem isto aparecia também o teclado do aparelho */
-  const calar = () => document.querySelectorAll("#main input:not([type]), #main input[type=text]").forEach(i => { if (i.inputMode !== "none") i.inputMode = "none"; });
+  const calar = () => document.querySelectorAll("#main input:not([type]), #main input[type=text]:not([data-kb=nativo])").forEach(i => { if (i.inputMode !== "none") i.inputMode = "none"; });
   new MutationObserver(calar).observe(document.getElementById("main"), { childList: true, subtree: true });
 
   const botao = ([rotulo, valor, nome]) => {

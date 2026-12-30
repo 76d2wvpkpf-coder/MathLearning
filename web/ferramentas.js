@@ -163,7 +163,7 @@ const ABAS = (() => {
   }
 
   /* ---------- ecrãs ---------- */
-  const TABS = [["", tr("Expressão")], ["polinomios", tr("Polinómios")], ["matrizes", tr("Matrizes")], ["vetores", tr("Vetores")]];
+  const TABS = [["", tr("Expressão")], ["polinomios", tr("Polinómios")], ["matrizes", tr("Matrizes")], ["vetores", tr("Vetores")], ["glossario", L("Glossário", "Glossary", "Glosario")]];
   const bar = tab => `<div class="tabs ctabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === (tab || "")}" data-c="${k}">${l}</button>`).join("")}</div>`;
   const wire = () => main.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { location.hash = b.dataset.c ? `laboratorio-${b.dataset.c}` : "laboratorio"; });
   const store = key => { try { return JSON.parse(localStorage.getItem("mathlearning." + key)) || {}; } catch (e) { return {}; } };
@@ -340,6 +340,6 @@ const ABAS = (() => {
     }));
   }
 
-  const open = tab => ({ polinomios: polynomials, matrizes: matrices, vetores: vectors_ })[tab];
+  const open = tab => ({ polinomios: polynomials, matrizes: matrices, vetores: vectors_, glossario: TEXTO.glossary })[tab];
   return { open, bar, wire };
 })();

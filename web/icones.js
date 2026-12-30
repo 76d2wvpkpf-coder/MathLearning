@@ -25,7 +25,7 @@ const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I
 
 /* [seletor, ícone, «curto»: no telemóvel fica só o ícone] */
 const ICON_RULES = [
-  ...[["", "resolver"], ["polinomios", "explorar"], ["matrizes", "matriz"], ["vetores", "seguinte"]].map(([k, i]) => [`.ctabs button[data-c="${k}"]`, i]),
+  ...[["", "resolver"], ["polinomios", "explorar"], ["matrizes", "matriz"], ["vetores", "seguinte"], ["glossario", "perceber"]].map(([k, i]) => [`.ctabs button[data-c="${k}"]`, i]),
   ...["perceber", "teoria", "explorar", "exemplo", "teste"].map(k => [`.tabs button[data-k="${k}"]`, k]),
   ["#main button[type=submit]", "resolver"], ["#main button.rand", "dado", true], ["#addf", "mais", true],
   ['#main button[data-act="clear"]', "borracha", true], ["#main button.area", "area"], ["#main button.skip", "tudo", true],

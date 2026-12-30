@@ -23,6 +23,7 @@
 #include "mathedit.h"
 #include "mathtext.h"
 #include "ml/expr.h"
+#include "ml/plaintext.h"
 #include "toolsview.h"
 #include "theme.h"
 #include "writing.h"
@@ -344,6 +345,57 @@ void showCalculation(QVBoxLayout* out, const ml::Calculation& result, const ml::
 
 namespace {
 
+/// O glossário: o que se pode escrever na linha de texto e como fica.
+QWidget* glossaryPage(const Content& content, std::function<void(const QString&)> use) {
+    auto* scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->viewport()->setAutoFillBackground(false);
+    auto* page = new QWidget;
+    scroll->setWidget(page);
+    page->setAutoFillBackground(false);
+    auto* layout = new QVBoxLayout(page);
+    const ml::Lang& lang = content.lang();
+    const auto say = [&lang](const std::array<const char*, 3>& words) { return qs(lang.L(words[0], words[1], words[2])); };
+    auto* help = new QLabel(say({"Na linha «escrever em texto» podes usar tudo o que está aqui. Carrega num exemplo para o experimentar. Os argumentos separam-se com «;».",
+                                 "Everything listed here works in the “type as text” line. Click an example to try it. Separate arguments with “;”.",
+                                 "Todo lo que aparece aquí vale en la línea «escribir como texto». Pulsa un ejemplo para probarlo. Los argumentos se separan con «;»."}));
+    help->setWordWrap(true);
+    help->setObjectName("note");
+    layout->addWidget(help);
+    for (const ml::GlossaryGroup& group : ml::glossary()) {
+        layout->addWidget(heading(say(group.title)));
+        auto* grid = new QGridLayout;
+        grid->setHorizontalSpacing(18);
+        grid->setColumnStretch(3, 1);
+        int n = 0;
+        for (const ml::GlossaryEntry& entry : group.entries) {
+            const QString source = QString::fromUtf8(entry.source);
+            auto* button = new QPushButton(source);
+            button->setCursor(Qt::PointingHandCursor);
+            button->setStyleSheet("font-family: 'Menlo', 'DejaVu Sans Mono', monospace; font-size: 14px; text-align: left;");
+            QObject::connect(button, &QPushButton::clicked, page, [use, source] { use(source); });
+            grid->addWidget(button, n, 0);
+            auto* shown = new QLabel("—");
+            try {
+                shown->setPixmap(MathText::picture(
+                    "$\\displaystyle " + qs(ml::previewLatex(ml::fromPlainText(entry.source), lang)) + "$", 300));
+            } catch (const std::exception&) {
+            }
+            grid->addWidget(shown, n, 1);
+            auto* what = new QLabel(say(entry.what));
+            what->setWordWrap(true);
+            what->setMinimumWidth(240);
+            what->setObjectName("hint");
+            grid->addWidget(what, n, 2);
+            ++n;
+        }
+        layout->addLayout(grid);
+    }
+    layout->addStretch();
+    return scroll;
+}
+
 QWidget* expressionPage(const Content& content) {
     auto* scroll = new QScrollArea;
     scroll->setFrameShape(QFrame::NoFrame);
@@ -439,11 +491,30 @@ QWidget* expressionPage(const Content& content) {
         across->addWidget(dot);
         across->addWidget(row.input, 1);
         box->addLayout(across);
+        // a mesma expressão numa linha de texto, que aparece em cima com os sinais do caderno
+        auto* line = new QLineEdit;
+        line->setObjectName("ctext");
+        line->setPlaceholderText(qs(texts->lang().L("Ou escreve em texto: x^3 + raiz(x)", "Or type as text: x^3 + sqrt(x)",
+                                                    "O escribe como texto: x^3 + raiz(x)")));
+        auto* under = new QHBoxLayout;
+        under->setContentsMargins(44, 0, 0, 0);
+        under->addWidget(line);
+        box->addLayout(under);
+        QObject::connect(line, &QLineEdit::textChanged, row.box, [line, input = row.input](const QString& typed) {
+            if (!line->hasFocus() && !line->property("load").toBool()) return;  // foi apagada por se mexer em cima
+            line->setProperty("writing", true);
+            input->setText(qs(ml::fromPlainText(typed.toStdString())));
+            line->setProperty("writing", false);
+        });
+        QObject::connect(line, &QLineEdit::returnPressed, row.box, solveNow);
         row.preview->setContentsMargins(44, 0, 0, 0);
         box->addWidget(row.preview);
         inputs->addWidget(row.box);
         state->rows.push_back(row);
-        row.input->changed = [preview, row] { preview(row); };
+        row.input->changed = [preview, row, line] {
+            preview(row);
+            if (!line->property("writing").toBool()) line->clear();  // quem mexe em cima passa a mandar
+        };
         row.input->describe = [texts](const ml::MathRow& symbols, std::size_t at) { return qs(ml::symbolName(symbols, at, texts->lang())); };
         row.input->returned = solveNow;
         row.input->focused = [state, input = row.input] { state->active = input; };
@@ -556,12 +627,23 @@ QWidget* makeCalculator(const Content& content) {
     tabs->setExpanding(false);
     auto* pages = new QStackedWidget;
     for (const char* name : {"Expressão", "Polinómios", "Matrizes", "Vetores"}) tabs->addTab(qs(content.lang().tr(name)));
-    pages->addWidget(expressionPage(content));
+    tabs->addTab(qs(content.lang().L("Glossário", "Glossary", "Glosario")));
+    auto* expression = expressionPage(content);
+    pages->addWidget(expression);
     pages->addWidget(makePolynomials(content));
     pages->addWidget(makeMatrices(content));
     pages->addWidget(makeVectors(content));
-    const char* pictures[] = {"resolver", "explorar", "matriz", "seguinte"};
-    for (int i = 0; i < 4; ++i) tabs->setTabIcon(i, icon(pictures[i], theme().ink));
+    pages->addWidget(glossaryPage(content, [tabs, expression](const QString& source) {
+        tabs->setCurrentIndex(0);
+        if (auto* line = expression->findChild<QLineEdit*>("ctext")) {
+            line->setProperty("load", true);
+            line->setText("");
+            line->setText(source);
+            line->setProperty("load", false);
+        }
+    }));
+    const char* pictures[] = {"resolver", "explorar", "matriz", "seguinte", "perceber"};
+    for (int i = 0; i < 5; ++i) tabs->setTabIcon(i, icon(pictures[i], theme().ink));
     layout->addWidget(tabs, 0, Qt::AlignLeft);
     layout->addWidget(pages, 1);
     QObject::connect(tabs, &QTabBar::currentChanged, pages, [pages](int index) {

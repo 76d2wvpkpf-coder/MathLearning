@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "ml/lang.h"
+
 namespace ml {
 
 struct MathItem {
@@ -19,6 +21,9 @@ struct MathItem {
 };
 
 using MathRow = std::vector<MathItem>;
+
+/// O que quer dizer o símbolo na posição `at` da linha (para as legendas), no idioma pedido.
+std::string symbolName(const MathRow& row, std::size_t at, const Lang& lang);
 
 /// Um passo para dentro de uma caixa: o elemento da linha e qual das suas caixas.
 struct MathStep {

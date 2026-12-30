@@ -7,6 +7,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QPointer>
 #include <QSettings>
 #include <QStackedWidget>
 #include <QTabBar>
@@ -21,6 +22,7 @@
 #include "mathtext.h"
 #include "ml/expr.h"
 #include "toolsview.h"
+#include "theme.h"
 #include "writing.h"
 
 namespace app {
@@ -191,6 +193,7 @@ QWidget* graphTools(Graph* graph, std::shared_ptr<const ml::Calculation> result,
     across->addWidget(from);
     across->addWidget(new QLabel(tr("até b")));
     across->addWidget(to);
+    go->setIcon(icon("area", theme().ink));
     across->addWidget(go);
     across->addStretch();
     layout->addLayout(across);
@@ -368,6 +371,9 @@ QWidget* expressionPage(const Content& content) {
     auto* more = new QPushButton(content.text("compare"));
     auto* wipe = new QPushButton(content.text("clear"));
     auto* actions = new QHBoxLayout;
+    solve->setIcon(icon("resolver", Qt::white));
+    more->setIcon(icon("mais", theme().ink));
+    wipe->setIcon(icon("borracha", theme().ink));
     actions->addWidget(solve);
     actions->addWidget(more);
     actions->addWidget(wipe);
@@ -413,9 +419,12 @@ QWidget* expressionPage(const Content& content) {
             if (state->results) scroll->verticalScrollBar()->setValue(state->results->y() - 10);
         });
     };
-    const auto solveNow = [run, reveal] {
-        (*run)();
-        reveal();
+    // a resolução anterior apaga-se com a borracha antes de vir a nova
+    const auto solveNow = [run, reveal, scroll, state = state.get()] {
+        erase(scroll, {state->results}, [run, reveal] {
+            (*run)();
+            reveal();
+        });
     };
 
     const auto addRow = [=, state = state.get()](const QString& text) {
@@ -433,6 +442,7 @@ QWidget* expressionPage(const Content& content) {
         inputs->addWidget(row.box);
         state->rows.push_back(row);
         row.input->changed = [preview, row] { preview(row); };
+        row.input->describe = [texts](const ml::MathRow& symbols, std::size_t at) { return qs(ml::symbolName(symbols, at, texts->lang())); };
         row.input->returned = solveNow;
         row.input->focused = [state, input = row.input] { state->active = input; };
         preview(row);
@@ -486,9 +496,12 @@ QWidget* expressionPage(const Content& content) {
         state->active = state->rows.first().input;
         state->rows.first().input->clear();
         more->setEnabled(true);
-        delete state->results;
-        state->results = nullptr;
         save();
+        erase(scroll, {state->results}, [state, old = QPointer<QWidget>(state->results)] {
+            if (!old || state->results != old) return;
+            delete state->results;
+            state->results = nullptr;
+        });
     });
 
     const QStringList saved = QSettings().value("calc", QStringList{"x² − 2x − 3"}).toStringList();
@@ -515,6 +528,8 @@ QWidget* makeCalculator(const Content& content) {
     pages->addWidget(makePolynomials(content));
     pages->addWidget(makeMatrices(content));
     pages->addWidget(makeVectors(content));
+    const char* pictures[] = {"resolver", "explorar", "matriz", "seguinte"};
+    for (int i = 0; i < 4; ++i) tabs->setTabIcon(i, icon(pictures[i], theme().ink));
     layout->addWidget(tabs, 0, Qt::AlignLeft);
     layout->addWidget(pages, 1);
     QObject::connect(tabs, &QTabBar::currentChanged, pages, [pages](int index) {

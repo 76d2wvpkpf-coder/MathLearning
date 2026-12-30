@@ -1,11 +1,13 @@
 #include "mathedit.h"
 
 #include <QClipboard>
+#include <QHelpEvent>
 #include <QGuiApplication>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QToolTip>
 #include <algorithm>
 #include <cmath>
 
@@ -130,6 +132,7 @@ void MathEdit::paint(QPainter& p, const ml::MathRow& row, double x, double basel
         const ml::MathItem& item = row[i];
         const Size s = measure(item, pixels);
         caret(i);
+        symbols_.push_back({QRectF(x, baseline - s.ascent, s.width, s.ascent + s.descent), path, i});
         const auto inside = [&](int slot, double at, double line, double size) {
             path.push_back({i, slot});
             paint(p, item.slot(slot), at, line, size, path);
@@ -205,6 +208,7 @@ void MathEdit::paintEvent(QPaintEvent*) {
     const Size size = measure(editor_.root(), base);
     const double baseline = margin + std::max(size.ascent, base * .9);
     carets_.clear();
+    symbols_.clear();
     std::vector<ml::MathStep> path;
     if (all_) {
         QColor mark = t.blue;
@@ -297,9 +301,37 @@ QVariant MathEdit::inputMethodQuery(Qt::InputMethodQuery query) const {
     return QWidget::inputMethodQuery(query);
 }
 
+QString MathEdit::nameAt(const QPointF& point) const {
+    // o símbolo mais pequeno que apanha o ponto: o algarismo ganha à fração que o tem dentro
+    const Symbol* found = nullptr;
+    double smallest = 1e18;
+    for (const Symbol& s : symbols_)
+        if (s.box.contains(point) && s.box.width() * s.box.height() < smallest) smallest = s.box.width() * s.box.height(), found = &s;
+    if (!found || !describe) return {};
+    const ml::MathRow* row = &editor_.root();
+    for (const ml::MathStep& step : found->path) {
+        if (step.item >= row->size()) return {};
+        row = &(*row)[step.item].slot(step.slot);
+    }
+    return describe(*row, found->at);
+}
+
+bool MathEdit::event(QEvent* event) {
+    if (event->type() == QEvent::ToolTip) {
+        const auto* help = static_cast<QHelpEvent*>(event);
+        const QString name = nameAt(help->pos());
+        if (name.isEmpty()) QToolTip::hideText();
+        else QToolTip::showText(help->globalPos(), name, this);
+        return true;
+    }
+    return QWidget::event(event);
+}
+
 void MathEdit::mousePressEvent(QMouseEvent* event) {
     setFocus();
     const QPointF at = event->position();
+    // ao tocar, a legenda aparece logo
+    if (const QString name = nameAt(at); !name.isEmpty()) QToolTip::showText(event->globalPosition().toPoint(), name, this, {}, 1800);
     const Caret* best = nullptr;
     double nearest = 1e18;
     for (const Caret& c : carets_) {

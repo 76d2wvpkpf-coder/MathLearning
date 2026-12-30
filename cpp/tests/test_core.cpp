@@ -171,7 +171,23 @@ static void testLabs() {
     CHECK(ml::labView("dizimas", start("dizimas"), pt).head.find("\\overline{142857}") != std::string::npos);
 }
 
+static void testSymbolsAndGeneral() {
+    const ml::Lang lang;
+    ml::MathEditor e;
+    e.set("(x + 1)/sin(x) = √4");
+    CHECK(ml::symbolName(e.root(), 0, lang) == "fração (divisão)");
+    CHECK(ml::symbolName(e.root()[0].second, 1, lang) == "seno");
+    CHECK(ml::symbolName(e.root(), 1, lang) == "igual");
+    CHECK(ml::symbolName(e.root(), 2, lang) == "raiz quadrada");
+    std::mt19937 random{3};
+    const auto list = ml::makeGeneralTest(12, {"grau1", "grau2", "modulo", "exponencial", "logaritmo", "raiz", "racional", "trig", "pi", "e",
+                                               "complexos", "derivadas", "integrais", "dizimas", "nada"},
+                                          random, lang);
+    CHECK(list.size() == 12);
+}
+
 int main() {
+    testSymbolsAndGeneral();
     testLabs();
     testTools();
     testMathEdit();

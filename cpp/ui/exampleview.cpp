@@ -3,6 +3,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -11,6 +12,7 @@
 #include <memory>
 
 #include "graph.h"
+#include "theme.h"
 #include "writing.h"
 #include "mathtext.h"
 #include "ml/example.h"
@@ -79,6 +81,8 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
     auto* solve = new QPushButton(content.text("solve"));
     solve->setObjectName("primary");
     auto* draw = new QPushButton(content.text("random"));
+    solve->setIcon(icon("resolver", Qt::white));
+    draw->setIcon(icon("dado", theme().ink));
     buttons->addWidget(solve);
     buttons->addWidget(draw);
     std::vector<QPushButton*> presets;
@@ -164,16 +168,23 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
         for (const auto& [key, value] : values)
             if (auto* box = state->boxes.value(qs(key))) box->setText(qs(value));
     };
-    QObject::connect(solve, &QPushButton::clicked, page, [=] { run(true); });
-    for (QLineEdit* box : std::as_const(state->boxes)) QObject::connect(box, &QLineEdit::returnPressed, page, [=] { run(true); });
+    // o que estava resolvido apaga-se primeiro com a borracha
+    const auto again = [=, state = state.get()] {
+        const QList<QWidget*> pieces(state->steps.begin(), state->steps.end());
+        delete state->pen;  // para o lápis antes de apagar
+        state->pen = nullptr;
+        erase(scroll, pieces, [run] { run(true); });
+    };
+    QObject::connect(solve, &QPushButton::clicked, page, [=] { again(); });
+    for (QLineEdit* box : std::as_const(state->boxes)) QObject::connect(box, &QLineEdit::returnPressed, page, [=] { again(); });
     QObject::connect(draw, &QPushButton::clicked, page, [=, &random] {
         fill(ml::randomValues(id, random, texts->lang()));
-        run(true);
+        again();
     });
     for (std::size_t i = 0; i < presets.size(); ++i)
         QObject::connect(presets[i], &QPushButton::clicked, page, [=, values = form.presets[i].values] {
             fill(values);
-            run(true);
+            again();
         });
     run(false);
     return scroll;

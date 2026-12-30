@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <cmath>
 
+#include "quizview.h"
 #include "theme.h"
 
 namespace app {
@@ -88,7 +89,8 @@ protected:
         p.setFont(f);
         p.setPen(t.muted);
         p.drawText(QRectF(book.left() + 18, picture.bottom() + 28, book.width() - 24, 20), Qt::AlignVCenter,
-                   QFontMetrics(f).elidedText(topic_.sub, Qt::ElideRight, int(book.width()) - 24));
+                   QFontMetrics(f).elidedText(bestScore(topic_.id) < 0 ? topic_.sub : QString("%1% · %2").arg(bestScore(topic_.id)).arg(topic_.sub),
+                                             Qt::ElideRight, int(book.width()) - 24));
     }
 
 private:
@@ -142,6 +144,11 @@ QWidget* makeHome(const Content& content, std::function<void(const QString&)> ch
     title->setWordWrap(false);
     layout->addWidget(title, 0, Qt::AlignLeft);
     layout->addWidget(label(content.text("homeText"), "sub"));
+    int done = 0;
+    for (const Topic& topic : content.topics()) done += bestScore(topic.id) >= 70;
+    const std::string passed = content.lang().L("Testes concluídos com 70% ou mais:", "Tests passed with 70% or more:", "Tests superados con 70% o más:");
+    const std::string of = content.lang().L("de", "of", "de");
+    layout->addWidget(label(QString("%1 %2 %3 %4.").arg(QString::fromStdString(passed)).arg(done).arg(QString::fromStdString(of)).arg(content.topics().size()), "sub"));
     QString group;
     Tiles* tiles = nullptr;
     for (const Topic& topic : content.topics()) {

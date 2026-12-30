@@ -3,16 +3,22 @@
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QImage>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QTextBlock>
+#include <QTextCursor>
 #include <QRegularExpression>
 #include <QTextDocument>
 #include <QUrl>
+#include <algorithm>
+#include <cmath>
 #include <exception>
 #include <memory>
 
 #include "latex.h"
 #include "platform/qt/graphic_qt.h"
 #include "theme.h"
+#include "writing.h"
 
 namespace app {
 namespace {
@@ -60,6 +66,88 @@ MathText::MathText(QWidget* parent) : QTextBrowser(parent) {
     document()->setDocumentMargin(4);
     viewport()->setAutoFillBackground(false);
     setOpenLinks(false);
+    ticking_.setInterval(16);
+    connect(&ticking_, &QTimer::timeout, this, [this] { step(); });
+}
+
+void MathText::write() {
+    ticking_.stop();
+    writing_ = -1;
+    formulas_.clear();
+    for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+        if (!(block.blockFormat().alignment() & Qt::AlignHCenter)) continue;
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const QString name = it.fragment().charFormat().toImageFormat().name();
+            if (!name.startsWith("formula:")) continue;
+            const QImage image = document()->resource(QTextDocument::ImageResource, QUrl(name)).value<QImage>();
+            formulas_.push_back({name, image, it.fragment().position(), 0});
+            reveal(formulas_.back());
+        }
+    }
+    if (!formulas_.isEmpty()) ticking_.start();
+}
+
+QRectF MathText::area(const Formula& formula) const {
+    QTextCursor cursor(document());
+    cursor.setPosition(formula.position);
+    const QRect line = cursorRect(cursor);
+    const QSizeF size = formula.image.deviceIndependentSize();
+    return QRectF(line.left(), line.center().y() - size.height() / 2, size.width(), size.height());
+}
+
+void MathText::reveal(const Formula& formula) {
+    QImage part(formula.image.size(), QImage::Format_ARGB32_Premultiplied);
+    part.setDevicePixelRatio(formula.image.devicePixelRatio());
+    part.fill(Qt::transparent);
+    if (formula.progress > 0) {
+        QPainter p(&part);
+        const QSizeF size = formula.image.deviceIndependentSize();
+        p.setClipRect(QRectF(0, 0, size.width() * formula.progress, size.height()));
+        p.drawImage(0, 0, formula.image);
+    }
+    document()->addResource(QTextDocument::ImageResource, QUrl(formula.name), part);
+    viewport()->update();
+}
+
+void MathText::step() {
+    if (!isVisible()) return;
+    if (writing_ < 0) {  // a próxima que esteja à vista
+        bool waiting = false;
+        for (int i = 0; i < formulas_.size() && writing_ < 0; ++i) {
+            if (formulas_[i].progress >= 1) continue;
+            waiting = true;
+            if (area(formulas_[i]).intersects(viewport()->rect())) writing_ = i;
+        }
+        if (!waiting) ticking_.stop();
+        if (writing_ < 0) return;
+    }
+    Formula& formula = formulas_[writing_];
+    const double time = pencilSlow() * std::clamp(formula.image.deviceIndependentSize().width() * 4, 700.0, 2200.0);
+    formula.progress = std::min(1.0, formula.progress + ticking_.interval() / time);
+    reveal(formula);
+    if (formula.progress >= 1) writing_ = -1;
+}
+
+void MathText::paintEvent(QPaintEvent* event) {
+    QTextBrowser::paintEvent(event);
+    if (writing_ < 0 || writing_ >= formulas_.size()) return;
+    const Formula& formula = formulas_[writing_];
+    const QRectF box = area(formula);
+    const double across = box.width() * formula.progress, wave = std::abs(std::fmod(across / 9, 2.0) - 1);
+    QPainter p(viewport());
+    p.setRenderHint(QPainter::Antialiasing);
+    drawPencil(p, {box.left() + across, box.top() + box.height() * (.35 + .4 * wave)});
+}
+
+void MathText::mousePressEvent(QMouseEvent* event) {
+    for (Formula& formula : formulas_)  // um toque salta a animação
+        if (formula.progress < 1) {
+            formula.progress = 1;
+            reveal(formula);
+        }
+    writing_ = -1;
+    ticking_.stop();
+    QTextBrowser::mousePressEvent(event);
 }
 
 QPixmap MathText::picture(const QString& html, int width, QStringList* errors) {
@@ -90,6 +178,9 @@ void MathText::redraw() {
 void MathText::setContent(const QString& source, QStringList* errors) {
     static const QRegularExpression dollars(R"(\$([^$]+)\$)");
     source_ = source;
+    ticking_.stop();
+    writing_ = -1;
+    formulas_.clear();
     document()->clear();
     QFont body = QApplication::font();
     body.setPixelSize(18);  // ao tamanho das fórmulas

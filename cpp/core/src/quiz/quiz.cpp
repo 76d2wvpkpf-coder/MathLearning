@@ -52,4 +52,16 @@ std::vector<Question> makeTest(const std::string& topic, int count, std::mt19937
     return list;
 }
 
+std::vector<Question> makeGeneralTest(int count, std::vector<std::string> topics, std::mt19937& random, const Lang& lang) {
+    std::shuffle(topics.begin(), topics.end(), random);
+    std::vector<Question> list;
+    for (const std::string& topic : topics) {
+        if (static_cast<int>(list.size()) >= count) break;
+        if (!hasQuiz(topic)) continue;
+        std::uniform_int_distribution<int> kind(0, questionKinds(topic) - 1);
+        list.push_back(makeQuestion(topic, kind(random), random, lang));
+    }
+    return list;
+}
+
 }  // namespace ml

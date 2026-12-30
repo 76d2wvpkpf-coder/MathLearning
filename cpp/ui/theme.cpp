@@ -52,6 +52,9 @@ QPushButton:disabled { color: @muted; border-color: @line; }
 QPushButton[state="ok"] { background: @greenSoft; border-color: @green; color: @ink; }
 QPushButton[state="no"] { background: @redSoft; border-color: @red; color: @ink; }
 QLineEdit { background: transparent; color: @blue; border: 0; border-bottom: 2px solid @ink; padding: 4px; }
+QPushButton#letter { background: @card; color: @ink; border: 2px solid @ink; border-radius: 9px; padding: 4px 14px; }
+QPushButton#lcard { background: @card; color: @ink; border: 2px solid @line; border-radius: 10px; padding: 6px; }
+QPushButton#lcard:checked { background: @marker; border-color: @ink; }
 QComboBox { background: @card; color: @ink; border: 2px solid @ink; border-radius: 9px; padding: 4px 10px; }
 QComboBox QAbstractItemView { background: @card; color: @ink; selection-background-color: @marker; selection-color: @ink; }
 QTableWidget { background: @card; color: @ink; border: 2px solid @line; gridline-color: @line; }
@@ -101,6 +104,12 @@ QIcon icon(const QString& name, const QColor& colour) {
         {"exemplo", "m4 20 1-4L16 5l3 3L8 19Zm10-13 3 3"},
         {"teste", "M9 4h6v3H9zM9 5.5H5V21h14V5.5h-4M8.5 14l2.5 2.5 4.5-5"},
         {"seguinte", "M4 12h15M13 6l6 6-6 6"},
+        {"matriz", "M8 4H4v16h4M16 4h4v16h-4M9 9h.01M15 9h.01M9 15h.01M15 15h.01"},
+        {"resolver", "M4 13l5 5L20 6"},
+        {"dado", "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"},
+        {"mais", "M3 17c4 0 4-10 8-10M18 12v8M14 16h8"},
+        {"borracha", "m8 20-4.5-4.5L14 5l6 6-9 9Zm0 0h12M9 10l6 6"},
+        {"area", "M4 3v17h17M7 20v-7c4-6 7 2 11-5v12"},
         {"idioma", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"},
         {"letra", "M3 19 8.5 5 14 19M5 14h7M21 12v7M21 14c-4-3-6 1-5 3s4 2 5-1"},
         {"noite", "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500Z"}};

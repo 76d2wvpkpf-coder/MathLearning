@@ -4,12 +4,14 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSettings>
 #include <QStyle>
 #include <QVBoxLayout>
 #include <memory>
 
 #include "graph.h"
 #include "mathtext.h"
+#include "theme.h"
 #include "ml/quiz.h"
 
 namespace app {
@@ -38,7 +40,9 @@ void mark(QPushButton* button, const char* state) {
 
 }  // namespace
 
-QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& random) {
+int bestScore(const QString& topic) { return QSettings().value("best/" + topic, -1).toInt(); }
+
+QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& random, std::function<void()> recorded) {
     auto* scroll = new QScrollArea;
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
@@ -67,6 +71,7 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
     auto* why = new QLabel;
     auto* next = new QPushButton;
     next->setObjectName("primary");
+    next->setIcon(icon("seguinte", Qt::white));
     layout->addWidget(feedback);
     layout->addWidget(why);
     layout->addWidget(next, 0, Qt::AlignLeft);
@@ -97,7 +102,13 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
         next->hide();
     };
     const auto start = [=, &random] {
-        state->list = ml::makeTest(topic.toStdString(), questions, random, texts->lang());
+        if (topic == "teste-geral") {
+            std::vector<std::string> ids;
+            for (const Topic& t : texts->topics()) ids.push_back(t.id.toStdString());
+            state->list = ml::makeGeneralTest(12, ids, random, texts->lang());
+        } else {
+            state->list = ml::makeTest(topic.toStdString(), questions, random, texts->lang());
+        }
         state->at = state->right = 0;
         ask();
     };
@@ -129,9 +140,14 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
         feedback->hide();
         why->hide();
         next->setText(texts->text("again"));
+        const int percent = static_cast<int>(std::lround(100.0 * state->right / std::max<std::size_t>(1, state->list.size())));
+        if (percent > bestScore(topic)) {
+            QSettings().setValue("best/" + topic, percent);
+            if (recorded) recorded();
+        }
     });
 
-    if (ml::hasQuiz(topic.toStdString())) {
+    if (topic == "teste-geral" || ml::hasQuiz(topic.toStdString())) {
         start();
     } else {
         progress->setText(content.text("noQuiz"));

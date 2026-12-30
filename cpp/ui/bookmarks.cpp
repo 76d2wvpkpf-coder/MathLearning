@@ -111,7 +111,15 @@ void Bookmarks::paintEvent(QPaintEvent* event) {
         f.setPixelSize(15);
         p.setFont(f);
         p.setPen(current ? QColor(Qt::white) : t.ink);
-        const QRectF text = r.adjusted(24, 0, -6 - shift, 0);
+        QRectF text = r.adjusted(24, 0, -6 - shift, 0);
+        if (!item.score.isEmpty()) {
+            QFont tiny = f;
+            tiny.setPixelSize(11);
+            p.setFont(tiny);
+            p.drawText(text, Qt::AlignRight | Qt::AlignVCenter, item.score);
+            text.setRight(text.right() - QFontMetrics(tiny).horizontalAdvance(item.score) - 6);
+            p.setFont(f);
+        }
         p.drawText(text, Qt::AlignLeft | Qt::AlignVCenter,
                    QFontMetrics(f).elidedText(item.label, Qt::ElideRight, int(text.width())));
     }

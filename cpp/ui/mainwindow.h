@@ -25,13 +25,16 @@ private:
     void changeLanguage(const QString& language);
     void changeLetter(const QString& family);
     void rebuild();
+    void refreshMenu();  // marcadores e página inicial, com os melhores resultados
+    QWidget* generalPage();
     void showTopic(const QString& topic, int tab);
 
     Content& content_;
     std::mt19937 random_{std::random_device{}()};
     Bookmarks* menu_;
     QScrollArea* menuScroll_;
-    QComboBox *language_, *letter_, *speed_;
+    QComboBox *language_, *speed_;
+    QPushButton* letter_;
     QPushButton* night_;
     QStackedWidget *book_, *pane_;
     QLabel *lesson_, *title_, *summary_;

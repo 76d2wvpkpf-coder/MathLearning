@@ -1,3 +1,4 @@
+#include <cctype>
 #include "ml/mathedit.h"
 
 #include <algorithm>
@@ -447,6 +448,88 @@ void MathEditor::end() {
 void MathEditor::place(const std::vector<MathStep>& path, std::size_t position) {
     path_ = path;
     pos_ = std::min(position, row().size());
+}
+
+std::string symbolName(const MathRow& row, std::size_t at, const Lang& lang) {
+    if (at >= row.size()) return {};
+    const auto L = [&lang](const char* pt, const char* en, const char* es) { return lang.L(pt, en, es); };
+    const MathItem& item = row[at];
+    using Kind = MathItem::Kind;
+    switch (item.kind) {
+        case Kind::Fraction: return L("fração (divisão)", "fraction (division)", "fracción (división)");
+        case Kind::Power:
+            if (item.first.size() == 1 && item.first[0].text == "2") return L("ao quadrado", "squared", "al cuadrado");
+            if (item.first.size() == 1 && item.first[0].text == "3") return L("ao cubo", "cubed", "al cubo");
+            return L("potência (expoente)", "power (exponent)", "potencia (exponente)");
+        case Kind::Root: return L("raiz quadrada", "square root", "raíz cuadrada");
+        case Kind::CubeRoot: return L("raiz cúbica", "cube root", "raíz cúbica");
+        case Kind::Abs: return L("módulo (valor absoluto)", "modulus (absolute value)", "módulo (valor absoluto)");
+        case Kind::Group: return L("parênteses", "brackets", "paréntesis");
+        case Kind::Sub: return L("índice ou base", "index or base", "índice o base");
+        case Kind::Mark: return {};
+        case Kind::Text: break;
+    }
+    const auto letter = [&row](std::size_t i) {
+        return row[i].kind == Kind::Text && row[i].text.size() == 1 && std::isalpha(static_cast<unsigned char>(row[i].text[0]));
+    };
+    const std::string& c = item.text;
+    if (letter(at)) {
+        std::size_t from = at, to = at + 1;
+        while (from > 0 && letter(from - 1)) --from;
+        while (to < row.size() && letter(to)) ++to;
+        std::string word;
+        for (std::size_t i = from; i < to; ++i) word += row[i].text;
+        // os nomes compridos primeiro: «arcsin» antes de «sin»
+        const struct {
+            const char* name;
+            std::string meaning;
+        } functions[] = {
+            {"arcsin", L("arco seno (inverso do seno)", "arcsine (inverse of sine)", "arcoseno (inversa del seno)")},
+            {"arccos", L("arco cosseno (inverso do cosseno)", "arccosine (inverse of cosine)", "arcocoseno (inversa del coseno)")},
+            {"arctan", L("arco tangente (inverso da tangente)", "arctangent (inverse of tangent)", "arcotangente (inversa de la tangente)")},
+            {"sinh", L("seno hiperbólico", "hyperbolic sine", "seno hiperbólico")},
+            {"cosh", L("cosseno hiperbólico", "hyperbolic cosine", "coseno hiperbólico")},
+            {"tanh", L("tangente hiperbólica", "hyperbolic tangent", "tangente hiperbólica")},
+            {"sin", L("seno", "sine", "seno")},
+            {"sen", L("seno", "sine", "seno")},
+            {"cos", L("cosseno", "cosine", "coseno")},
+            {"tan", L("tangente", "tangent", "tangente")},
+            {"cot", L("cotangente", "cotangent", "cotangente")},
+            {"sec", L("secante", "secant", "secante")},
+            {"csc", L("cossecante", "cosecant", "cosecante")},
+            {"ln", L("logaritmo natural (base e)", "natural logarithm (base e)", "logaritmo natural (base e)")},
+            {"log", L("logaritmo de base 10", "base-10 logarithm", "logaritmo en base 10")},
+            {"lim", L("limite", "limit", "límite")},
+            {"int", L("integral (primitiva ou definido)", "integral (indefinite or definite)", "integral (primitiva o definida)")},
+            {"sum", L("somatório", "summation", "sumatorio")},
+        };
+        for (const auto& f : functions) {
+            const std::size_t found = word.find(f.name);
+            if (found != std::string::npos && at - from >= found && at - from < found + std::string(f.name).size()) return f.meaning;
+        }
+        if (c == "x") return L("variável x", "variable x", "variable x");
+        if (c == "e") return L("número e ≈ 2,718", "number e ≈ 2.718", "número e ≈ 2,718");
+        if (c == "i") return L("unidade imaginária: i² = −1", "imaginary unit: i² = −1", "unidad imaginaria: i² = −1");
+        if (c == "C") return L("combinações", "combinations", "combinaciones");
+        if (c == "d") return L("derivada", "derivative", "derivada");
+        return L("letra (variável)", "letter (variable)", "letra (variable)");
+    }
+    if (c.size() == 1 && std::isdigit(static_cast<unsigned char>(c[0]))) return L("algarismo", "digit", "cifra");
+    if (c == "π") return L("π: perímetro a dividir pelo diâmetro", "π: circumference divided by diameter", "π: perímetro dividido entre el diámetro");
+    if (c == "°") return L("graus", "degrees", "grados");
+    if (c == "+") return L("somar", "add", "sumar");
+    if (c == "-" || c == "−") return L("subtrair (ou sinal negativo)", "subtract (or negative sign)", "restar (o signo negativo)");
+    if (c == "*" || c == "×" || c == "·") return L("multiplicar", "multiply", "multiplicar");
+    if (c == "÷" || c == "/" || c == ":") return L("dividir", "divide", "dividir");
+    if (c == "=") return L("igual", "equals", "igual");
+    if (c == "<") return L("menor que", "less than", "menor que");
+    if (c == ">") return L("maior que", "greater than", "mayor que");
+    if (c == "≤") return L("menor ou igual a", "less than or equal to", "menor o igual que");
+    if (c == "≥") return L("maior ou igual a", "greater than or equal to", "mayor o igual que");
+    if (c == "!") return L("fatorial", "factorial", "factorial");
+    if (c == "," || c == ".") return L("vírgula decimal", "decimal point", "coma decimal");
+    if (c == ";") return L("separa os argumentos", "separates the arguments", "separa los argumentos");
+    return {};
 }
 
 }  // namespace ml

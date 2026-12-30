@@ -14,6 +14,7 @@
 #include "exampleview.h"
 #include "explore.h"
 #include "home.h"
+#include "letters.h"
 #include "quizview.h"
 #include "sheet.h"
 #include "theme.h"
@@ -21,12 +22,6 @@
 
 namespace app {
 namespace {
-
-/// As letras do caderno que vêm com a aplicação (as da versão web).
-const QStringList letters{"Playwrite PT", "Playwrite BR", "Playwrite ES", "Dancing Script", "Marck Script", "Caveat",
-                          "Patrick Hand", "Kalam", "Handlee", "Gochi Hand", "Indie Flower", "Gloria Hallelujah",
-                          "Coming Soon", "Schoolbell", "Shadows Into Light", "Nanum Pen", "Delius", "Itim", "Comic Neue",
-                          "Mali", "Sriracha", "Neucha", "Gaegu", "Architects Daughter"};
 
 QLabel* named(const char* name) {
     auto* label = new QLabel;
@@ -73,13 +68,9 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     brand->setObjectName("brand");
     language_ = new QComboBox;
     language_->addItems(Content::languages());
-    letter_ = new QComboBox;
-    for (const QString& family : letters) {
-        letter_->addItem(family);
-        QFont own(family);
-        own.setPixelSize(17);
-        letter_->setItemData(letter_->count() - 1, own, Qt::FontRole);  // cada nome na sua letra
-    }
+    letter_ = new QPushButton;
+    letter_->setObjectName("letter");
+    letter_->setCursor(Qt::PointingHandCursor);
     speed_ = new QComboBox;
     for (int i = 0; i < 3; ++i) speed_->addItem(QString());  // os nomes dependem do idioma
     night_ = new QPushButton;
@@ -150,17 +141,22 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
 
     connect(tabs_, &QTabBar::currentChanged, this, [this](int index) {
         if (index < pane_->count()) pane_->setCurrentIndex(index);
+        if (index < 2) (index ? theory_ : intro_)->write();
     });
 
     QSettings settings;
     language_->setCurrentText(language);
-    letter_->setCurrentText(settings.value("letter", "Playwrite PT").toString());
-    changeLetter(letter_->currentText());
+    letter_->setText(letterFamilies().contains(settings.value("letter").toString()) ? settings.value("letter").toString()
+                                                                                   : QString("Playwrite PT"));
+    changeLetter(letter_->text());
     connect(language_, &QComboBox::currentTextChanged, this, [this](const QString& value) { changeLanguage(value); });
-    connect(letter_, &QComboBox::currentTextChanged, this, [this](const QString& value) {
-        QSettings().setValue("letter", value);
-        changeLetter(value);
-        rebuild();
+    connect(letter_, &QPushButton::clicked, this, [this] {
+        chooseLetter(this, content_.lang(), letter_->text(), [this](const QString& value) {
+            QSettings().setValue("letter", value);
+            letter_->setText(value);
+            changeLetter(value);
+            rebuild();
+        });
     });
     connect(night_, &QPushButton::clicked, this, [this](bool checked) {
         QSettings().setValue("night", checked);
@@ -202,19 +198,7 @@ void MainWindow::changeLanguage(const QString& language) {
 /// Refaz o menu e a folha com o idioma, a letra e as cores de agora.
 void MainWindow::rebuild() {
     if (content_.topics().isEmpty()) return;
-    static const int hues[] = {215, 188, 145, 270, 22, 100, 315, 55, 240};
-    QVector<Bookmarks::Item> items{{"inicio", content_.text("home"), 4}, {"laboratorio", QString::fromStdString(content_.lang().tr("Calcular expressão")), 36}};
-    QString group;
-    int number = -1;
-    for (const Topic& topic : content_.topics()) {
-        if (topic.group != group) {
-            group = topic.group;
-            items.push_back({"", group, 0});
-            ++number;
-        }
-        items.push_back({topic.id, topic.title, hues[number % 9]});
-    }
-    menu_->setItems(items);
+    refreshMenu();
     speed_->setToolTip(QString::fromStdString(content_.lang().tr("Velocidade do lápis")));
     const char* const speeds[] = {"Devagar", "Normal", "Rápido"};
     for (int i = 0; i < 3; ++i) speed_->setItemText(i, QString::fromStdString(content_.lang().tr(speeds[i])));
@@ -226,19 +210,64 @@ void MainWindow::rebuild() {
         tabs_->setTabText(i, names[i]);
         tabs_->setTabIcon(i, icon(pictures[i], theme().ink));
     }
-    if (book_->count() > 1) {
-        QWidget* old = book_->widget(1);
-        book_->removeWidget(old);
-        old->deleteLater();
-    }
-    book_->addWidget(makeHome(content_, [this](const QString& id) { open(id, 0); }));
-    if (book_->count() > 2) {
+    // as páginas que não são de um tema: 1 início, 2 calculadora, 3 teste geral
+    while (book_->count() > 2) {
         QWidget* old = book_->widget(2);
         book_->removeWidget(old);
         old->deleteLater();
     }
     book_->addWidget(makeCalculator(content_));
+    book_->addWidget(generalPage());
     open(current_, tabs_->currentIndex());
+}
+
+void MainWindow::refreshMenu() {
+    static const int hues[] = {215, 188, 145, 270, 22, 100, 315, 55, 240};
+    const auto score = [](const QString& id) { return bestScore(id) < 0 ? QString() : QString("%1%").arg(bestScore(id)); };
+    QVector<Bookmarks::Item> items{{"inicio", content_.text("home"), 4},
+                                   {"laboratorio", QString::fromStdString(content_.lang().tr("Calcular expressão")), 36},
+                                   {"teste-geral", QString::fromStdString(content_.lang().L("Teste geral", "General test", "Test general")), 330,
+                                    score("teste-geral")}};
+    QString group;
+    int number = -1;
+    for (const Topic& topic : content_.topics()) {
+        if (topic.group != group) {
+            group = topic.group;
+            items.push_back({"", group, 0});
+            ++number;
+        }
+        items.push_back({topic.id, topic.title, hues[number % 9], score(topic.id)});
+    }
+    menu_->setItems(items);
+    menu_->setCurrent(current_);
+    const bool shown = book_->currentIndex() == 1;
+    if (book_->count() > 1) {
+        QWidget* old = book_->widget(1);
+        book_->removeWidget(old);
+        old->deleteLater();
+    }
+    book_->insertWidget(1, makeHome(content_, [this](const QString& id) { open(id, 0); }));
+    if (shown) book_->setCurrentIndex(1);
+}
+
+QWidget* MainWindow::generalPage() {
+    const ml::Lang& lang = content_.lang();
+    const auto L = [&lang](const char* pt, const char* en, const char* es) { return QString::fromStdString(lang.L(pt, en, es)); };
+    auto* page = new QWidget;
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* lesson = named("lesson");
+    lesson->setText(L("Ficha de avaliação", "Assessment sheet", "Ficha de evaluación"));
+    auto* title = named("title");
+    title->setText(L("Teste geral", "General test", "Test general"));
+    auto* summary = named("sub");
+    summary->setText(L("Doze perguntas misturadas de todos os temas.", "Twelve mixed questions from all the topics.",
+                       "Doce preguntas mezcladas de todos los temas."));
+    layout->addWidget(lesson);
+    layout->addWidget(title);
+    layout->addWidget(summary);
+    layout->addWidget(makeQuiz(content_, "teste-geral", random_, [this] { refreshMenu(); }), 1);
+    return page;
 }
 
 void MainWindow::open(const QString& topic, int tab) {
@@ -253,6 +282,8 @@ void MainWindow::open(const QString& topic, int tab) {
         book_->setCurrentIndex(1);
     } else if (topic == "laboratorio") {
         book_->setCurrentIndex(2);
+    } else if (topic == "teste-geral") {
+        book_->setCurrentIndex(3);
     } else {
         showTopic(topic, tab);
         book_->setCurrentIndex(0);
@@ -280,9 +311,10 @@ void MainWindow::showTopic(const QString& id, int tab) {
         pane_->addWidget(theory_);
         pane_->addWidget(makeExplore(content_, id));
         pane_->addWidget(makeExample(content_, id, random_));
-        pane_->addWidget(makeQuiz(content_, id, random_));
+        pane_->addWidget(makeQuiz(content_, id, random_, [this] { refreshMenu(); }));
         tabs_->setCurrentIndex(tab);
         pane_->setCurrentIndex(tab);
+        if (tab < 2) (tab ? theory_ : intro_)->write();
     }
 }
 

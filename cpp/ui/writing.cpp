@@ -4,9 +4,13 @@
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPointer>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QVariantAnimation>
 #include <algorithm>
 #include <memory>
+
+#include "theme.h"
 
 namespace app {
 namespace {
@@ -36,8 +40,135 @@ void drawPencil(QPainter& p, QPointF tip) {
     p.restore();
 }
 
+namespace {
+
+void drawMarker(QPainter& p, QPointF tip) {
+    p.save();
+    p.translate(tip);
+    p.rotate(45);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor("#f2d000"));
+    p.drawPolygon(QPolygonF({{0, 0}, {-6, -10}, {6, -10}}));
+    p.setBrush(QColor("#454a5c"));
+    p.drawRect(QRectF(-8, -22, 16, 12));
+    p.setBrush(QColor("#ffe14a"));
+    p.drawRect(QRectF(-9, -54, 18, 32));
+    p.setBrush(QColor("#454a5c"));
+    p.drawRoundedRect(QRectF(-9, -66, 18, 14), 3, 3);
+    p.restore();
+}
+
+/// A borracha, por cima da folha, a comer o que está em `target`.
+class Eraser : public QWidget {
+public:
+    Eraser(QScrollArea* page, const QList<QWidget*>& targets, QRect seen, std::function<void()> done)
+        : QWidget(page->viewport()), seen_(seen), done_(std::move(done)) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setGeometry(parentWidget()->rect());
+        for (QWidget* target : targets) targets_ << target;
+        const int passes = std::clamp(seen_.height() / 110, 2, 6);
+        auto* animation = new QVariantAnimation(this);
+        animation->setStartValue(0.0);
+        animation->setEndValue(1.0);
+        animation->setDuration(260 + passes * 90);
+        connect(animation, &QVariantAnimation::valueChanged, this, [this, passes](const QVariant& v) {
+            const double done = v.toDouble(), lane = done * passes, part = std::fmod(lane, 1.0);
+            at_ = {seen_.left() + (static_cast<int>(lane) % 2 ? 1 - part : part) * (seen_.width() - 40),
+                   seen_.top() + seen_.height() * done};
+            // o que fica acima da borracha já desapareceu
+            const int rubbed = seen_.top() + static_cast<int>(seen_.height() * done);
+            for (const auto& target : targets_) {
+                if (!target) continue;
+                const int gone = std::clamp(rubbed - target->mapTo(parentWidget(), QPoint(0, 0)).y(), 0, target->height());
+                if (gone >= target->height()) target->setMask(QRegion(-1, -1, 1, 1));
+                else if (gone > 0) target->setMask(QRegion(0, gone, target->width(), target->height() - gone));
+            }
+            update();
+        });
+        connect(animation, &QVariantAnimation::finished, this, [this] {
+            for (const auto& target : targets_)
+                if (target) target->clearMask();
+            hide();
+            deleteLater();
+            if (done_) done_();
+        });
+        animation->start();
+        show();
+        raise();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.translate(at_ + QPointF(20, 0));
+        p.rotate(-28);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#f08a86"));
+        p.drawRoundedRect(QRectF(-22, -12, 44, 24), 5, 5);
+        p.setBrush(QColor("#3f66c4"));
+        p.drawRoundedRect(QRectF(-2, -12, 24, 24), 3, 3);
+    }
+
+private:
+    QList<QPointer<QWidget>> targets_;
+    QRect seen_;
+    std::function<void()> done_;
+    QPointF at_;
+};
+
+}  // namespace
+
+void erase(QScrollArea* page, const QList<QWidget*>& targets, std::function<void()> done) {
+    QRect whole;
+    for (QWidget* target : targets)
+        if (target && target->isVisible()) whole |= QRect(target->mapTo(page->viewport(), QPoint(0, 0)), target->size());
+    const QRect seen = whole.intersected(page->viewport()->rect());
+    if (seen.height() < 20 || seen.width() < 20) {
+        if (done) done();
+        return;
+    }
+    new Eraser(page, targets, seen, std::move(done));
+}
+
 Written::Written(const QPixmap& ink, QWidget* parent) : QLabel(parent), ink_(ink) {
     setPixmap(ink);
+    // o que o texto marcou como importante tem o fundo da cor do marca-texto
+    {
+        QImage clean = ink.toImage().convertToFormat(QImage::Format_ARGB32);
+        const QColor marker = theme().marker;
+        const double ratio = ink.devicePixelRatio();
+        QRegion found;
+        for (int y = 0; y < clean.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(clean.scanLine(y));
+            int from = -1;
+            for (int x = 0; x <= clean.width(); ++x) {
+                const bool yellow = x < clean.width() && qAlpha(row[x]) > 250 && std::abs(qRed(row[x]) - marker.red()) < 4 &&
+                                    std::abs(qGreen(row[x]) - marker.green()) < 4 && std::abs(qBlue(row[x]) - marker.blue()) < 4;
+                if (yellow) {
+                    if (from < 0) from = x;
+                    row[x] = 0;
+                } else if (from >= 0) {
+                    if (x - from > 1) found += QRect(from, y, x - from, 1);
+                    from = -1;
+                }
+            }
+        }
+        if (!found.isEmpty()) {
+            // junta as tiras: os buracos das letras não partem o sublinhado
+            QList<QRect> boxes;
+            for (const QRect& part : found) {
+                QRect box = part.adjusted(-12, -2, 12, 2);
+                for (int i = boxes.size() - 1; i >= 0; --i)
+                    if (boxes[i].intersects(box)) box |= boxes.takeAt(i);
+                boxes << box;
+            }
+            for (const QRect& box : boxes)
+                marks_.push_back(QRectF(box.x() / ratio + 6, box.y() / ratio, box.width() / ratio - 12, box.height() / ratio).toAlignedRect());
+        }
+        plain_ = QPixmap::fromImage(clean);
+        plain_.setDevicePixelRatio(ratio);
+    }
     // as linhas do texto são as faixas com tinta, separadas por filas em branco
     const QImage image = ink.toImage().convertToFormat(QImage::Format_ARGB32);
     int from = -1;
@@ -59,7 +190,17 @@ Written::Written(const QPixmap& ink, QWidget* parent) : QLabel(parent), ink_(ink
     }
 }
 
-double Written::length() const { return static_cast<double>(lines_.size()) * ink_.width() / ink_.devicePixelRatio(); }
+double Written::length() const {
+    double marked = 0;
+    for (const QRect& mark : marks_) marked += mark.width();
+    return static_cast<double>(lines_.size()) * ink_.width() / ink_.devicePixelRatio() + marked;
+}
+
+double Written::writingShare() const {
+    double marked = 0;
+    for (const QRect& mark : marks_) marked += mark.width();
+    return marked > 0 ? 1 - marked / length() : 1;
+}
 
 void Written::setProgress(double progress) {
     progress_ = progress;
@@ -71,17 +212,35 @@ void Written::paintEvent(QPaintEvent* event) {
     if (progress_ <= 0) return;
     const double width = ink_.width() / ink_.devicePixelRatio(), height = ink_.height() / ink_.devicePixelRatio();
     const double top = (this->height() - height) / 2;  // o QLabel centra o desenho na vertical
-    const double done = progress_ * static_cast<double>(lines_.size());
-    const std::size_t current = std::min(lines_.size() - 1, static_cast<std::size_t>(done));
-    const double across = (done - static_cast<double>(current)) * width;
+    const double share = writingShare();
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
+    if (progress_ > share) {
+        // já está tudo escrito: passa o marca-texto, mancha a mancha
+        double total = 0;
+        for (const QRect& mark : marks_) total += mark.width();
+        double left = (progress_ - share) / (1 - share) * total;
+        QPointF tip;
+        for (const QRect& mark : marks_) {
+            const double across = std::clamp(left, 0.0, static_cast<double>(mark.width()));
+            left -= across;
+            if (across <= 0) break;
+            p.fillRect(QRectF(mark.x(), top + mark.y(), across, mark.height()), theme().marker);
+            tip = {mark.x() + across, top + mark.y() + mark.height() * .75};
+        }
+        p.drawPixmap(QPointF(0, top), plain_);
+        drawMarker(p, tip);
+        return;
+    }
+    const double done = progress_ / share * static_cast<double>(lines_.size());
+    const std::size_t current = std::min(lines_.size() - 1, static_cast<std::size_t>(done));
+    const double across = std::min(1.0, done - static_cast<double>(current)) * width;
     QRegion seen;
     for (std::size_t i = 0; i < current; ++i)
         seen += QRect(0, static_cast<int>(top) + lines_[i].top, static_cast<int>(width) + 1, lines_[i].bottom - lines_[i].top);
     seen += QRect(0, static_cast<int>(top) + lines_[current].top, static_cast<int>(across), lines_[current].bottom - lines_[current].top);
     p.setClipRegion(seen);
-    p.drawPixmap(QPointF(0, top), ink_);
+    p.drawPixmap(QPointF(0, top), plain_);
     p.setClipping(false);
     // a ponta treme um pouco para cima e para baixo, como quem faz as letras
     const Line& line = lines_[current];

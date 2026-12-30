@@ -150,7 +150,7 @@ void Graph::showEvent(QShowEvent*) {
     if (traced_) return;
     traced_ = true;
     progress_ = 0;
-    pencil_.setDuration(static_cast<int>(2200 * pencilSlow()));
+    pencil_.setDuration(static_cast<int>(2900 * pencilSlow()));
     pencil_.start();
 }
 
@@ -225,9 +225,14 @@ void Graph::paintEvent(QPaintEvent*) {
     p.setPen(QPen(t.grid, 1));
     for (double k = std::ceil(x0 / step); k * step <= x1; ++k) p.drawLine(screen(k * step, y0), screen(k * step, y1));
     for (double k = std::ceil(y0 / stepY); k * stepY <= y1; ++k) p.drawLine(screen(x0, k * stepY), screen(x1, k * stepY));
+    // primeiro os eixos, traçados à régua; só depois a curva
+    const bool ruled = !sketch_.functions.empty() && progress_ < 1;
+    const double axes = ruled ? std::min(1.0, progress_ / .24) : 1.0;
+    const double curveDone = ruled ? std::max(0.0, (progress_ - .24) / .76) : progress_;
     p.setPen(QPen(t.muted, 1.4));
-    p.drawLine(screen(x0, 0), screen(x1, 0));
-    p.drawLine(screen(0, y0), screen(0, y1));
+    const double acrossX = std::min(1.0, axes * 2), upY = std::max(0.0, axes * 2 - 1);
+    p.drawLine(screen(x0, 0), screen(x0 + (x1 - x0) * acrossX, 0));
+    if (upY > 0) p.drawLine(screen(0, y0), screen(0, y0 + (y1 - y0) * upY));
     for (double k = std::ceil(x0 / step); k * step <= x1; ++k)
         if (k != 0) p.drawText(screen(k * step, 0) + QPointF(-6, 15), number(k * step));
     for (double k = std::ceil(y0 / stepY); k * stepY <= y1; ++k)
@@ -289,7 +294,7 @@ void Graph::paintEvent(QPaintEvent*) {
         QPainterPath path;
         bool drawing = false;
         double previous = 0;
-        const int end = static_cast<int>(width() * progress_);
+        const int end = ruled ? static_cast<int>(width() * curveDone) : width();
         for (int px = 0; px <= end; ++px) {
             const double x = x0 + px / unit(), y = sketch_.functions[curve](x), tall = y1 - y0;
             // interrompe a linha onde a função não existe ou salta (assíntotas)
@@ -307,6 +312,20 @@ void Graph::paintEvent(QPaintEvent*) {
         p.setPen(QPen(colours[curve % 4], 2.6, curve >= sketch_.dashFrom ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p.setBrush(Qt::NoBrush);
         p.drawPath(path);
+        }
+        if (ruled && axes < 1) {
+            const bool vertical = axes >= .5;
+            const QPointF at = vertical ? screen(0, y0 + (y1 - y0) * upY) : screen(x0 + (x1 - x0) * acrossX, 0);
+            p.save();
+            p.translate(vertical ? QPointF(screen(0, 0).x(), height()) : QPointF(0, screen(0, 0).y()));
+            if (vertical) p.rotate(-90);
+            const double length = vertical ? height() : width();
+            p.setPen(QPen(QColor(120, 90, 30, 150), 1));
+            p.setBrush(QColor(240, 205, 110, 120));
+            p.drawRoundedRect(QRectF(4, 3, length - 8, 24), 3, 3);
+            for (int mark = 12; mark < length - 8; mark += 8) p.drawLine(QPointF(mark, 3), QPointF(mark, mark % 40 == 12 ? 13 : 8));
+            p.restore();
+            return drawPencil(p, at);
         }
         if (progress_ < 1) return drawPencil(p, tip);
         if (branch_) paintInverse(p, x0, x1, y0, y1);

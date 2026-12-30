@@ -53,5 +53,7 @@ int questionKinds(const std::string& topic);
 Question makeQuestion(const std::string& topic, int kind, std::mt19937& random, const Lang& lang);
 /// Um teste: percorre os tipos de pergunta, sem repetir enunciados.
 std::vector<Question> makeTest(const std::string& topic, int count, std::mt19937& random, const Lang& lang);
+/// O teste geral: cada pergunta vem de um tema diferente, escolhido ao acaso.
+std::vector<Question> makeGeneralTest(int count, std::vector<std::string> topics, std::mt19937& random, const Lang& lang);
 
 }  // namespace ml

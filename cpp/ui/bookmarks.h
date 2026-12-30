@@ -12,6 +12,7 @@ public:
     struct Item {
         QString id, label;  // sem id é o título de um grupo
         int hue = 0;
+        QString score{};  // o melhor resultado no teste
     };
     explicit Bookmarks(QWidget* parent = nullptr);
     void setItems(QVector<Item> items);

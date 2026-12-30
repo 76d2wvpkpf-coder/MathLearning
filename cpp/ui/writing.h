@@ -6,6 +6,7 @@
 #include <vector>
 
 class QPainter;
+class QScrollArea;
 
 namespace app {
 
@@ -32,13 +33,18 @@ private:
     struct Line {
         int top, bottom;
     };
-    QPixmap ink_;
+    QPixmap ink_, plain_;          // com e sem o marca-texto
+    std::vector<QRect> marks_;      // o que leva marca-texto, em píxeis do ecrã
+    double writingShare() const;    // a parte da animação que é escrita; o resto é sublinhar
     std::vector<Line> lines_;
     double progress_ = 1;
 };
 
 /// Escreve os rótulos um a seguir ao outro. `starting` é chamado quando chega a vez de cada um.
 void writeInOrder(QObject* owner, const QList<Written*>& labels, std::function<void(Written*)> starting = {});
+
+/// A borracha passa em ziguezague e o que está em `target` desaparece atrás dela; depois chama `done`.
+void erase(QScrollArea* page, const QList<QWidget*>& targets, std::function<void()> done);
 
 /// Tira uma fotografia da folha como está; chamar `turnPage` depois de a mudar.
 void turnPage(QWidget* sheet, const QPixmap& before);

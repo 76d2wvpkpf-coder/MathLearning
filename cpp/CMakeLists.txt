@@ -37,7 +37,8 @@ add_library(mlcore STATIC
   core/src/cas/solve.cpp
   core/src/cas/ops.cpp
   core/src/cas/complex.cpp
-  core/src/cas/calculate.cpp)
+  core/src/cas/calculate.cpp
+  core/src/cas/tools.cpp)
 target_include_directories(mlcore PUBLIC core/include)
 
 enable_testing()

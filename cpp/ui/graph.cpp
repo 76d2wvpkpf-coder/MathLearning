@@ -298,6 +298,9 @@ void Graph::paintEvent(QPaintEvent*) {
             p.drawEllipse(screen(x, y), 5.5, 5.5);
         }
     if (progress_ >= 1)
+        for (std::size_t i = 0; i < sketch_.labels.size() && i < sketch_.points.size(); ++i)
+            tag(p, screen(sketch_.points[i].first, sketch_.points[i].second) + QPointF(8, -8), QString::fromStdString(sketch_.labels[i]), t.ink);
+    if (progress_ >= 1)
         for (const auto& [x, y] : sketch_.holes) {
             p.setPen(QPen(t.coral, 2));
             p.setBrush(t.card);

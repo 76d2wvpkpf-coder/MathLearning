@@ -17,6 +17,7 @@
 #include "ml/cas.h"
 #include "ml/example.h"
 #include "ml/quiz.h"
+#include "ml/tools.h"
 #include "theme.h"
 
 namespace {
@@ -119,6 +120,37 @@ int checkFormulas(app::Content& content) {
             } catch (const std::invalid_argument&) {
             }
         delete app::makeCalculator(content);  // os textos do ecrã
+        // os separadores de polinómios, matrizes e vetores, operação a operação
+        const auto draw = [&](auto work) {
+            try {
+                const ml::Calculation r = work();
+                QString all = QString::fromStdString(r.answer);
+                for (const ml::Section& s : r.sections)
+                    for (const std::string& step : s.steps) all += " " + QString::fromStdString(step);
+                page.setContent(all, &errors);
+                if (all.contains(QChar(0x27E8))) errors << "por preencher: " + all;
+            } catch (const std::invalid_argument&) {  // queixas esperadas (matriz não quadrada…); têm de estar traduzidas
+            }
+        };
+        for (const char* op : {"sum", "dif", "mul", "div", "roots", "val", "der"}) {
+            draw([&] { return ml::polynomialTool(op, "x³ − 2x² − 5x + 6", "x − 1", "1/2", content.lang()); });
+            draw([&] { return ml::polynomialTool(op, "2x^4 − 3x² + x", "x^2 + 1", "−2", content.lang()); });
+        }
+        draw([&] { return ml::polynomialTool("roots", "x^5 − x − 1", "", "", content.lang()); });
+        const ml::Cells m3{{"2", "1", "-1"}, {"-3", "-1", "2"}, {"-2", "1", "2"}}, m2{{"1/2", "3"}, {"0", "-4"}}, flat{{"1", "2"}, {"2", "4"}};
+        for (const char* op : {"sum", "dif", "mul", "k", "t", "det", "inv", "rank", "sys"}) {
+            draw([&] { return ml::matrixTool(op, m3, m3, {"8", "-11", "-3"}, "2", content.lang()); });
+            draw([&] { return ml::matrixTool(op, m2, m2, {"1", "2"}, "-1/3", content.lang()); });
+            draw([&] { return ml::matrixTool(op, flat, flat, {"1", "3"}, "2", content.lang()); });
+            draw([&] { return ml::matrixTool(op, {{"1", "2", "3"}, {"0", "0", "0"}}, {{"1", "2", "3"}, {"4", "5", "6"}}, {"1", "0"}, "2", content.lang()) ; });
+            if (std::string(op) != "rank") continue;
+            draw([&] { return ml::matrixTool(op, {{"0"}}, {{"0"}}, {"0"}, "2", content.lang()); });
+        }
+        for (const char* op : {"sum", "dif", "k", "dot", "cross", "norm", "ang", "proj"}) {
+            draw([&] { return ml::vectorTool(op, {"3", "1"}, {"1", "2"}, "2", content.lang()); });
+            draw([&] { return ml::vectorTool(op, {"1", "0", "2"}, {"-2", "5", "1"}, "1/2", content.lang()); });
+            draw([&] { return ml::vectorTool(op, {"0", "0"}, {"0", "0"}, "x", content.lang()); });
+        }
         for (const std::string& key : content.lang().missing) errors << language + " sem tradução: " + QString::fromStdString(key);
     }
     errors.removeDuplicates();

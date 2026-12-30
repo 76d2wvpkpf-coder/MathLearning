@@ -7,13 +7,15 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QStackedWidget>
+#include <QTabBar>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <memory>
 
 #include "graph.h"
 #include "mathtext.h"
-#include "ml/cas.h"
+#include "toolsview.h"
 
 namespace app {
 namespace {
@@ -149,7 +151,37 @@ QWidget* drawing(const ml::Sketch& sketch) {
 
 }  // namespace
 
-QWidget* makeCalculator(const Content& content) {
+void showError(QVBoxLayout* out, const char* message) {
+    auto* error = new QLabel(QString::fromUtf8(message));
+    error->setWordWrap(true);
+    error->setObjectName("error");
+    out->addWidget(error);
+}
+
+void showCalculation(QVBoxLayout* out, const ml::Calculation& result, const ml::Lang& lang) {
+    const auto tr = [&lang](const char* key) { return qs(lang.tr(key)); };
+    if (!result.answer.empty()) {
+        out->addWidget(heading(tr("Resposta")));
+        out->addWidget(picture(result.answer), 0, Qt::AlignLeft);
+    }
+    if (result.graph) out->addWidget(drawing(*result.graph));
+    if (!result.note.empty()) {
+        auto* note = new QLabel(qs(result.note));
+        note->setWordWrap(true);
+        out->addWidget(note);
+    }
+    if (result.plane) {
+        auto* note = new QLabel(tr("No plano complexo: a parte real na horizontal, a imaginária na vertical."));
+        note->setWordWrap(true);
+        out->addWidget(note);
+        out->addWidget(drawing(*result.plane));
+    }
+    for (const ml::Section& part : result.sections) out->addWidget(section(part));
+}
+
+namespace {
+
+QWidget* expressionPage(const Content& content) {
     auto* scroll = new QScrollArea;
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
@@ -211,33 +243,11 @@ QWidget* makeCalculator(const Content& content) {
         layout->insertWidget(layout->count() - 1, state->results);
         std::vector<std::string> expressions;
         for (const Row& row : state->rows) expressions.push_back(row.input->text().toStdString());
-        ml::Calculation result;
         try {
-            result = ml::calculate(expressions, texts->lang());
+            showCalculation(out, ml::calculate(expressions, texts->lang()), texts->lang());
         } catch (const std::exception& problem) {
-            auto* error = new QLabel(QString::fromUtf8(problem.what()));
-            error->setWordWrap(true);
-            error->setObjectName("error");
-            out->addWidget(error);
-            return;
+            showError(out, problem.what());
         }
-        if (!result.answer.empty()) {
-            out->addWidget(heading(tr("Resposta")));
-            out->addWidget(picture(result.answer), 0, Qt::AlignLeft);
-        }
-        if (result.graph) out->addWidget(drawing(*result.graph));
-        if (!result.note.empty()) {
-            auto* note = new QLabel(qs(result.note));
-            note->setWordWrap(true);
-            out->addWidget(note);
-        }
-        if (result.plane) {
-            auto* note = new QLabel(tr("No plano complexo: a parte real na horizontal, a imaginária na vertical."));
-            note->setWordWrap(true);
-            out->addWidget(note);
-            out->addWidget(drawing(*result.plane));
-        }
-        for (const ml::Section& part : result.sections) out->addWidget(section(part));
     };
 
     const auto reveal = [=, state = state.get()] {
@@ -338,6 +348,31 @@ QWidget* makeCalculator(const Content& content) {
     QObject::connect(page, &QObject::destroyed, [state, run] {});
     if (!state->rows.first().input->text().isEmpty()) (*run)();
     return scroll;
+}
+
+}  // namespace
+
+QWidget* makeCalculator(const Content& content) {
+    auto* box = new QWidget;
+    auto* layout = new QVBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* tabs = new QTabBar;
+    tabs->setDrawBase(false);
+    tabs->setExpanding(false);
+    auto* pages = new QStackedWidget;
+    for (const char* name : {"Expressão", "Polinómios", "Matrizes", "Vetores"}) tabs->addTab(qs(content.lang().tr(name)));
+    pages->addWidget(expressionPage(content));
+    pages->addWidget(makePolynomials(content));
+    pages->addWidget(makeMatrices(content));
+    pages->addWidget(makeVectors(content));
+    layout->addWidget(tabs, 0, Qt::AlignLeft);
+    layout->addWidget(pages, 1);
+    QObject::connect(tabs, &QTabBar::currentChanged, pages, [pages](int index) {
+        pages->setCurrentIndex(index);
+        QSettings().setValue("calcTab", index);
+    });
+    tabs->setCurrentIndex(QSettings().value("calcTab", 0).toInt());
+    return box;
 }
 
 }  // namespace app

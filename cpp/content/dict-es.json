@@ -1042,5 +1042,7 @@
 "seno hiperbólico": "seno hiperbólico",
 "logarítmica": "logarítmica",
 "Queremos resolver $⟨0⟩⟨1⟩⟨2⟩$.": "Queremos resolver $⟨0⟩⟨1⟩⟨2⟩$.",
-"Integral": "Integral"
+"Integral": "Integral",
+"Os números ficaram grandes demais para contas exatas.": "Los números se hicieron demasiado grandes para cálculos exactos.",
+"A matriz não pode estar vazia.": "La matriz no puede estar vacía."
 }

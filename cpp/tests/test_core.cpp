@@ -12,6 +12,7 @@
 #include "ml/expr.h"
 #include "ml/quiz.h"
 #include "ml/statistics.h"
+#include "ml/tools.h"
 
 static int failures = 0;
 #define CHECK(condition)                                                             \
@@ -57,7 +58,27 @@ static void testCalculator() {
     for (const char* wrong : {"", "2+", "x = = 2", "lim(x)", "C(5)"}) CHECK_THROWS(ml::calculate({wrong}, ml::Lang{}));
 }
 
+static void testTools() {
+    const ml::Lang pt;
+    const auto has = [](const ml::Calculation& r, const char* part) {
+        if (r.answer.find(part) == std::string::npos) std::cerr << r.answer << '\n';
+        return r.answer.find(part) != std::string::npos;
+    };
+    CHECK(has(ml::polynomialTool("roots", "x^3 - 2x^2 - 5x + 6", "", "", pt), "$3$"));
+    CHECK(has(ml::polynomialTool("val", "x^2 + 1", "", "1/2", pt), "\\tfrac{5}{4}"));
+    CHECK(has(ml::polynomialTool("div", "x^2 - 1", "x - 1", "", pt), "$x + 1$"));
+    const ml::Cells a{{"2", "1", "-1"}, {"-3", "-1", "2"}, {"-2", "1", "2"}};
+    CHECK(has(ml::matrixTool("det", a, a, {}, "", pt), "= -1$"));
+    CHECK(has(ml::matrixTool("sys", a, a, {"8", "-11", "-3"}, "", pt), "$x = 2$, &nbsp; $y = 3$, &nbsp; $z = -1$"));
+    CHECK(has(ml::vectorTool("dot", {"3", "1"}, {"1", "2"}, "", pt), "= 5$"));
+    CHECK(has(ml::vectorTool("cross", {"1", "0", "0"}, {"0", "1", "0"}, "", pt), "(0;\\,0;\\,1)"));
+    CHECK_THROWS(ml::matrixTool("det", {{"1", "2"}}, {}, {}, "", pt));
+    CHECK_THROWS(ml::vectorTool("dot", {"a", "1"}, {"1", "1"}, "", pt));
+    CHECK_THROWS(ml::polynomialTool("sum", "sin(x)", "x", "", pt));
+}
+
 int main() {
+    testTools();
     testCalculator();
     CHECK(near(value("2+3*4"), 14));
     CHECK(near(value("-x^2", 3), -9));

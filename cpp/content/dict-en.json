@@ -1076,5 +1076,7 @@
 "Exemplos:": "Examples:",
 "Integral": "Integral",
 "pi": "pi",
-"Δ negativo": "Δ negative"
+"Δ negativo": "Δ negative",
+"Os números ficaram grandes demais para contas exatas.": "The numbers got too large for exact arithmetic.",
+"A matriz não pode estar vazia.": "The matrix cannot be empty."
 }

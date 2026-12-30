@@ -32,6 +32,7 @@ struct Sketch {
     std::optional<std::pair<double, double>> vertex{};
     std::vector<std::pair<double, double>> holes{};      // pontos em branco (buracos)
     std::size_t dashFrom = static_cast<std::size_t>(-1);  // as curvas a partir desta vão tracejadas
+    std::vector<std::string> labels{};                   // nomes dos primeiros pontos
 };
 
 /// Uma pergunta já escrita no idioma pedido; as fórmulas vêm entre $…$.

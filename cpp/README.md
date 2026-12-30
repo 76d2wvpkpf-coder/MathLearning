@@ -54,6 +54,5 @@ As frases da interface C++ e das perguntas estão em `content/ui.json`.
 Feito: os 35 temas com Introdução e Teoria; explorar as funções e as tabelas de verdade;
 testes de 5 temas (1.º e 2.º grau, contagem, combinações, tabelas de verdade).
 
-Falta: o separador Explorar nos restantes temas, os separadores de polinómios, matrizes e
-vetores em «Calcular expressão», o editor de fórmulas dentro do caderno, as animações do
+Falta: o separador Explorar nos restantes temas, o editor de fórmulas dentro do caderno, as animações do
 lápis e os tipos de letra do caderno.

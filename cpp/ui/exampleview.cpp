@@ -151,6 +151,7 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
         if (graph) {
             graph->setFixedSize(560, 340);
             graph->draw(*resolution.graph);
+            graph->offerDetails();
         }
         if (!animate) return;
         title->show();

@@ -30,6 +30,7 @@ QWidget* functionExplorer(const Function& function, const std::string& topic, co
     auto* formula = new QLabel("y = " + QString(function.expression).replace("^2", "²").replace("^3", "³").remove('*'));
     formula->setObjectName("note");
     auto* graph = new Graph;
+    graph->offerDetails();
     layout->addWidget(formula);
     layout->addWidget(graph, 1);
     // no logaritmo a inversa (a exponencial, a azul) faz parte da matéria e está sempre à vista
@@ -136,6 +137,7 @@ struct LabPage {
         for (std::size_t i = 0; i < std::max(drawn.size(), view.graphs.size()); ++i) {
             if (i == drawn.size()) {
                 auto* graph = new Graph;
+                graph->offerDetails();
                 graph->setFixedSize(660, 400);
                 graphs->addWidget(graph);
                 drawn.push_back(graph);

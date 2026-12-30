@@ -1,4 +1,5 @@
 // Testes do core, sem bibliotecas externas: cada CHECK que falha é impresso e o programa devolve 1.
+#include "ml/analysis.h"
 #include <clocale>
 #include "ml/speech.h"
 #include "ml/plaintext.h"
@@ -195,6 +196,18 @@ static void testSymbolsAndGeneral() {
     CHECK(list.size() == 12);
 }
 
+static void testAnalysis() {
+    const auto parabola = ml::analyse([](double x) { return x * x - 2 * x - 3; }, -6, 6);
+    CHECK(parabola.zeros == (std::vector<double>{-1, 3}));
+    CHECK(parabola.minima.size() == 1 && parabola.minima[0].first == 1 && parabola.minima[0].second == -4);
+    CHECK(parabola.falling.size() == 1 && parabola.rising.size() == 1);
+    const auto inverse = ml::analyse([](double x) { return 1 / x; }, -6, 6);
+    CHECK(inverse.poles == std::vector<double>{0} && inverse.domain.size() == 2);
+    CHECK(inverse.horizontal == std::vector<double>{0} && inverse.parity == "odd");
+    const auto root = ml::analyse([](double x) { return std::sqrt(x); }, -6, 6);
+    CHECK(root.poles.empty() && root.domain.size() == 1 && root.zeros == std::vector<double>{0});
+}
+
 int main() {
     testSymbolsAndGeneral();
     testLabs();
@@ -202,6 +215,7 @@ int main() {
     testMathEdit();
     testGraphTools();
     testSpeech();
+    testAnalysis();
     testCalculator();
     CHECK(near(value("2+3*4"), 14));
     CHECK(near(value("-x^2", 3), -9));

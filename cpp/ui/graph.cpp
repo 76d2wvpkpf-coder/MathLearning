@@ -1,4 +1,7 @@
 #include "graph.h"
+#include <QPushButton>
+#include "details.h"
+#include "ml/analysis.h"
 
 #include <QCheckBox>
 #include <QLabel>
@@ -214,6 +217,48 @@ void Graph::paintInverse(QPainter& p, double x0, double x1, double y0, double y1
 
 void Graph::setVertex(std::optional<QPointF> vertex) {
     vertex_ = vertex;
+    update();
+}
+
+void Graph::offerDetails() {
+    if (more_ || quiet_ || !language) return;
+    more_ = new QPushButton(QString::fromStdString("⤢ " + language->L("Detalhes", "Details", "Detalles")), this);
+    more_->setCursor(Qt::PointingHandCursor);
+    more_->setStyleSheet("padding: 2px 10px; min-height: 22px; font-size: 14px;");
+    more_->adjustSize();
+    more_->move(width() - more_->width() - 8, height() - more_->height() - 8);
+    connect(more_, &QPushButton::clicked, this, [this] { showDetails(this, *language); });
+    if (isVisible()) more_->show();
+}
+
+void Graph::resizeEvent(QResizeEvent*) {
+    if (more_) more_->move(width() - more_->width() - 8, height() - more_->height() - 8);
+}
+
+void Graph::mirror(const Graph& other) {
+    sketch_ = other.sketch_;
+    marks_ = other.marks_;
+    vertex_ = other.vertex_;
+    centre_ = other.centre_;
+    start_ = other.start_;
+    ratio_ = other.ratio_;
+    inverse_ = other.inverse_;
+    inverseColour_ = other.inverseColour_;
+    // no lado mais curto vê-se o mesmo que no gráfico pequeno
+    span_ = home_ = other.span_;
+    traced_ = true;
+    progress_ = 1;
+    findBranch();
+    update();
+}
+
+std::pair<double, double> Graph::range() const {
+    return {centre_.x() - width() / 2.0 / unit(), centre_.x() + width() / 2.0 / unit()};
+}
+
+void Graph::setProbe(std::optional<double> x, int curve) {
+    probe_ = x;
+    probeCurve_ = curve;
     update();
 }
 
@@ -498,7 +543,24 @@ void Graph::paintEvent(QPaintEvent*) {
         const auto& [x, y] = sketch_.points[i];
         where = spots_.insert(where, {x, y, false, i < sketch_.labels.size() ? QString::fromStdString(sketch_.labels[i]) : QString()}) + 1;
     }
+    if (probe_ && probeCurve_ < static_cast<int>(sketch_.functions.size())) {
+        const auto& f = sketch_.functions[probeCurve_];
+        const double y = f(*probe_), m = ml::slope(f, *probe_);
+        if (std::isfinite(y)) {
+            const double half = (x1 - x0) * .18;
+            p.setPen(QPen(t.green, 2.5, Qt::SolidLine, Qt::RoundCap));
+            if (std::isfinite(m)) p.drawLine(screen(*probe_ - half, y - m * half), screen(*probe_ + half, y + m * half));
+            p.setPen(Qt::NoPen);
+            p.setBrush(t.green);
+            p.drawEllipse(screen(*probe_, y), 6, 6);
+        }
+    }
     if (focus_ && progress_ >= 1) paintFocus(p);
+    // a vista mudou: os detalhes refazem as contas (fora do desenho)
+    if (viewChanged && range() != seen_) {
+        seen_ = range();
+        QTimer::singleShot(0, this, [this] { viewChanged(); });
+    }
     // o lápis (e a régua, enquanto traça os eixos) ficam por cima de tudo
     // à espera de que a página acabe de ser escrita, o gráfico é só a quadrícula
     if (progress_ > 0 && progress_ < 1) {

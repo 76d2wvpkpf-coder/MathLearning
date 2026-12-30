@@ -11,6 +11,8 @@
 #include "ml/lang.h"
 #include "ml/quiz.h"
 
+class QPushButton;
+
 namespace app {
 
 /// Idioma em que os gráficos descrevem o ponto escolhido (vale para todos).
@@ -34,9 +36,22 @@ public:
     void setQuiet() { quiet_ = true; }
     std::function<void()> changed;  // o gráfico passou a mostrar outra função
 
+    // ---- vista de detalhes (details.cpp) ----
+    /// Põe o botão «Detalhes» no canto; nunca nas perguntas.
+    void offerDetails();
+    /// Mostra o mesmo que `other`, na mesma vista, sem voltar a traçar.
+    void mirror(const Graph& other);
+    const ml::Sketch& sketch() const { return sketch_; }
+    /// Os valores de x nas margens esquerda e direita.
+    std::pair<double, double> range() const;
+    /// Um ponto sobre uma curva, com a reta tangente.
+    void setProbe(std::optional<double> x, int curve = 0);
+    std::function<void()> viewChanged;  // arrastou-se ou ampliou-se
+
 protected:
     void paintEvent(QPaintEvent*) override;
     void showEvent(QShowEvent*) override;
+    void resizeEvent(QResizeEvent*) override;
     void wheelEvent(QWheelEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
@@ -67,6 +82,10 @@ private:
     void paintInverse(QPainter& p, double x0, double x1, double y0, double y1);
 
     ml::Sketch sketch_;
+    QPushButton* more_ = nullptr;
+    std::optional<double> probe_;
+    int probeCurve_ = 0;
+    std::pair<double, double> seen_{0, 0};
     bool marks_ = true;      // assinala os pontos nos eixos e lê o valor debaixo do rato
     std::optional<QPointF> vertex_;
     double span_ = 6, home_ = 6;  // metade da altura visível (agora e ao repor)

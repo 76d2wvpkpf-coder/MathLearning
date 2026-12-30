@@ -162,6 +162,7 @@ QWidget* section(const ml::Section& part) {
 
 Graph* drawing(const ml::Sketch& sketch) {
     auto* graph = new Graph;
+    graph->offerDetails();
     graph->setFixedSize(660, 420);
     graph->draw(sketch);
     return graph;

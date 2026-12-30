@@ -111,6 +111,11 @@ private:
         return found == words_.end() ? none : found->second;
     }
     std::string peek() const { return i_ < tk_.size() ? tk_[i_] : std::string(); }
+    std::string spelled(const std::string& t) const {
+        if (lang_ != "pt" || !one(t)) return t;
+        const auto found = speech::letters.find(std::string(1, static_cast<char>(std::tolower(static_cast<unsigned char>(t[0])))));
+        return found == speech::letters.end() ? t : found->second;
+    }
     void skip() {
         if (i_ < tk_.size()) ++i_;
     }
@@ -243,7 +248,7 @@ private:
         if (t == "(") {
             const std::string inner = list({")"});
             skip();
-            const bool named = (previous.size() == 1 && std::string("fghpqPQ").find(previous[0]) != std::string::npos) ||
+            const bool named = among(previous, {"f", "g", "h", "p", "q", "P", "Q", "éfe", "gê", "agá", "pê", "quê"}) ||
                                (previous.size() > w("prime").size() && previous.compare(previous.size() - w("prime").size() - 1, std::string::npos, " " + w("prime")) == 0);
             if (named) return w("of") + " " + (few(inner) ? inner : bracketed(inner));
             return ", " + bracketed(inner);
@@ -258,10 +263,10 @@ private:
         if (integral_ && t == "d" && one(peek())) {
             const std::string x = peek();
             skip();
-            return ", " + w("wrt") + " " + x;
+            return ", " + w("wrt") + " " + spelled(x);
         }
         if (!w(t).empty()) return w(t);
-        if (t[0] != '\\') return t;
+        if (t[0] != '\\') return spelled(t);
         return command(t.substr(1));
     }
 
@@ -272,7 +277,7 @@ private:
             std::smatch variable;
             if (std::regex_match(top, d) && std::regex_match(bottom, variable, dx)) {
                 const std::string inner = argument();
-                return w("deriv") + " " + variable[1].str() + ", " + w("of") + (inner.empty() ? "" : " " + inner);
+                return w("deriv") + " " + spelled(variable[1].str()) + ", " + w("of") + (inner.empty() ? "" : " " + inner);
             }
             const std::string a = speakMath(top, code_), b = speakMath(bottom, code_);
             if (simple(a) && simple(b)) return a + " " + w("over") + " " + b;
@@ -345,13 +350,13 @@ private:
             if (peek() == "{") raw();
             return "";
         }
-        if (c == "exponentialE") return "e";
+        if (c == "exponentialE") return spelled("e");
         if (c == "imaginaryI") return "i";
         if (c == "differentialD") {
-            if (!integral_ || !one(peek())) return "d";
+            if (!integral_ || !one(peek())) return spelled("d");
             const std::string x = peek();
             skip();
-            return ", " + w("wrt") + " " + x;
+            return ", " + w("wrt") + " " + spelled(x);
         }
         if (c == "lvert") {
             const std::string inner = list({"\\rvert"});
@@ -381,12 +386,12 @@ private:
 
 /// Concordâncias: «a, b pertencem», «igual à fração».
 std::string agree(std::string s, const std::string& lang) {
-    static const std::regex pt(R"((\S, \S) pertence a)"), es(R"((\S, \S) pertenece a)"), en(R"((\S, \S) belongs to)");
+    static const std::regex pt(R"((\S+, \S+) pertence a)"), es(R"((\S, \S) pertenece a)"), en(R"((\S, \S) belongs to)");
     if (lang == "es") return std::regex_replace(s, es, "$1 pertenecen a");
     if (lang == "en") return std::regex_replace(s, en, "$1 belong to");
     replaceAll(s, " de a fração", " da fração");
     replaceAll(s, "igual a a fração", "igual à fração");
-    replaceAll(s, "igual a a ", "igual a, a ");
+    replaceAll(s, "igual a á ", "igual a, á ");
     return std::regex_replace(s, pt, "$1 pertencem a");
 }
 
@@ -410,7 +415,7 @@ std::string speakMath(const std::string& latex, const std::string& code) {
     static const std::regex arrow(R"(^\s*([a-zA-Z])\s*(?::|\\colon)([^:]+?)\\(?:to|rightarrow)(?![a-zA-Z])([\s\S]+)$)");
     std::smatch m;
     if (std::regex_match(latex, m, arrow))
-        return m[1].str() + ", " + table(lang).at("from") + " " + speakMath(m[2].str(), code) + " " + table(lang).at("map") + " " + speakMath(m[3].str(), code);
+        return speakMath(m[1].str(), code) + ", " + table(lang).at("from") + " " + speakMath(m[2].str(), code) + " " + table(lang).at("map") + " " + speakMath(m[3].str(), code);
     return agree(Reader(latex, code).all(), lang);
 }
 
@@ -442,7 +447,7 @@ std::string speakText(const std::string& html, const std::string& code) {
     // pontos repetidos
     static const std::regex dots(R"(([.,;:!?])(\s*\.)+)");
     text = std::regex_replace(tidy(text), dots, "$1");
-    static const std::regex with(R"((\bcom [a-z](?:, [a-z])*) pertencem a)");
+    static const std::regex with(R"((\bcom \S{1,4}(?:, \S{1,4})*) pertencem a)");
     text = std::regex_replace(text, with, "$1 pertencentes a");
     while (text.size() > 1 && (text[0] == '.' || text[0] == ' ')) text.erase(0, 1);
     return text;

@@ -49,8 +49,8 @@ static bool answers(const std::string& input, const std::string& part) {
 }
 
 static void testSpeech() {
-    CHECK(ml::speakMath("x^2 - 5x + 6 = 0", "pt-PT") == "x ao quadrado menos 5 x mais 6 igual a 0");
-    CHECK(ml::speakMath("\\lim_{x\\to 0}\\frac{\\sin x}{x}", "pt-PT") == "limite, quando x tende para 0, da fração com numerador seno de x, e denominador x");
+    CHECK(ml::speakMath("x^2 - 5x + 6 = 0", "pt-PT") == "xis ao quadrado menos 5 xis mais 6 igual a 0");
+    CHECK(ml::speakMath("\\lim_{x\\to 0}\\frac{\\sin x}{x}", "pt-PT") == "limite, quando xis tende para 0, da fração com numerador seno de xis, e denominador xis");
     CHECK(ml::speakMath("f: \\mathbb{R}\\to\\mathbb{R}", "en") == "f, from R to R");
     CHECK(ml::speakText("<p>Se $\\Delta&lt;0$, não há <b>zeros</b>.</p>", "pt-PT") == "Se delta menor que 0, não há zeros.");
 }

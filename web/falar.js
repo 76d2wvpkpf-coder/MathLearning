@@ -15,6 +15,8 @@ const FALA = (() => {
   const GREEK_EN = { teta: "theta", alfa: "alpha", gama: "gamma", miu: "mu", épsilon: "epsilon", fi: "phi", ómega: "omega" };
   const FUNCTIONS = ["sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "ln", "log", "exp", "max", "min", "gcd"];
   const ALIAS = { sen: "sin", tg: "tan", cotg: "cot", cosec: "csc", arcsin: "arc sin", arccos: "arc cos", arctan: "arc tan" };
+  /* em português, as letras das fórmulas dizem-se pelo nome: a voz não as confunde com palavras */
+  const LETTERS = { a: "á", b: "bê", c: "cê", d: "dê", e: "é", f: "éfe", g: "gê", h: "agá", j: "jota", k: "capa", l: "éle", m: "éme", n: "éne", o: "ó", p: "pê", q: "quê", r: "érre", s: "ésse", t: "tê", v: "vê", w: "dâblio", x: "xis", y: "ípsilon", z: "zê" };
   const SKIP = ["mleft", "mright", "big", "Big", "bigl", "bigr", "displaystyle", "limits", "nolimits", "textstyle", "left", "right"];
   const WRAP = ["mathrm", "textbf", "mathbf", "mathit", "boldsymbol", "boxed", "underline"];
 
@@ -23,7 +25,7 @@ const FALA = (() => {
 
   /* concordâncias: «a, b pertencem», «igual à fração» */
   function agree(s, lang) {
-    if (lang === "pt") return s.replace(/\bde a fração/g, "da fração").replace(/igual a a fração/g, "igual à fração").replace(/igual a a(?= )/g, "igual a, a").replace(/(\S, \S) pertence a/g, "$1 pertencem a");
+    if (lang === "pt") return s.replace(/\bde a fração/g, "da fração").replace(/igual a a fração/g, "igual à fração").replace(/igual a á(?= )/g, "igual a, á").replace(/(\S+, \S+) pertence a/g, "$1 pertencem a");
     if (lang === "es") return s.replace(/(\S, \S) pertenece a/g, "$1 pertenecen a");
     return s.replace(/(\S, \S) belongs to/g, "$1 belong to");
   }
@@ -33,6 +35,7 @@ const FALA = (() => {
     const lang = short(code), w = WORDS[lang];
     const tk = String(latex).match(/\\[a-zA-Z]+|\\.|[0-9]+(?:(?:\{,\}|[.,])[0-9]+)*|\{,\}|\s+|[\s\S]/g) || [];
     let i = 0, integral = false;
+    const letter = t => lang === "pt" && /^[a-zA-Z]$/.test(t) ? LETTERS[t.toLowerCase()] || t : t;
     const blank = () => { while (/^\s+$/.test(tk[i] || "") || tk[i] === "\\," || tk[i] === "\\;" || tk[i] === "\\!") i++; };
     const simple = s => s.split(" ").length <= 1 || new RegExp(`^\\S+ (${w.square}|${w.cube})$`).test(s);
     const few = s => s.split(" ").length <= 3;
@@ -92,20 +95,20 @@ const FALA = (() => {
       if (t === ":") return ",";
       if (t === "(") {
         const inner = list([")"]); i++;
-        if (/^[fghpqPQ]$/.test(previous) || previous.endsWith(" " + w.prime)) return `${w.of} ${few(inner) ? inner : `${w.open}, ${inner}, ${w.close},`}`;
+        if (/^([fghpqPQ]|éfe|gê|agá|pê|quê)$/.test(previous) || previous.endsWith(" " + w.prime)) return `${w.of} ${few(inner) ? inner : `${w.open}, ${inner}, ${w.close},`}`;
         return `, ${w.open}, ${inner}, ${w.close},`;
       }
       if (t === "[") return `, ${w.sopen},`;
       if (t === "]") return `, ${w.sclose},`;
       if (t === "|") { const inner = list(["|"]); i++; return `${w.abs} ${inner},`; }
-      if (integral && t === "d" && /^[a-z]$/i.test(tk[i] || "")) return `, ${w.wrt} ${tk[i++]}`;
+      if (integral && t === "d" && /^[a-z]$/i.test(tk[i] || "")) return `, ${w.wrt} ${letter(tk[i++])}`;
       if (w[t]) return w[t];
-      if (t[0] !== "\\") return t;
+      if (t[0] !== "\\") return letter(t);
       const c = t.slice(1);
       if (/^[dtc]?frac$/.test(c)) {
         const top = raw(), bottom = raw();
         const d = /^\s*(d|\\differentialD)\s*$/.test(top) && bottom.match(/^\s*(?:d|\\differentialD)\s*([a-zA-Z])\s*$/);
-        if (d) { const inner = argument(); return `${w.deriv} ${d[1]}, ${w.of}${inner ? " " + inner : ""}`; }
+        if (d) { const inner = argument(); return `${w.deriv} ${letter(d[1])}, ${w.of}${inner ? " " + inner : ""}`; }
         const a = math(top, code), b = math(bottom, code);
         return simple(a) && simple(b) ? `${a} ${w.over} ${b}` : `${w.frac} ${a}, ${w.den} ${b},`;
       }
@@ -145,9 +148,9 @@ const FALA = (() => {
         return /matrix|array/.test(kind) ? `${w.matrix}, ${said.map((r, k) => `${w.row} ${k + 1}: ${r}`).join("; ")}.` : said.join("; ") + ".";
       }
       if (c === "placeholder") { blank(); if (tk[i] === "{") raw(); return ""; }
-      if (c === "exponentialE") return "e";
+      if (c === "exponentialE") return letter("e");
       if (c === "imaginaryI") return "i";
-      if (c === "differentialD") return integral && /^[a-z]$/i.test(tk[i] || "") ? `, ${w.wrt} ${tk[i++]}` : "d";
+      if (c === "differentialD") return integral && /^[a-z]$/i.test(tk[i] || "") ? `, ${w.wrt} ${letter(tk[i++])}` : letter("d");
       if (c === "lvert") { const inner = list(["\\rvert"]); i++; return `${w.abs} ${inner},`; }
       if (c === "{") return `, ${w.bopen},`;
       if (c === "}") return `, ${w.bclose},`;
@@ -170,7 +173,7 @@ const FALA = (() => {
     }
     /* f: A → B lê-se «f, de A para B» */
     const arrow = String(latex).match(/^\s*([a-zA-Z])\s*(?::|\\colon)([^:]+?)\\(?:to|rightarrow)(?![a-zA-Z])([\s\S]+)$/);
-    if (arrow) return `${arrow[1]}, ${w.from} ${math(arrow[2], code)} ${w.map} ${math(arrow[3], code)}`;
+    if (arrow) return `${math(arrow[1], code)}, ${w.from} ${math(arrow[2], code)} ${w.map} ${math(arrow[3], code)}`;
     let all = "";
     while (i < tk.length) { all += " " + list([]); i++; }
     return agree(tidy(all), lang);
@@ -207,7 +210,7 @@ const FALA = (() => {
     box.querySelectorAll("math-field").forEach(k => k.remove());
     box.querySelectorAll("p, li, h1, h2, h3, div, tr, br").forEach(n => n.after(". "));
     box.querySelectorAll("td, th").forEach(n => n.after(", "));
-    return tidy(prose(box.textContent, code).replace(/\u0001(\d+)\u0001/g, (_, k) => ` ${said[k]} `).replace(/([.,;:!?])(\s*\.)+/g, "$1")).replace(/(\bcom [a-z](?:, [a-z])*) pertencem a/g, "$1 pertencentes a");
+    return tidy(prose(box.textContent, code).replace(/\u0001(\d+)\u0001/g, (_, k) => ` ${said[k]} `).replace(/([.,;:!?])(\s*\.)+/g, "$1")).replace(/(\bcom \S{1,3}(?:, \S{1,3})*) pertencem a/g, "$1 pertencentes a");
   }
   function lang() { return document.documentElement.lang || "pt-PT"; }
   /* a voz precisa do país: «en» e «es» não chegam */

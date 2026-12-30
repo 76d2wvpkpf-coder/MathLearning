@@ -2,6 +2,9 @@
 #include <QTimer>
 #include <QApplication>
 #include "writing.h"
+#ifdef ML_GPU
+#include "gputurn.h"
+#endif
 
 #include <QImage>
 #include <QLinearGradient>
@@ -545,7 +548,12 @@ private:
 
 }  // namespace
 
-void turnPage(QWidget* sheet, const QPixmap& before) { new PageTurn(sheet, before); }
+void turnPage(QWidget* sheet, const QPixmap& before) {
+#ifdef ML_GPU
+    if (turnPageOnGpu(sheet, before, sheetPage(sheet->rect()), theme().card, theme().night)) return;
+#endif
+    new PageTurn(sheet, before);
+}
 
 namespace {
 

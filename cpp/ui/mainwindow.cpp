@@ -1,5 +1,8 @@
 #include "speaking.h"
 #include "mainwindow.h"
+#ifdef ML_GPU
+#include "gputurn.h"
+#endif
 
 #include <QApplication>
 #include <QDate>
@@ -43,6 +46,9 @@ QLabel* headerIcon(const QString& name) {
 }  // namespace
 
 MainWindow::MainWindow(Content& content, const QString& language) : content_(content) {
+#ifdef ML_GPU
+    prepareGpu(this);  // antes de a janela aparecer
+#endif
     setWindowTitle("MathLearning");
     resize(1240, 840);
 

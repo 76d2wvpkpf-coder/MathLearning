@@ -1,4 +1,6 @@
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets PrintSupport Svg)
+# as animações na GPU; sem estes módulos, desenham-se no processador como antes
+find_package(Qt6 6.4 QUIET COMPONENTS OpenGL OpenGLWidgets)
 
 # MicroTeX desenha as fórmulas LaTeX (licença MIT). Versão fixa para compilações iguais.
 include(FetchContent)
@@ -29,6 +31,11 @@ add_executable(mathlearning
   mainwindow.cpp)
 target_include_directories(mathlearning PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(mathlearning PRIVATE mlcore LaTeX Qt6::Widgets Qt6::Svg)
+if(Qt6OpenGLWidgets_FOUND AND Qt6OpenGL_FOUND)
+  target_sources(mathlearning PRIVATE gputurn.cpp)
+  target_link_libraries(mathlearning PRIVATE Qt6::OpenGL Qt6::OpenGLWidgets)
+  target_compile_definitions(mathlearning PUBLIC ML_GPU)
+endif()
 set_target_properties(mathlearning PROPERTIES WIN32_EXECUTABLE ON)
 
 # as texturas do caderno são as mesmas da versão web e vão dentro do programa

@@ -20,10 +20,14 @@ class Bounce : public QObject {
 public:
     explicit Bounce(QAbstractScrollArea* area) : QObject(area), area_(area) {
         setObjectName("bounce");
-        back_.setDuration(420);
-        back_.setEasingCurve(QEasingCurve::OutCubic);
+        // o tempo, em segundos, desde que a mola foi largada
+        back_.setStartValue(0.0);
+        back_.setEndValue(seconds);
+        back_.setDuration(int(seconds * 1000));
         connect(&back_, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
-            if (back_.state() == QAbstractAnimation::Running) show(v.toDouble());
+            if (back_.state() != QAbstractAnimation::Running) return;
+            const double t = v.toDouble();
+            show(t >= seconds ? 0 : (from_ + (speed_ + stiffness * from_) * t) * std::exp(-stiffness * t));
         });
         // um rato sem "largar os dedos": volta sozinho
         release_.setSingleShot(true);
@@ -37,13 +41,9 @@ public:
         if (phase == Qt::ScrollMomentum) {  // o embalo dá um só toque no fim
             if (spent_ || std::fabs(delta) < 1) return;
             spent_ = true;
-            const double to = std::clamp(delta * 1.6, -48.0, 48.0);
             raw_ = 0;
-            back_.stop();
-            back_.setStartValue(offset_);
-            back_.setKeyValueAt(.28, to);
-            back_.setEndValue(0.0);
-            back_.start();
+            // bate no limite com a velocidade que trazia: avança um pouco e volta, sem solavanco
+            spring(std::clamp(delta * 45, -1100.0, 1100.0));
             return;
         }
         spent_ = false;
@@ -71,20 +71,29 @@ public:
         release_.stop();
         raw_ = 0;
         if (offset_ == 0 || back_.state() == QAbstractAnimation::Running) return;
-        back_.stop();
-        back_.setKeyValues({{0.0, offset_}, {1.0, 0.0}});
-        back_.start();
+        spring(0);
     }
 
 private:
+    static constexpr double stiffness = 10.5;  // quanto maior, mais depressa volta
+    static constexpr double seconds = .75;
+
+    /// Uma mola que não passa do sítio (amortecimento crítico), a partir de onde a folha está.
+    void spring(double speed) {
+        back_.stop();
+        from_ = offset_;
+        speed_ = speed;
+        back_.start();
+    }
+
     double room() const { return std::max(160, area_->viewport()->height()); }
     double stretch(double raw) const {
         const double h = room(), x = std::fabs(raw);
-        return std::copysign((1 - 1 / (x * .55 / h + 1)) * h, raw);
+        return std::copysign((1 - 1 / (x * .46 / h + 1)) * h, raw);
     }
     double unstretch(double offset) const {
         const double h = room(), y = std::min(std::fabs(offset), h * .9);
-        return std::copysign((1 / (1 - y / h) - 1) * h / .55, offset);
+        return std::copysign((1 / (1 - y / h) - 1) * h / .46, offset);
     }
     void show(double offset) {
         QWidget* view = area_->viewport();
@@ -98,6 +107,7 @@ private:
     QTimer release_;
     QPoint home_;
     double raw_ = 0, offset_ = 0;
+    double from_ = 0, speed_ = 0;  // a mola: posição e velocidade ao ser largada
     bool spent_ = false;
 };
 

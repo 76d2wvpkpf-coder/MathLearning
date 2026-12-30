@@ -179,8 +179,8 @@ function rise(nodes) {
 let lastId = "";
 window.addEventListener("hashchange", () => {
   const id = route().id, change = () => { render(); if (id !== lastId) window.scrollTo(0, 0); lastId = id; };
-  /* entre páginas diferentes, a folha vira */
-  if (document.startViewTransition && !CALM.matches && id !== lastId) document.startViewTransition(change).ready.catch(() => {}); else change();
+  /* entre páginas diferentes, a folha enrola-se */
+  if (document.startViewTransition && !CALM.matches && id !== lastId) curlPage(change); else change();
 });
 window.addEventListener("resize", thumbs);
 lastId = route().id;

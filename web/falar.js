@@ -325,10 +325,9 @@ const FALA = (() => {
     playing.stopper = b;
   }
 
-  function add() {
-    const main = document.getElementById("main");
+  function add(main = document.getElementById("main")) {
     if (!main || !(native || synth)) return;
-    main.querySelectorAll(BLOCKS + ", math-field").forEach(el => {
+    main.querySelectorAll(BLOCKS + (main.id === "main" ? ", math-field" : ", section h3, .factos p")).forEach(el => {
       const field = el.tagName === "MATH-FIELD";
       const host = field ? el.parentElement : el;
       if (host.querySelector(":scope > .falar") || el.closest("button, a, label, summary, nav, .kgroup, .licao, .gloss, .hist, .copiar, .troca")) return;
@@ -343,7 +342,7 @@ const FALA = (() => {
       if (field) el.after(b); else host.appendChild(b);
     });
     const title = main.querySelector("h1");
-    if (title && !main.querySelector(".ler-tudo")) {
+    if (title && main.id === "main" && !main.querySelector(".ler-tudo")) {
       const all = document.createElement("button");
       all.type = "button"; all.className = "falar ler-tudo"; all.innerHTML = SPEAKER + "<span></span>";
       all.lastChild.textContent = L("Ler tudo", "Read all", "Leer todo");

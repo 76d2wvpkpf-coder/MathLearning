@@ -336,6 +336,11 @@ class Plot {
     host.classList.add("plot");
     host.innerHTML = `<canvas role="img" aria-label="${opt.label ||  tr("Gráfico da função")}"></canvas><div class="zoom"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button><button type="button" aria-label="Repor vista">⟲</button></div><div class="read"></div>`;
     this.cv = host.querySelector("canvas"); this.read = host.querySelector(".read");
+    /* o gráfico sozinho no ecrã (analise.js); nas perguntas não, que daria as respostas */
+    if (!this.opt.quiet && !this.opt.noDetail && typeof ANALISE !== "undefined") {
+      const more = host.appendChild(el(`<button type="button" class="ver-detalhes">⤢ ${L("Detalhes", "Details", "Detalles")}</button>`));
+      more.onclick = () => ANALISE.show(this);
+    }
     if (this.mode) this.invNote = inverseSwitch(this);
     const [zi, zo, zr] = host.querySelectorAll(".zoom button");
     zi.onclick = () => this.zoomTo(.6); zo.onclick = () => this.zoomTo(1 / .6); zr.onclick = () => this.reset();

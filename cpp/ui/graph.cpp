@@ -150,8 +150,12 @@ void Graph::showEvent(QShowEvent*) {
     if (traced_) return;
     traced_ = true;
     progress_ = 0;
-    pencil_.setDuration(static_cast<int>(2900 * pencilSlow()));
-    pencil_.start();
+    // primeiro escreve-se a página; só depois o gráfico
+    whenPageWritten(this, [this] {
+        if (progress_ >= 1) return;
+        pencil_.setDuration(static_cast<int>((sketch_.functions.empty() ? 1800 : 3600) * pencilSlow()));
+        pencil_.start();
+    });
 }
 
 QPointF Graph::screen(double x, double y) const {
@@ -226,9 +230,16 @@ void Graph::paintEvent(QPaintEvent*) {
     for (double k = std::ceil(x0 / step); k * step <= x1; ++k) p.drawLine(screen(k * step, y0), screen(k * step, y1));
     for (double k = std::ceil(y0 / stepY); k * stepY <= y1; ++k) p.drawLine(screen(x0, k * stepY), screen(x1, k * stepY));
     // primeiro os eixos, traçados à régua; só depois a curva
-    const bool ruled = !sketch_.functions.empty() && progress_ < 1;
-    const double axes = ruled ? std::min(1.0, progress_ / .24) : 1.0;
-    const double curveDone = ruled ? std::max(0.0, (progress_ - .24) / .76) : progress_;
+    const bool curves = !sketch_.functions.empty();
+    const bool ruled = curves && progress_ < .2;
+    const double axes = ruled ? progress_ / .2 : 1.0;
+    const double curveDone = std::clamp((progress_ - .2) / .45, 0.0, 1.0);
+    // depois das curvas o lápis faz os tracejados e marca os pontos
+    const double when = curves ? progress_ : .65 + .35 * progress_;
+    const auto phase = [when](double from, double to) { return std::clamp((when - from) / (to - from), 0.0, 1.0); };
+    const double lines = phase(.65, .79), guide = phase(.79, .895), dots = phase(.895, 1);
+    const auto upTo = [dots](std::size_t n) { return static_cast<std::size_t>(std::ceil(dots * n)); };
+    QPointF tip(-100, -100);
     p.setPen(QPen(t.muted, 1.4));
     const double acrossX = std::min(1.0, axes * 2), upY = std::max(0.0, axes * 2 - 1);
     p.drawLine(screen(x0, 0), screen(x0 + (x1 - x0) * acrossX, 0));
@@ -239,26 +250,25 @@ void Graph::paintEvent(QPaintEvent*) {
         if (k != 0) p.drawText(screen(0, k * stepY) + QPointF(6, 4), number(k * stepY));
 
     const QColor colours[] = {t.coral, t.blue, t.green, t.muted};
-    // sem curvas não há nada para o lápis traçar: o desenho aparece logo
-    const bool ready = progress_ >= 1 || sketch_.functions.empty();
-    if (ready && !sketch_.area.empty()) {
+    if (lines > 0 && !sketch_.area.empty()) {
         QPolygonF shape;
         for (const auto& [x, y] : sketch_.area) shape << screen(x, y);
         QColor fill = t.blue;
-        fill.setAlpha(46);
+        fill.setAlpha(static_cast<int>(46 * lines));
         p.setPen(Qt::NoPen);
         p.setBrush(fill);
         p.drawPolygon(shape);
     }
-    if (ready) {
+    if (lines > 0) {
         for (const ml::Segment& s : sketch_.segments) {
-            const QPointF a = screen(s.x0, s.y0), b = screen(s.x1, s.y1);
+            const QPointF a = screen(s.x0, s.y0), b = a + (screen(s.x1, s.y1) - a) * lines;
+            if (lines < 1) tip = b;
             if (s.width > 0) {
                 QColor fill = colours[s.colour % 4];
                 fill.setAlpha(70);
                 p.setPen(QPen(colours[s.colour % 4], 1));
                 p.setBrush(fill);
-                p.drawRect(QRectF(screen(s.x0 - s.width / 2, s.y0), screen(s.x0 + s.width / 2, s.y1)).normalized());
+                p.drawRect(QRectF(screen(s.x0 - s.width / 2, s.y0), screen(s.x0 + s.width / 2, s.y0 + (s.y1 - s.y0) * lines)).normalized());
                 continue;
             }
             p.setPen(QPen(colours[s.colour % 4], s.pen > 0 ? s.pen : s.arrow ? 3 : 2.2, s.dashed ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap));
@@ -274,7 +284,7 @@ void Graph::paintEvent(QPaintEvent*) {
     for (const auto& line : sketch_.dashed) {
         QPainterPath path;
         bool started = false;  // isEmpty() continua verdadeiro depois do primeiro moveTo
-        for (int px = 0; px <= width(); ++px) {
+        for (int px = 0; lines > 0 && px <= width() * lines; ++px) {
             const double y = line(x0 + px / unit());
             if (!std::isfinite(y)) {
                 started = false;
@@ -283,18 +293,18 @@ void Graph::paintEvent(QPaintEvent*) {
             if (!started) path.moveTo(screen(x0 + px / unit(), y));
             else path.lineTo(screen(x0 + px / unit(), y));
             started = true;
+            if (lines < 1 && rect().contains(path.currentPosition().toPoint())) tip = path.currentPosition();
         }
         p.setPen(QPen(t.muted, 1.6, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawPath(path);
     }
-    if (!sketch_.functions.empty()) {
-        QPointF tip(-100, -100);
+    if (curves && !ruled) {
         for (std::size_t curve = 0; curve < sketch_.functions.size(); ++curve) {
         QPainterPath path;
         bool drawing = false;
         double previous = 0;
-        const int end = ruled ? static_cast<int>(width() * curveDone) : width();
+        const int end = static_cast<int>(width() * curveDone);
         for (int px = 0; px <= end; ++px) {
             const double x = x0 + px / unit(), y = sketch_.functions[curve](x), tall = y1 - y0;
             // interrompe a linha onde a função não existe ou salta (assíntotas)
@@ -307,39 +317,33 @@ void Graph::paintEvent(QPaintEvent*) {
             else path.moveTo(at);
             drawing = true;
             previous = y;
-            if (rect().contains(at.toPoint())) tip = at;
+            if (curveDone < 1 && rect().contains(at.toPoint())) tip = at;
         }
         p.setPen(QPen(colours[curve % 4], 2.6, curve >= sketch_.dashFrom ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p.setBrush(Qt::NoBrush);
         p.drawPath(path);
         }
-        if (ruled && axes < 1) {
-            const bool vertical = axes >= .5;
-            const QPointF at = vertical ? screen(0, y0 + (y1 - y0) * upY) : screen(x0 + (x1 - x0) * acrossX, 0);
+        if (branch_ && lines > 0) {
             p.save();
-            p.translate(vertical ? QPointF(screen(0, 0).x(), height()) : QPointF(0, screen(0, 0).y()));
-            if (vertical) p.rotate(-90);
-            const double length = vertical ? height() : width();
-            p.setPen(QPen(QColor(120, 90, 30, 150), 1));
-            p.setBrush(QColor(240, 205, 110, 120));
-            p.drawRoundedRect(QRectF(4, 3, length - 8, 24), 3, 3);
-            for (int mark = 12; mark < length - 8; mark += 8) p.drawLine(QPointF(mark, 3), QPointF(mark, mark % 40 == 12 ? 13 : 8));
+            p.setClipRect(QRectF(0, 0, width() * lines, height()));
+            paintInverse(p, x0, x1, y0, y1);
             p.restore();
-            return drawPencil(p, at);
         }
-        if (progress_ < 1) return drawPencil(p, tip);
-        if (branch_) paintInverse(p, x0, x1, y0, y1);
 
-        if (vertex_) {
+        if (vertex_ && guide > 0) {
             const QPointF v = screen(vertex_->x(), vertex_->y()), onX = screen(vertex_->x(), 0), onY = screen(0, vertex_->y());
+            const QPointF down = v + (onX - v) * std::min(1.0, guide * 2), across = v + (onY - v) * std::max(0.0, guide * 2 - 1);
             p.setPen(QPen(t.blue, 1.8, Qt::DashLine));
-            p.drawLine(v, onX);
-            p.drawLine(v, onY);
-            p.setPen(Qt::NoPen);
-            p.setBrush(t.blue);
-            for (const QPointF& dot : {v, onX, onY}) p.drawEllipse(dot, 4.5, 4.5);
-            tag(p, onX + QPointF(-10, vertex_->y() < 0 ? -8 : 20), number(vertex_->x()), t.blue);
-            tag(p, onY + QPointF(vertex_->x() < 0 ? 8 : -34, 4), number(vertex_->y()), t.blue);
+            p.drawLine(v, down);
+            if (guide > .5) p.drawLine(v, across);
+            if (guide < 1) tip = guide > .5 ? across : down;
+            else {
+                p.setPen(Qt::NoPen);
+                p.setBrush(t.blue);
+                for (const QPointF& dot : {v, onX, onY}) p.drawEllipse(dot, 4.5, 4.5);
+                tag(p, onX + QPointF(-10, vertex_->y() < 0 ? -8 : 20), number(vertex_->x()), t.blue);
+                tag(p, onY + QPointF(vertex_->x() < 0 ? 8 : -34, 4), number(vertex_->y()), t.blue);
+            }
         }
 
         // onde a curva toca nos eixos: mudanças de sinal (e não os saltos) e x = 0
@@ -357,8 +361,9 @@ void Graph::paintEvent(QPaintEvent*) {
             if (std::fabs(value(low)) < 1e-5) marks.push_back({low, 0});
         }
         if (const double b = value(0); marks_ && std::isfinite(b)) marks.push_back({0, b});
-        for (const QPointF& mark : marks) {
-            const QPointF at = screen(mark.x(), mark.y());
+        for (std::size_t i = 0; i < upTo(marks.size()); ++i) {
+            const QPointF mark = marks[i], at = screen(mark.x(), mark.y());
+            if (dots < 1) tip = at;
             QColor halo = t.green;
             halo.setAlpha(64);
             p.setPen(Qt::NoPen);
@@ -369,24 +374,42 @@ void Graph::paintEvent(QPaintEvent*) {
             p.drawEllipse(at, 5.5, 5.5);
             if (marks.size() <= 4) tag(p, at + QPointF(9, 16), QString("(%1; %2)").arg(number(mark.x()), number(mark.y())), t.green);
         }
-        if (marks_ && read_)
+        if (marks_ && read_ && progress_ >= 1)
             tag(p, {10, height() - 10.0}, QString("x = %1   f(x) = %2").arg(number(*read_), number(value(*read_))), t.ink);
     }
-    if (ready)
-        for (const auto& [x, y] : sketch_.points) {
-            p.setPen(QPen(t.card, 1.5));
-            p.setBrush(t.blue);
-            p.drawEllipse(screen(x, y), 5.5, 5.5);
+    for (std::size_t i = 0; i < upTo(sketch_.points.size()); ++i) {
+        const QPointF at = screen(sketch_.points[i].first, sketch_.points[i].second);
+        if (dots < 1) tip = at;
+        p.setPen(QPen(t.card, 1.5));
+        p.setBrush(t.blue);
+        p.drawEllipse(at, 5.5, 5.5);
+        if (i < sketch_.labels.size()) tag(p, at + QPointF(8, -8), QString::fromStdString(sketch_.labels[i]), t.ink);
+    }
+    for (std::size_t i = 0; i < upTo(sketch_.holes.size()); ++i) {
+        const QPointF at = screen(sketch_.holes[i].first, sketch_.holes[i].second);
+        if (dots < 1) tip = at;
+        p.setPen(QPen(t.coral, 2));
+        p.setBrush(t.card);
+        p.drawEllipse(at, 5, 5);
+    }
+    // o lápis (e a régua, enquanto traça os eixos) ficam por cima de tudo
+    if (progress_ < 1) {
+        if (ruled) {
+            const bool vertical = axes >= .5;
+            const QPointF at = vertical ? screen(0, y0 + (y1 - y0) * upY) : screen(x0 + (x1 - x0) * acrossX, 0);
+            p.save();
+            p.translate(vertical ? QPointF(screen(0, 0).x(), height()) : QPointF(0, screen(0, 0).y()));
+            if (vertical) p.rotate(-90);
+            const double length = vertical ? height() : width();
+            p.setPen(QPen(QColor(120, 90, 30, 150), 1));
+            p.setBrush(QColor(240, 205, 110, 120));
+            p.drawRoundedRect(QRectF(4, 3, length - 8, 24), 3, 3);
+            for (int mark = 12; mark < length - 8; mark += 8) p.drawLine(QPointF(mark, 3), QPointF(mark, mark % 40 == 12 ? 13 : 8));
+            p.restore();
+            tip = at;
         }
-    if (ready)
-        for (std::size_t i = 0; i < sketch_.labels.size() && i < sketch_.points.size(); ++i)
-            tag(p, screen(sketch_.points[i].first, sketch_.points[i].second) + QPointF(8, -8), QString::fromStdString(sketch_.labels[i]), t.ink);
-    if (ready)
-        for (const auto& [x, y] : sketch_.holes) {
-            p.setPen(QPen(t.coral, 2));
-            p.setBrush(t.card);
-            p.drawEllipse(screen(x, y), 5, 5);
-        }
+        drawPencil(p, tip);
+    }
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(t.line, 2));
     p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 6, 6);

@@ -156,8 +156,9 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     connect(toNext_, &QPushButton::clicked, this, [this] { open(next_, 0); });
 
     connect(tabs_, &QTabBar::currentChanged, this, [this](int index) {
+        // ao trocar de separador, escreve-se o que mudou (antes de o mostrar)
+        if (!building_) writePage(book_->parentWidget(), pane_, 30);
         if (index < pane_->count()) pane_->setCurrentIndex(index);
-        if (index < 2) (index ? theory_ : intro_)->write();
     });
 
     QSettings settings;
@@ -292,6 +293,8 @@ void MainWindow::open(const QString& topic, int tab) {
     const bool turning = isVisible() && !current_.isEmpty() && current_ != topic;
     const QPixmap before = turning ? sheet->grab() : QPixmap();
     current_ = topic;
+    // a folha abre em branco e o lápis escreve-a, depois de a anterior se virar
+    writePage(sheet, book_, turning ? 480 : 40);
     menu_->setCurrent(topic);
     menuScroll_->ensureVisible(0, menu_->currentTop() + 15, 0, 60);
     if (topic == "inicio") {
@@ -340,9 +343,10 @@ void MainWindow::showTopic(const QString& id, int tab) {
         pane_->addWidget(makeExplore(content_, id));
         pane_->addWidget(makeExample(content_, id, random_));
         pane_->addWidget(makeQuiz(content_, id, random_, [this] { refreshMenu(); }));
+        building_ = true;
         tabs_->setCurrentIndex(tab);
+        building_ = false;
         pane_->setCurrentIndex(tab);
-        if (tab < 2) (tab ? theory_ : intro_)->write();
     }
 }
 

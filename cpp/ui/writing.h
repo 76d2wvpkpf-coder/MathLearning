@@ -43,6 +43,12 @@ private:
 /// Escreve os rótulos um a seguir ao outro. `starting` é chamado quando chega a vez de cada um.
 void writeInOrder(QObject* owner, const QList<Written*>& labels, std::function<void(Written*)> starting = {});
 
+/// A folha (ou só a zona `region`) é escrita a lápis, linha a linha, pela ordem de leitura.
+/// Um clique, uma tecla ou a roda mostram tudo. Começa passados `delay` milissegundos.
+void writePage(QWidget* sheet, QWidget* region, int delay);
+/// Corre `then` quando a página acabar de ser escrita (ou já, se não houver nada a escrever).
+void whenPageWritten(QObject* context, std::function<void()> then);
+
 /// A borracha passa em ziguezague e o que está em `target` desaparece atrás dela; depois chama `done`.
 void erase(QScrollArea* page, const QList<QWidget*>& targets, std::function<void()> done);
 

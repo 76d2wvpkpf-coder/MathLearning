@@ -1,3 +1,6 @@
+#include <QEvent>
+#include <QTimer>
+#include <QApplication>
 #include "writing.h"
 
 #include <QImage>
@@ -347,5 +350,189 @@ private:
 }  // namespace
 
 void turnPage(QWidget* sheet, const QPixmap& before) { new PageTurn(sheet, before); }
+
+namespace {
+
+class PageWriting;
+QPointer<PageWriting> writingNow;
+std::vector<std::pair<QPointer<QObject>, std::function<void()>>> waiting;
+
+/// Tapa a folha com papel em branco e vai destapando o que o lápis já escreveu.
+class PageWriting : public QWidget {
+public:
+    PageWriting(QWidget* sheet, QWidget* region, int delay) : QWidget(sheet), sheet_(sheet), region_(region) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setGeometry(sheet->rect());
+        show();
+        raise();
+        qApp->installEventFilter(this);
+        animation_.setStartValue(0.0);
+        animation_.setEndValue(1.0);
+        connect(&animation_, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
+            progress_ = v.toDouble();
+            update();
+        });
+        connect(&animation_, &QVariantAnimation::finished, this, [this] { finish(); });
+        QTimer::singleShot(delay, this, [this] { start(); });
+    }
+
+    /// Mostra tudo e deixa avançar quem estava à espera.
+    void finish() {
+        if (done_) return;
+        done_ = true;
+        qApp->removeEventFilter(this);
+        animation_.stop();
+        hide();
+        deleteLater();
+        if (writingNow == this) writingNow = nullptr;
+        const auto list = std::move(waiting);
+        waiting.clear();
+        for (const auto& [context, then] : list)
+            if (context) then();
+    }
+
+    /// Deixa de tapar sem avisar ninguém: vem aí outra página.
+    void abandon() {
+        done_ = true;
+        qApp->removeEventFilter(this);
+        animation_.stop();
+        hide();
+        deleteLater();
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        const QEvent::Type type = event->type();
+        if (type == QEvent::MouseButtonPress || type == QEvent::Wheel || type == QEvent::KeyPress ||
+            (type == QEvent::Resize && watched == sheet_ && started_))
+            finish();
+        return false;
+    }
+
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        if (!started_) {  // ainda nada escrito: só o papel
+            if (blank_.isNull() || blank_.deviceIndependentSize().toSize() != sheet_->size()) blank_ = paper();
+            p.setClipRect(area());
+            p.drawPixmap(0, 0, blank_);
+            return;
+        }
+        const double at = progress_ * lines_.size();
+        const int i = std::min(static_cast<int>(lines_.size()) - 1, static_cast<int>(at));
+        const Line& line = lines_[i];
+        const double across = std::min(1.0, at - i);
+        const int top = i ? lines_[i - 1].bottom : area().top();
+        const double x = line.left + (line.right - line.left) * across;
+        QRegion hidden = area();
+        hidden -= QRect(area().left(), area().top(), area().width(), top - area().top());
+        hidden -= QRect(area().left(), top, static_cast<int>(x) - area().left(), line.bottom - top);
+        p.save();
+        p.setClipRegion(hidden);
+        p.drawPixmap(0, 0, blank_);
+        p.restore();
+        const double wave = std::abs(std::fmod(x / 9, 2.0) - 1);
+        p.setRenderHint(QPainter::Antialiasing);
+        drawPencil(p, {x, line.top + (line.bottom - line.top) * (.35 + .4 * wave)});
+    }
+
+private:
+    struct Line {
+        int top, bottom, left, right;
+    };
+
+    QRect area() const {
+        if (!region_ || !sheet_->isAncestorOf(region_)) return sheet_->rect();
+        return QRect(region_->mapTo(sheet_, QPoint(0, 0)), region_->size());
+    }
+
+    QPixmap paper() const {
+        const double ratio = sheet_->devicePixelRatioF();
+        QPixmap pixmap(sheet_->size() * ratio);
+        pixmap.setDevicePixelRatio(ratio);
+        pixmap.fill(theme().card);
+        sheet_->render(&pixmap, QPoint(), QRegion(), QWidget::DrawWindowBackground);
+        return pixmap;
+    }
+
+    void start() {
+        if (done_) return;
+        setGeometry(sheet_->rect());
+        raise();
+        // uma volta de página em curso continua por cima
+        for (QObject* child : sheet_->children())
+            if (auto* other = qobject_cast<QWidget*>(child); other && other != this && other->geometry() == sheet_->rect() &&
+                                                             other->testAttribute(Qt::WA_TransparentForMouseEvents))
+                other->raise();
+        hide();
+        blank_ = paper();
+        const QImage page = sheet_->grab().toImage().scaled(sheet_->size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        show();
+        findLines(page.convertToFormat(QImage::Format_RGB32));
+        if (lines_.empty()) return finish();
+        started_ = true;
+        const double ms = std::clamp(lines_.size() * 150.0, 700.0, 3600.0) * pencilSlow();
+        animation_.setDuration(static_cast<int>(ms));
+        animation_.start();
+    }
+
+    /// As linhas de texto são as filas de píxeis com contrastes fortes (a tinta).
+    void findLines(const QImage& page) {
+        lines_.clear();
+        const QRect box = area().intersected(page.rect());
+        Line line{0, 0, 0, 0};
+        bool open = false;
+        int empty = 0;
+        const auto close = [&] {
+            if (!open) return;
+            open = false;
+            // um desenho alto é feito em várias passagens
+            const int parts = std::max(1, (line.bottom - line.top) / 34);
+            const int tall = (line.bottom - line.top) / parts;
+            for (int k = 0; k < parts; ++k)
+                lines_.push_back({line.top + k * tall, k == parts - 1 ? line.bottom : line.top + (k + 1) * tall, line.left, line.right});
+        };
+        for (int y = box.top(); y <= box.bottom(); ++y) {
+            const auto* row = reinterpret_cast<const QRgb*>(page.constScanLine(y));
+            int edges = 0, first = box.right(), last = box.left();
+            for (int x = box.left() + 1; x <= box.right(); ++x)
+                if (std::abs(qGray(row[x]) - qGray(row[x - 1])) > 55) {
+                    ++edges;
+                    first = std::min(first, x);
+                    last = std::max(last, x);
+                }
+            if (edges >= 6) {
+                if (!open) line = {y, y + 1, first, last}, open = true;
+                line.bottom = y + 2;
+                line.left = std::min(line.left, first);
+                line.right = std::max(line.right, last + 2);
+                empty = 0;
+            } else if (open && ++empty > 2) {
+                close();
+            }
+        }
+        close();
+        if (!lines_.empty()) lines_.back().bottom = std::max(lines_.back().bottom, box.bottom());
+    }
+
+    QWidget* sheet_;
+    QPointer<QWidget> region_;
+    QPixmap blank_;
+    std::vector<Line> lines_;
+    QVariantAnimation animation_;
+    double progress_ = 0;
+    bool started_ = false, done_ = false;
+};
+
+}  // namespace
+
+void writePage(QWidget* sheet, QWidget* region, int delay) {
+    if (writingNow) writingNow->abandon();
+    writingNow = new PageWriting(sheet, region, delay);
+}
+
+void whenPageWritten(QObject* context, std::function<void()> then) {
+    if (!writingNow) return then();
+    waiting.emplace_back(context, std::move(then));
+}
 
 }  // namespace app

@@ -11,6 +11,9 @@ private func makeWebView() -> WKWebView {
     configuration.userContentController.add(voice, name: "voz") // o controlador fica com a ponte
     let view = WKWebView(frame: .zero, configuration: configuration)
     voice.view = view
+    let speech = SpeechBridge()
+    configuration.userContentController.add(speech, name: "fala")
+    speech.view = view
     if let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") {
         view.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
     }
@@ -140,5 +143,56 @@ private final class VoiceBridge: NSObject, WKScriptMessageHandler {
     private func call(_ function: String, _ text: String, _ final: Bool) {
         guard let data = try? JSONSerialization.data(withJSONObject: [text]), let list = String(data: data, encoding: .utf8) else { return }
         view?.evaluateJavaScript("\(function)(\(list)[0], \(final))")
+    }
+}
+
+/// O botão «Falar» (web/falar.js): lê com a voz mais natural que o aparelho tiver.
+/// As vozes «premium» e «melhoradas» descarregam-se nas definições de Acessibilidade.
+private final class SpeechBridge: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerDelegate {
+    weak var view: WKWebView?
+    private let synthesizer = AVSpeechSynthesizer()
+    private var current: AVSpeechUtterance?
+
+    override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: String] else { return }
+        current = nil // o que vinha a ser lido deixa de contar
+        synthesizer.stopSpeaking(at: .immediate)
+        guard body["cmd"] == "say", let text = body["text"] else { return }
+        let language = body["lang"] ?? "pt-PT"
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = Self.voice(language)
+        current = utterance
+        synthesizer.speak(utterance)
+        if utterance.voice?.quality == .default { view?.evaluateJavaScript("FALA.dica()") }
+    }
+
+    /// A melhor voz do idioma: primeiro a qualidade, e nunca as vozes sintéticas antigas ou de brincadeira.
+    private static func voice(_ language: String) -> AVSpeechSynthesisVoice? {
+        let natural = AVSpeechSynthesisVoice.speechVoices().filter {
+            !$0.identifier.contains("eloquence") && !$0.identifier.contains("speech.synthesis.voice")
+        }
+        let same = natural.filter { $0.language == language }
+        let near = same.isEmpty ? natural.filter { $0.language.prefix(2) == language.prefix(2) } : same
+        return near.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: language)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        DispatchQueue.main.async {
+            guard utterance === self.current else { return }
+            self.current = nil
+            #if os(iOS)
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            #endif
+            self.view?.evaluateJavaScript("FALA.acabou()")
+        }
     }
 }

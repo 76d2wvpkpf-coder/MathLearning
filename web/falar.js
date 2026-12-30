@@ -191,6 +191,8 @@ const FALA = (() => {
   const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9c1.300 1.600 1.300 4.400 0 6M18 6.500c2.800 3 2.800 8 0 11"/></svg>';
   const BLOCKS = "h1, h2, h3, p, li, .formula, .katex-display, .answer > div, .mono";
   const texOf = k => k.querySelector('annotation[encoding="application/x-tex"]')?.textContent ?? "";
+  /* na app da Apple fala o sistema (WebView.swift), com as vozes naturais; no navegador, a do navegador */
+  const native = window.webkit?.messageHandlers?.fala;
   const synth = window.speechSynthesis;
   let playing = null;
 
@@ -208,9 +210,11 @@ const FALA = (() => {
     return tidy(prose(box.textContent, code).replace(/\u0001(\d+)\u0001/g, (_, k) => ` ${said[k]} `).replace(/([.,;:!?])(\s*\.)+/g, "$1"));
   }
   function lang() { return document.documentElement.lang || "pt-PT"; }
+  /* a voz precisa do país: «en» e «es» não chegam */
+  function voz() { return { en: "en-US", es: "es-ES" }[lang()] || lang(); }
 
   function voice(code) {
-    const all = synth.getVoices(), wanted = code.toLowerCase();
+    const all = synth.getVoices().filter(v => !/eloquence|speech\.synthesis\.voice|espeak/i.test(v.voiceURI + v.name)), wanted = code.toLowerCase();
     const same = all.filter(v => v.lang.replace("_", "-").toLowerCase() === wanted);
     const near = same.length ? same : all.filter(v => v.lang.slice(0, 2).toLowerCase() === wanted.slice(0, 2));
     return near.find(v => /premium|enhanced|natural/i.test(v.name + v.voiceURI)) || near.find(v => v.localService) || near[0] || null;
@@ -220,13 +224,34 @@ const FALA = (() => {
     playing.button?.classList.remove("on");
     playing.target?.classList.remove("a-ler");
     playing = null;
-    synth?.cancel();
+    if (native) native.postMessage({ cmd: "stop" }); else synth?.cancel();
+  }
+  /* o sistema avisa que chegou ao fim */
+  function acabou() {
+    playing?.button?.classList.remove("on");
+    playing?.target?.classList.remove("a-ler");
+    playing = null;
+  }
+  /* uma vez: como ter uma voz mais natural */
+  function dica() {
+    try { if (localStorage.getItem("mathlearning.dicaVoz")) return; localStorage.setItem("mathlearning.dicaVoz", "1"); } catch (e) {}
+    const note = document.body.appendChild(document.createElement("div"));
+    note.className = "dica-voz"; note.setAttribute("role", "status");
+    note.textContent = L("Para uma voz mais natural, descarrega uma voz «melhorada» ou «premium» nas Definições do aparelho: Acessibilidade → Conteúdo falado → Vozes. É gratuito.", "For a more natural voice, download an “enhanced” or “premium” voice in your device settings: Accessibility → Spoken Content → Voices. It is free.", "Para una voz más natural, descarga una voz «mejorada» o «premium» en los Ajustes: Accesibilidad → Contenido leído → Voces. Es gratis.") + " ✕";
+    note.onclick = () => note.remove();
   }
   /* lê por frases: as vozes do sistema engasgam-se com textos muito compridos */
   function say(text, target, button) {
     stop();
-    if (!synth || !text) return;
-    const code = lang(), v = voice(code), parts = text.match(/[^.;!?]+(?:[.;!?]+(?!\s)|[.;!?]*)[\s]*/g) || [text];
+    if (!(native || synth) || !text) return;
+    if (native) {
+      playing = { target, button };
+      target?.classList.add("a-ler");
+      button?.classList.add("on");
+      native.postMessage({ cmd: "say", text, lang: voz() });
+      return;
+    }
+    const code = voz(), v = voice(code), parts = text.match(/[^.;!?]+(?:[.;!?]+(?!\s)|[.;!?]*)[\s]*/g) || [text];
     const chunks = [];
     for (const part of parts) {
       if (chunks.length && (chunks[chunks.length - 1] + part).length < 180) chunks[chunks.length - 1] += part;
@@ -247,7 +272,7 @@ const FALA = (() => {
 
   function add() {
     const main = document.getElementById("main");
-    if (!main || !synth) return;
+    if (!main || !(native || synth)) return;
     main.querySelectorAll(BLOCKS + ", math-field").forEach(el => {
       const field = el.tagName === "MATH-FIELD";
       const host = field ? el.parentElement : el;
@@ -273,6 +298,6 @@ const FALA = (() => {
     new MutationObserver(() => { if (!due) { due = true; queueMicrotask(() => { due = false; add(); }); } }).observe(main, { childList: true, subtree: true });
     add();
   });
-  return { math, prose, read, say, stop, add };
+  return { math, prose, read, say, stop, add, acabou, dica };
 })();
 if (typeof module !== "undefined") module.exports = FALA;

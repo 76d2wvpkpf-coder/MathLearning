@@ -95,14 +95,15 @@ void put(Sketch& g, const std::vector<Point>& points) {
     }
 }
 
-/// Colunas entre a curva e o eixo, para sombrear uma área.
+/// O polígono entre a curva e o eixo, para sombrear uma área.
 void shade(Sketch& g, const Curve& f, double a, double b) {
-    const int n = 60;
-    const double width = (b - a) / n;
-    for (int i = 0; i < n; ++i) {
-        const double x = a + (i + .5) * width, y = f(x);
-        if (std::isfinite(y)) g.segments.push_back({x, 0, x, y, 1, false, false, std::fabs(width)});
+    const int n = 200;
+    g.area = {{a, 0.0}};
+    for (int i = 0; i <= n; ++i) {
+        const double x = a + (b - a) * i / n, y = f(x);
+        if (std::isfinite(y)) g.area.push_back({x, y});
     }
+    g.area.push_back({b, 0.0});
 }
 
 struct Study {
@@ -477,6 +478,21 @@ std::string previewLatex(const std::string& expression, const Lang& lang) {
     return engine.preview(engine.parse(expression));
 }
 
+std::string areaText(const Calculation& result, double a, double b, const Lang& lang, Sketch* graph) {
+    cas::Engine e(lang);
+    if (!std::isfinite(a) || !std::isfinite(b)) return e.tr("Os limites a e b têm de ser números.");
+    if (result.functions.empty()) return {};
+    const auto& f = result.functions.front();
+    const double lo = std::min(a, b), hi = std::max(a, b);
+    bool bad = false;
+    for (double x : result.breaks) bad = bad || (x >= lo && x <= hi);
+    for (int k = 0; k <= 400; ++k) bad = bad || !std::isfinite(f(a + (b - a) * k / 400));
+    if (bad) return e.tr("Não calculado: a função não está definida em todo o intervalo.");
+    if (graph) cas::shade(*graph, f, a, b);
+    return e.tr("$\\displaystyle\\int_{⟨0⟩}^{⟨1⟩} f(x)\\,dx\\approx ⟨2⟩$ (as partes abaixo do eixo contam como negativas)",
+                {e.nice(a), e.nice(b), e.T(cas::simpson(f, a, b), 5)});
+}
+
 Calculation calculate(const std::vector<std::string>& expressions, const Lang& lang) {
     using namespace cas;
     using Type = cas::Input::Type;
@@ -575,6 +591,9 @@ Calculation calculate(const std::vector<std::string>& expressions, const Lang& l
     for (double x : study.vertical) g.segments.push_back({x, -1e4, x, 1e4, 3, false, true});
     for (double y : study.horizontal) g.dashed.push_back([y](double) { return y; });
     out.graph = std::move(g);
+    for (const cas::Input& q : functions) out.functions.push_back(curve(q.lhs));
+    if (study.derivative) out.derivative = curve(study.derivative);
+    out.breaks = study.domain.breaks;
     for (Section& s : study.sections) {
         if (functions.size() > 1) s.title = "f: " + s.title;
         out.sections.push_back(std::move(s));

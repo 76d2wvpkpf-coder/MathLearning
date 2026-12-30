@@ -1,6 +1,9 @@
 #include "graph.h"
 
+#include <QCheckBox>
+#include <QLabel>
 #include <QLocale>
+#include <QVBoxLayout>
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
 #include <QPainter>
@@ -62,6 +65,7 @@ void Graph::plot(const ml::Expression& function, const ml::Variables& parameters
     ratio_ = 1;
     pencil_.stop();
     progress_ = 1;
+    findBranch();
     update();
 }
 
@@ -74,7 +78,67 @@ void Graph::draw(const ml::Sketch& sketch) {
     home_ = span_ = sketch.span / 2 * std::min(width(), height()) / std::max(1, width());
     centre_ = start_ = {sketch.cx, sketch.cy};
     ratio_ = sketch.spanY > 0 ? height() / sketch.spanY / unit() : 1;
+    findBranch();
+    if (branch_ && sketch.spanY <= 0) {  // com a inversa, a vista tem de apanhar os pontos e os seus reflexos
+        double low = 0, high = 0;
+        for (const auto& [x, y] : sketch.points)
+            for (const double v : {x, y})
+                if (std::fabs(v) < 40) low = std::min(low, v), high = std::max(high, v);
+        centre_ = start_ = {(low + high) / 2, (low + high) / 2};
+        home_ = span_ = std::max(span_, (high - low) * 1.3 * std::min(width(), height()) / (2.0 * std::max(1, height())));
+    }
     update();
+}
+
+void Graph::setInverse(ml::Branch mode, int colour) {
+    inverse_ = mode;
+    inverseColour_ = colour;
+    findBranch();
+    update();
+}
+
+void Graph::findBranch() {
+    branch_.reset();
+    if (inverse_ != ml::Branch::None && !sketch_.functions.empty()) branch_ = ml::invertibleBranch(sketch_.functions.front(), inverse_);
+    if (changed) changed();
+}
+
+QString Graph::inverseNote(const ml::Lang& lang) const {
+    if (inverse_ == ml::Branch::None || sketch_.functions.empty()) return {};
+    if (!branch_) return QString::fromStdString(lang.tr("Uma função constante não tem inversa."));
+    if (!std::isfinite(branch_->first) && !std::isfinite(branch_->second)) return {};
+    return QString::fromStdString(lang.tr("A parte clara não pertence à inversa: só se inverte o ramo desenhado a cheio."));
+}
+
+void Graph::paintInverse(QPainter& p, double x0, double x1, double y0, double y1) {
+    const Theme& t = theme();
+    p.save();
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(t.muted, 1.6, Qt::DashLine));
+    const double a = std::min(x0, y0), b = std::max(x1, y1);
+    p.drawLine(screen(a, a), screen(b, b));
+    const QColor colours[] = {t.coral, t.blue, t.green, t.muted};
+    p.setPen(QPen(colours[inverseColour_ % 4], 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    // na inversa é a entrada de f que sobe na vertical; o que não pertence ao ramo vai esbatido
+    const double step = (y1 - y0) / height() / 2;
+    for (const bool solid : {false, true}) {
+        p.setOpacity(solid ? 1 : .25);
+        QPainterPath path;
+        std::optional<double> previous;
+        for (double v = y0; v <= y1; v += step) {
+            const double x = sketch_.functions.front()(v);
+            if (!std::isfinite(x) || (v >= branch_->first && v <= branch_->second) != solid) {
+                previous.reset();
+                continue;
+            }
+            const double px = std::clamp(screen(x, v).x(), -1.0 * width(), 2.0 * width()), py = screen(x, v).y();
+            if (!previous || std::fabs(px - *previous) > width() / 2.0) path.moveTo(px, py);
+            else path.lineTo(px, py);
+            previous = px;
+        }
+        p.drawPath(path);
+    }
+    p.restore();
 }
 
 void Graph::setVertex(std::optional<QPointF> vertex) {
@@ -244,6 +308,7 @@ void Graph::paintEvent(QPaintEvent*) {
         p.drawPath(path);
         }
         if (progress_ < 1) return drawPencil(p, tip);
+        if (branch_) paintInverse(p, x0, x1, y0, y1);
 
         if (vertex_) {
             const QPointF v = screen(vertex_->x(), vertex_->y()), onX = screen(vertex_->x(), 0), onY = screen(0, vertex_->y());
@@ -305,6 +370,30 @@ void Graph::paintEvent(QPaintEvent*) {
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(t.line, 2));
     p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 6, 6);
+}
+
+QWidget* inverseSwitch(Graph* graph, const std::string& topic, const ml::Lang& lang) {
+    const ml::Branch mode = ml::inverseBranch(topic);
+    if (mode == ml::Branch::None) return nullptr;
+    auto* box = new QWidget;
+    auto* layout = new QVBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* check = new QCheckBox(QString::fromStdString(lang.tr("Mostrar a função inversa (verde) e a reta y = x")));
+    check->setChecked(true);
+    auto* note = new QLabel;
+    note->setWordWrap(true);
+    layout->addWidget(check);
+    layout->addWidget(note);
+    // o idioma é copiado: a página é refeita quando ele muda
+    const auto write = [graph, note, lang] {
+        const QString text = graph->inverseNote(lang);
+        note->setText(text);
+        note->setVisible(!text.isEmpty());
+    };
+    graph->changed = write;
+    QObject::connect(check, &QCheckBox::toggled, box, [graph, mode](bool on) { graph->setInverse(on ? mode : ml::Branch::None); });
+    graph->setInverse(mode);
+    return box;
 }
 
 }  // namespace app

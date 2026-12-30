@@ -23,7 +23,8 @@
 namespace app {
 namespace {
 
-QWidget* functionExplorer(const Function& function, bool parabola) {
+QWidget* functionExplorer(const Function& function, const std::string& topic, const ml::Lang& lang) {
+    const bool parabola = topic == "grau2";
     auto* page = new QWidget;
     auto* layout = new QVBoxLayout(page);
     auto* formula = new QLabel("y = " + QString(function.expression).replace("^2", "²").replace("^3", "³").remove('*'));
@@ -31,6 +32,9 @@ QWidget* functionExplorer(const Function& function, bool parabola) {
     auto* graph = new Graph;
     layout->addWidget(formula);
     layout->addWidget(graph, 1);
+    // no logaritmo a inversa (a exponencial, a azul) faz parte da matéria e está sempre à vista
+    if (topic == "logaritmo") graph->setInverse(ml::Branch::Last, 1);
+    else if (QWidget* toggle = inverseSwitch(graph, topic, lang)) layout->addWidget(toggle);
 
     const auto expression = ml::Expression::parse(function.expression.toStdString());
     auto values = std::make_shared<ml::Variables>();
@@ -286,7 +290,7 @@ QWidget* labExplorer(const Content& content, const std::string& topic, const ml:
 }  // namespace
 
 QWidget* makeExplore(const Content& content, const QString& topic) {
-    if (const Function* function = content.function(topic)) return functionExplorer(*function, topic == "grau2");
+    if (const Function* function = content.function(topic)) return functionExplorer(*function, topic.toStdString(), content.lang());
     if (topic == "booleana") return truthTableExplorer(content);
     if (const auto spec = ml::labSpec(topic.toStdString(), content.lang())) return labExplorer(content, topic.toStdString(), *spec);
     auto* label = new QLabel(content.text("noExplore"));

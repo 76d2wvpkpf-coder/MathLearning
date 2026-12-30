@@ -137,6 +137,9 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
         }
         auto* graph = resolution.graph ? new Graph : nullptr;
         if (graph) state->steps.push_back(graph);
+        // com escalas diferentes nos dois eixos, o reflexo em y = x não se percebe
+        QWidget* toggle = graph && !resolution.graph->functions.empty() && resolution.graph->spanY <= 0 ? inverseSwitch(graph, id, texts->lang()) : nullptr;
+        if (toggle) state->steps.push_back(toggle);
         for (QWidget* widget : state->steps) {
             out->addWidget(widget);
             widget->setVisible(!animate);
@@ -148,10 +151,11 @@ QWidget* makeExample(const Content& content, const QString& topic, std::mt19937&
         if (!animate) return;
         title->show();
         // cada passo aparece quando chega a sua vez de ser escrito; o gráfico vem no fim
-        writeInOrder(state->pen, ink, [scroll, graph, last = ink.isEmpty() ? nullptr : ink.back()](Written* text) {
+        writeInOrder(state->pen, ink, [scroll, graph, toggle, last = ink.isEmpty() ? nullptr : ink.back()](Written* text) {
             QWidget* line = text->parentWidget();
             line->show();
             if (graph && text == last) graph->show();
+            if (toggle && text == last) toggle->show();
             QTimer::singleShot(0, line, [scroll, line] { scroll->ensureWidgetVisible(line, 0, 20); });
         });
     };

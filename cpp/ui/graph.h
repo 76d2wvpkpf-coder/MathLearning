@@ -1,9 +1,12 @@
 #pragma once
 #include <QVariantAnimation>
 #include <QWidget>
+#include <functional>
 #include <optional>
 
 #include "ml/expr.h"
+#include "ml/inverse.h"
+#include "ml/lang.h"
 #include "ml/quiz.h"
 
 namespace app {
@@ -18,6 +21,11 @@ public:
     void draw(const ml::Sketch& sketch);
     /// Marca o vértice, com tracejados até aos dois eixos.
     void setVertex(std::optional<QPointF> vertex);
+    /// Reflete a primeira curva na reta y = x (verde; `colour` segue a ordem das curvas).
+    void setInverse(ml::Branch mode, int colour = 2);
+    /// Uma frase sobre a inversa (constante, ou só um ramo); vazia se não houver nada a dizer.
+    QString inverseNote(const ml::Lang& lang) const;
+    std::function<void()> changed;  // o gráfico passou a mostrar outra função
 
 protected:
     void paintEvent(QPaintEvent*) override;
@@ -35,6 +43,8 @@ private:
     QPointF screen(double x, double y) const;
     double value(double x) const;
     void zoom(double factor);
+    void findBranch();
+    void paintInverse(QPainter& p, double x0, double x1, double y0, double y1);
 
     ml::Sketch sketch_;
     bool marks_ = true;      // assinala os pontos nos eixos e lê o valor debaixo do rato
@@ -48,6 +58,12 @@ private:
     QVariantAnimation pencil_;
     double progress_ = 1;
     bool traced_ = false;
+    ml::Branch inverse_ = ml::Branch::None;
+    int inverseColour_ = 2;
+    std::optional<std::pair<double, double>> branch_;
 };
+
+/// A caixa que liga e desliga a inversa, por baixo do gráfico; nullptr se o tema não a mostra.
+QWidget* inverseSwitch(Graph* graph, const std::string& topic, const ml::Lang& lang);
 
 }  // namespace app

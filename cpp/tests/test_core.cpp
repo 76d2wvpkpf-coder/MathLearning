@@ -1,5 +1,6 @@
 // Testes do core, sem bibliotecas externas: cada CHECK que falha é impresso e o programa devolve 1.
 #include <clocale>
+#include "ml/inverse.h"
 #include "ml/example.h"
 #include <cmath>
 #include <iostream>
@@ -59,6 +60,22 @@ static void testCalculator() {
     for (const char* wrong : {"", "2+", "x = = 2", "lim(x)", "C(5)"}) CHECK_THROWS(ml::calculate({wrong}, ml::Lang{}));
 }
 
+static void testGraphTools() {
+    const ml::Lang pt;
+    const ml::Calculation r = ml::calculate({"x² − 2x − 3"}, pt);
+    CHECK(r.functions.size() == 1 && r.derivative && near(r.derivative(4), 6));
+    ml::Sketch shaded;
+    CHECK(ml::areaText(r, 0, 3, pt, &shaded).find("-9") != std::string::npos && !shaded.area.empty());
+    CHECK(ml::areaText(ml::calculate({"1/x"}, pt), -1, 1, pt, nullptr).find("não está definida") != std::string::npos);
+
+    const auto square = ml::invertibleBranch([](double x) { return x * x; }, ml::Branch::Last);
+    CHECK(square && std::fabs(square->first) < .05 && std::isinf(square->second));
+    const auto sine = ml::invertibleBranch([](double x) { return std::sin(x); }, ml::Branch::Centre);
+    CHECK(sine && std::fabs(sine->first + 1.5708) < .05 && std::fabs(sine->second - 1.5708) < .05);
+    CHECK(!ml::invertibleBranch([](double) { return 3.0; }, ml::Branch::Last));
+    CHECK(ml::inverseBranch("pi") == ml::Branch::None && ml::inverseBranch("trigfun") == ml::Branch::Centre);
+}
+
 static void testTools() {
     const ml::Lang pt;
     const auto has = [](const ml::Calculation& r, const char* part) {
@@ -101,6 +118,7 @@ static void testLabs() {
 int main() {
     testLabs();
     testTools();
+    testGraphTools();
     testCalculator();
     CHECK(near(value("2+3*4"), 14));
     CHECK(near(value("-x^2", 3), -9));

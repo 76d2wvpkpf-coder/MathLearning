@@ -1,5 +1,6 @@
 #include "calculatorview.h"
 
+#include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -11,10 +12,13 @@
 #include <QTabBar>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <cmath>
+#include <limits>
 #include <memory>
 
 #include "graph.h"
 #include "mathtext.h"
+#include "ml/expr.h"
 #include "toolsview.h"
 #include "writing.h"
 
@@ -146,11 +150,151 @@ QWidget* section(const ml::Section& part) {
     return card;
 }
 
-QWidget* drawing(const ml::Sketch& sketch) {
+Graph* drawing(const ml::Sketch& sketch) {
     auto* graph = new Graph;
     graph->setFixedSize(660, 420);
     graph->draw(sketch);
     return graph;
+}
+
+/// Um número escrito à mão: aceita vírgula e frações.
+std::optional<double> number(QString text) {
+    try {
+        const double v = ml::Expression::parse(text.replace(',', '.').replace(QChar(0x2212), '-').toStdString()).evaluate({});
+        if (std::isfinite(v)) return v;
+    } catch (const std::exception&) {
+    }
+    return std::nullopt;
+}
+
+QLineEdit* field(const char* value) {
+    auto* box = new QLineEdit(value);
+    box->setFixedWidth(80);
+    return box;
+}
+
+/// A derivada no gráfico e a área entre a e b.
+QWidget* graphTools(Graph* graph, std::shared_ptr<const ml::Calculation> result, std::shared_ptr<const ml::Lang> lang) {
+    const auto tr = [&lang](const char* key) { return qs(lang->tr(key)); };
+    auto* box = new QWidget;
+    auto* layout = new QVBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* derivative = new QCheckBox(tr("Mostrar a derivada f ′ (tracejado)"));
+    derivative->setVisible(static_cast<bool>(result->derivative));
+    layout->addWidget(derivative);
+    auto* across = new QHBoxLayout;
+    auto* from = field("0");
+    auto* to = field("2");
+    auto* go = new QPushButton(tr("Calcular área"));
+    across->addWidget(new QLabel(tr("Área de a")));
+    across->addWidget(from);
+    across->addWidget(new QLabel(tr("até b")));
+    across->addWidget(to);
+    across->addWidget(go);
+    across->addStretch();
+    layout->addLayout(across);
+    auto* out = new QLabel;
+    out->setWordWrap(true);
+    out->hide();
+    layout->addWidget(out);
+
+    auto limits = std::make_shared<std::optional<std::pair<double, double>>>();
+    const auto redraw = [=] {
+        ml::Sketch sketch = *result->graph;
+        if (derivative->isChecked()) {
+            sketch.dashFrom = sketch.functions.size();
+            sketch.functions.push_back(result->derivative);
+        }
+        out->hide();
+        if (*limits) {
+            const std::string text = ml::areaText(*result, (*limits)->first, (*limits)->second, *lang, &sketch);
+            out->setPixmap(MathText::picture(qs(text), textWidth));
+            out->show();
+        }
+        graph->draw(sketch);
+    };
+    QObject::connect(derivative, &QCheckBox::toggled, box, redraw);
+    const auto area = [=] {
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        *limits = std::make_pair(number(from->text()).value_or(nan), number(to->text()).value_or(nan));
+        redraw();
+    };
+    QObject::connect(go, &QPushButton::clicked, box, area);
+    QObject::connect(from, &QLineEdit::returnPressed, box, area);
+    QObject::connect(to, &QLineEdit::returnPressed, box, area);
+    return box;
+}
+
+/// A tabela de valores, que abre e fecha.
+QWidget* valueTable(std::shared_ptr<const ml::Calculation> result, std::shared_ptr<const ml::Lang> lang) {
+    const auto tr = [&lang](const char* key) { return qs(lang->tr(key)); };
+    auto* card = new QFrame;
+    card->setObjectName("card");
+    auto* layout = new QVBoxLayout(card);
+    auto* title = new QPushButton;
+    title->setCheckable(true);
+    title->setFlat(true);
+    title->setObjectName("fold");
+    title->setCursor(Qt::PointingHandCursor);
+    layout->addWidget(title);
+    auto* body = new QWidget;
+    auto* inside = new QVBoxLayout(body);
+    layout->addWidget(body);
+    auto* across = new QHBoxLayout;
+    auto* start = field("-5");
+    auto* step = field("1");
+    across->addWidget(new QLabel(tr("Começa em")));
+    across->addWidget(start);
+    across->addWidget(new QLabel(tr("Passo")));
+    across->addWidget(step);
+    across->addStretch();
+    inside->addLayout(across);
+    auto* wrong = new QLabel(tr("Escreve um início e um passo diferente de 0."));
+    inside->addWidget(wrong);
+    auto* grid = new QGridLayout;
+    grid->setHorizontalSpacing(28);
+    auto* holder = new QHBoxLayout;
+    holder->addLayout(grid);
+    holder->addStretch();
+    inside->addLayout(holder);
+
+    const int columns = static_cast<int>(result->functions.size()) + 1;
+    std::vector<QLabel*> cells;
+    for (int row = 0; row < 12; ++row)
+        for (int column = 0; column < columns; ++column) {
+            auto* cell = new QLabel(row ? "" : column ? QString("%1(x)").arg(QChar("fgh"[column - 1])) : "x");
+            if (!row) cell->setObjectName("heading");
+            grid->addWidget(cell, row, column, Qt::AlignRight);
+            cells.push_back(cell);
+        }
+    const auto fill = [=] {
+        const auto first = number(start->text()), by = number(step->text());
+        const bool good = first && by && *by != 0;
+        wrong->setVisible(!good);
+        for (std::size_t i = columns; i < cells.size(); ++i) {
+            cells[i]->setVisible(good);
+            if (!good) continue;
+            const int row = static_cast<int>(i) / columns, column = static_cast<int>(i) % columns;
+            const double x = *first + (row - 1) * *by;
+            if (!column) {
+                cells[i]->setText(qs(lang->fmt(x)));
+                continue;
+            }
+            const double y = result->functions[column - 1](x);
+            cells[i]->setText(std::isfinite(y) ? qs(lang->fmt(y, 4)) : "—");
+        }
+    };
+    QObject::connect(start, &QLineEdit::textChanged, card, fill);
+    QObject::connect(step, &QLineEdit::textChanged, card, fill);
+    const QString name = tr("Tabela de valores");
+    const auto show = [=](bool open) {
+        title->setText((open ? "▾  " : "▸  ") + name);
+        body->setVisible(open);
+    };
+    QObject::connect(title, &QPushButton::toggled, card, show);
+    fill();
+    show(false);
+    return card;
 }
 
 }  // namespace
@@ -168,11 +312,19 @@ void showCalculation(QVBoxLayout* out, const ml::Calculation& result, const ml::
         out->addWidget(heading(tr("Resposta")));
         out->addWidget(picture(result.answer), 0, Qt::AlignLeft);
     }
-    if (result.graph) out->addWidget(drawing(*result.graph));
+    Graph* graph = result.graph ? drawing(*result.graph) : nullptr;
+    if (graph) out->addWidget(graph);
     if (!result.note.empty()) {
         auto* note = new QLabel(qs(result.note));
         note->setWordWrap(true);
         out->addWidget(note);
+    }
+    std::shared_ptr<const ml::Calculation> kept;
+    std::shared_ptr<const ml::Lang> words;
+    if (graph && !result.functions.empty()) {
+        kept = std::make_shared<ml::Calculation>(result);
+        words = std::make_shared<ml::Lang>(lang);
+        out->addWidget(graphTools(graph, kept, words));
     }
     if (result.plane) {
         auto* note = new QLabel(tr("No plano complexo: a parte real na horizontal, a imaginária na vertical."));
@@ -181,6 +333,7 @@ void showCalculation(QVBoxLayout* out, const ml::Calculation& result, const ml::
         out->addWidget(drawing(*result.plane));
     }
     for (const ml::Section& part : result.sections) out->addWidget(section(part));
+    if (kept) out->addWidget(valueTable(kept, words));
 }
 
 namespace {

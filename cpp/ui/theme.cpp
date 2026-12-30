@@ -26,6 +26,7 @@ QString styleSheet(const Theme& t) {
 QMainWindow, QWidget#desk { background: @desk; }
 QWidget#cover { background: @cover; }
 QWidget#cover QLabel { color: #fff; }
+QPushButton#burger { background: transparent; border: 1px solid rgba(255,255,255,128); border-radius: 12px; padding: 0; }
 QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 34px; color: #fdf3d8; }
 QLabel { color: @ink; background: transparent; }
 QLabel#lesson, QLabel#sub, QLabel#hint { color: @muted; }
@@ -103,6 +104,7 @@ QIcon icon(const QString& name, const QColor& colour) {
         {"explorar", "M4 3v17h17M7 16c3-1 3-9 6-9s2 6 6 4"},
         {"exemplo", "m4 20 1-4L16 5l3 3L8 19Zm10-13 3 3"},
         {"teste", "M9 4h6v3H9zM9 5.5H5V21h14V5.5h-4M8.5 14l2.5 2.5 4.5-5"},
+        {"menu", "M4 7h16M4 12h16M4 17h16"},
         {"seguinte", "M4 12h15M13 6l6 6-6 6"},
         {"matriz", "M8 4H4v16h4M16 4h4v16h-4M9 9h.01M15 9h.01M9 15h.01M15 15h.01"},
         {"resolver", "M4 13l5 5L20 6"},

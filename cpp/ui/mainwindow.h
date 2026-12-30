@@ -28,12 +28,15 @@ private:
     void refreshMenu();  // marcadores e página inicial, com os melhores resultados
     QWidget* generalPage();
     void showTopic(const QString& topic, int tab);
+    void showMenu(bool shown, bool animate);
 
     Content& content_;
     std::mt19937 random_{std::random_device{}()};
     Bookmarks* menu_;
     QScrollArea* menuScroll_;
     QComboBox *language_, *speed_;
+    QPushButton* menuButton_;
+    QString letterFamily_;
     QPushButton* letter_;
     QPushButton* night_;
     QStackedWidget *book_, *pane_;

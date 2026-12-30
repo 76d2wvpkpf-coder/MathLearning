@@ -79,6 +79,12 @@ QStringList letterFamilies() {
     return out;
 }
 
+QString letterName(const QString& family, const ml::Lang& lang) {
+    for (const Letter& letter : all)
+        if (family == letter.family) return QString::fromStdString(lang.L(letter.name[0], letter.name[1], letter.name[2]));
+    return family;
+}
+
 void chooseLetter(QWidget* parent, const ml::Lang& lang, const QString& current, std::function<void(const QString&)> chosen) {
     const auto L = [&lang](const char* pt, const char* en, const char* es) { return QString::fromStdString(lang.L(pt, en, es)); };
     QDialog dialog(parent);

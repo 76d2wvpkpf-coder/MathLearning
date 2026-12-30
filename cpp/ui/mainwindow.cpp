@@ -7,6 +7,7 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QSvgRenderer>
+#include <QVariantAnimation>
 #include <QVBoxLayout>
 #include <QPainter>
 
@@ -68,7 +69,20 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     auto* brand = new QLabel("MathLearning");
     brand->setObjectName("brand");
     language_ = new QComboBox;
-    language_->addItems(Content::languages());
+    // os nomes por extenso, como na versão Swift
+    for (const QString& code : Content::languages())
+        language_->addItem(code == "pt-PT" ? QString("Português (Portugal)")
+                           : code == "pt-BR" ? QString("Português (Brasil)")
+                           : code == "es" ? QString("Español")
+                                          : QString("English"),
+                           code);
+    menuButton_ = new QPushButton;
+    menuButton_->setObjectName("burger");
+    menuButton_->setCheckable(true);
+    menuButton_->setCursor(Qt::PointingHandCursor);
+    menuButton_->setIcon(icon("menu", Qt::white));
+    menuButton_->setIconSize({22, 22});
+    menuButton_->setFixedSize(42, 42);
     letter_ = new QPushButton;
     letter_->setObjectName("letter");
     letter_->setCursor(Qt::PointingHandCursor);
@@ -77,6 +91,8 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     night_ = new QPushButton;
     night_->setCheckable(true);
     night_->setCursor(Qt::PointingHandCursor);
+    header->addWidget(menuButton_);
+    header->addSpacing(8);
     header->addWidget(logo);
     header->addWidget(brand);
     header->addStretch();
@@ -102,8 +118,13 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     menuScroll_->setWidget(menu_);
     menuScroll_->setWidgetResizable(true);
     menuScroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    menuScroll_->setFixedWidth(264);
     shell->addWidget(menuScroll_);
+    // começa recolhida, como no iPhone, e fica como a deixarem
+    showMenu(QSettings().value("menu", false).toBool(), false);
+    connect(menuButton_, &QPushButton::clicked, this, [this](bool shown) {
+        QSettings().setValue("menu", shown);
+        showMenu(shown, true);
+    });
 
     auto* sheet = new Sheet;
     auto* paper = new QVBoxLayout(sheet);
@@ -163,15 +184,16 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     });
 
     QSettings settings;
-    language_->setCurrentText(language);
-    letter_->setText(letterFamilies().contains(settings.value("letter").toString()) ? settings.value("letter").toString()
-                                                                                   : QString("Playwrite PT"));
-    changeLetter(letter_->text());
-    connect(language_, &QComboBox::currentTextChanged, this, [this](const QString& value) { changeLanguage(value); });
+    language_->setCurrentIndex(language_->findData(language));
+    letterFamily_ = letterFamilies().contains(settings.value("letter").toString()) ? settings.value("letter").toString()
+                                                                                  : QString("Playwrite PT");
+    changeLetter(letterFamily_);
+    connect(language_, &QComboBox::currentIndexChanged, this,
+            [this](int index) { changeLanguage(language_->itemData(index).toString()); });
     connect(letter_, &QPushButton::clicked, this, [this] {
-        chooseLetter(this, content_.lang(), letter_->text(), [this](const QString& value) {
+        chooseLetter(this, content_.lang(), letterFamily_, [this](const QString& value) {
             QSettings().setValue("letter", value);
-            letter_->setText(value);
+            letterFamily_ = value;
             changeLetter(value);
             rebuild();
         });
@@ -188,6 +210,30 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
         setPencilSpeed(choice);
     });
     changeLanguage(language);
+}
+
+/// A coluna dos marcadores abre e fecha a deslizar.
+void MainWindow::showMenu(bool shown, bool animate) {
+    const int full = 264;
+    menuButton_->setChecked(shown);
+    const int from = menuScroll_->isVisible() ? menuScroll_->width() : 0, to = shown ? full : 0;
+    for (auto* running : menuScroll_->findChildren<QVariantAnimation*>(QString(), Qt::FindDirectChildrenOnly)) delete running;
+    if (!animate) {
+        menuScroll_->setFixedWidth(full);
+        menuScroll_->setVisible(shown);
+        return;
+    }
+    auto* slide = new QVariantAnimation(menuScroll_);
+    slide->setStartValue(from);
+    slide->setEndValue(to);
+    slide->setDuration(220);
+    slide->setEasingCurve(QEasingCurve::InOutCubic);
+    connect(slide, &QVariantAnimation::valueChanged, menuScroll_,
+            [this](const QVariant& width) { menuScroll_->setFixedWidth(width.toInt()); });
+    connect(slide, &QVariantAnimation::finished, menuScroll_, [this, shown] { menuScroll_->setVisible(shown); });
+    menuScroll_->setFixedWidth(from);
+    menuScroll_->setVisible(true);
+    slide->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
 void MainWindow::setNight(bool night) {
@@ -217,6 +263,10 @@ void MainWindow::changeLanguage(const QString& language) {
 void MainWindow::rebuild() {
     if (content_.topics().isEmpty()) return;
     refreshMenu();
+    letter_->setText(letterName(letterFamily_, content_.lang()) + " ▾");
+    language_->setToolTip(QString::fromStdString(content_.lang().L("Idioma", "Language", "Idioma")));
+    letter_->setToolTip(QString::fromStdString(content_.lang().L("Letra", "Handwriting", "Letra")));
+    menuButton_->setToolTip(QString::fromStdString(content_.lang().L("Temas", "Topics", "Temas")));
     speed_->setToolTip(QString::fromStdString(content_.lang().tr("Velocidade do lápis")));
     const char* const speeds[] = {"Devagar", "Normal", "Rápido"};
     for (int i = 0; i < 3; ++i) speed_->setItemText(i, QString::fromStdString(content_.lang().tr(speeds[i])));
@@ -318,7 +368,7 @@ void MainWindow::showTopic(const QString& id, int tab) {
         ++number;
         if (topic.id != id) continue;
         lesson_->setText(content_.text("lesson", {{"n", QString::number(number)}}) + "   ·   " +
-                         QLocale(language_->currentText()).toString(QDate::currentDate(), QLocale::LongFormat));
+                         QLocale(language_->currentData().toString()).toString(QDate::currentDate(), QLocale::LongFormat));
         title_->setText(topic.title);
         summary_->setText(content_.text("summaryLine", {{"sub", topic.sub}}));
         intro_->setContent(topic.intro);

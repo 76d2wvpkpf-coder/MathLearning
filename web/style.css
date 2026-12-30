@@ -552,6 +552,16 @@ font:400 2rem/1.15 -apple-system,system-ui,sans-serif;color:#111;filter:drop-sha
 .sug::-webkit-scrollbar{display:none}
 .sug button{flex:none;min-width:40px;min-height:34px;padding:3px 12px;margin:0;border-radius:999px;font:500 1rem -apple-system,system-ui,sans-serif;box-shadow:none;border:1px solid var(--line);transform:none;white-space:nowrap}
 .sug .modo,.sug .mic{border-color:#0a7aff;color:#0a60d0}
+.sug .cam{border-color:#0a7aff}
+.recorte{position:fixed;inset:0;z-index:46;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#111e;color:#fff}
+.recorte p{margin:0;text-align:center}
+.recorte .foto{position:relative;line-height:0;max-width:100%;overflow:hidden}
+.recorte canvas{max-width:100%;max-height:70vh}
+.recorte .janela{position:absolute;border:2px solid #ffd60a;box-shadow:0 0 0 2000px #0008;touch-action:none}
+.recorte .janela i{position:absolute;width:34px;height:34px;border:5px solid #ffd60a;box-sizing:border-box}
+.recorte [data-c=nw]{left:-4px;top:-4px;border-right:0;border-bottom:0}.recorte [data-c=ne]{right:-4px;top:-4px;border-left:0;border-bottom:0}
+.recorte [data-c=sw]{left:-4px;bottom:-4px;border-right:0;border-top:0}.recorte [data-c=se]{right:-4px;bottom:-4px;border-left:0;border-top:0}
+.recorte .botoes{display:flex;gap:10px}
 .sug .mic.ouve{background:#ff3b30;border-color:#ff3b30;color:#fff;animation:ouve 1s ease-in-out infinite}
 @keyframes ouve{50%{box-shadow:0 0 0 6px #ff3b3033}}
 .sug .ouvido{white-space:nowrap;font-style:italic;opacity:.75}

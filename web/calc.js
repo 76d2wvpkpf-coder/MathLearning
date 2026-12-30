@@ -271,6 +271,13 @@ function calculator() {
     const items = [];
     if (touch) items.push(button("modo", system() ? "ƒx" : "⌨︎", system() ? L("Teclado de expressões", "Expression keyboard", "Teclado de expresiones") : L("Teclado do iPhone", "iPhone keyboard", "Teclado del iPhone"), () => switchKeyboard()));
     if (VOZ.available()) items.push(button(mic ? "mic ouve" : "mic", mic ? "■" : "🎤", L("Ditar a expressão", "Dictate the expression", "Dictar la expresión"), () => dictate(mf)));
+    /* fotografar a fórmula: na app do iPhone e do iPad */
+    if (FOTO.available()) {
+      const cam = button("cam", "📷", L("Fotografar uma fórmula", "Photograph a formula", "Fotografiar una fórmula"), () => FOTO.pick(
+        (text, ms) => { micText = text; drawBar(); if (ms) setTimeout(() => { if (micText === text) { micText = ""; drawBar(); } }, ms); },
+        text => { if (!mf.isConnected) return; mf.typed.set(text.toLowerCase()); sync(mf); save(); }));
+      items.push(cam);
+    }
     if (micText) items.push(Object.assign(document.createElement("span"), { className: "ouvido", textContent: micText }));
     else {
       const src = written(mf);

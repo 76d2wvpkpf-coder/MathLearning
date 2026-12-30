@@ -79,6 +79,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MathLearning;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSCameraUsageDescription = "A MathLearning usa a câmara para fotografar fórmulas e transformá-las em texto.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "A MathLearning usa o microfone para ouvir as expressões que ditas.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "A MathLearning usa o reconhecimento de voz para transformar o que dizes em expressões matemáticas.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -102,6 +103,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = MathLearning;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSCameraUsageDescription = "A MathLearning usa a câmara para fotografar fórmulas e transformá-las em texto.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "A MathLearning usa o microfone para ouvir as expressões que ditas.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "A MathLearning usa o reconhecimento de voz para transformar o que dizes em expressões matemáticas.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

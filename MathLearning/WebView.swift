@@ -1,6 +1,7 @@
 import AVFoundation
 import Speech
 import SwiftUI
+import Vision
 import WebKit
 
 /// Mostra a aplicação incluída na pasta `web` (funciona sem internet).
@@ -14,6 +15,11 @@ private func makeWebView() -> WKWebView {
     let speech = SpeechBridge()
     configuration.userContentController.add(speech, name: "fala")
     speech.view = view
+    #if os(iOS)
+    let photo = PhotoBridge()
+    configuration.userContentController.add(photo, name: "foto")
+    photo.view = view
+    #endif
     if let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") {
         view.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
     }
@@ -195,5 +201,31 @@ private final class SpeechBridge: NSObject, WKScriptMessageHandler, AVSpeechSynt
             #endif
             self.view?.evaluateJavaScript("FALA.acabou()")
         }
+    }
+}
+
+/// Fotografar uma fórmula (web/foto.js): a página já separou as linhas; aqui só se lê o texto de cada imagem,
+/// no próprio aparelho.
+private final class PhotoBridge: NSObject, WKScriptMessageHandler {
+    weak var view: WKWebView?
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let id = body["id"] as? String, let images = body["images"] as? [String] else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let texts = images.map(Self.read)
+            guard let data = try? JSONSerialization.data(withJSONObject: [id, texts]), let list = String(data: data, encoding: .utf8) else { return }
+            DispatchQueue.main.async { self.view?.evaluateJavaScript("FOTO.leu(...\(list))") }
+        }
+    }
+
+    private static func read(_ url: String) -> String {
+        guard let comma = url.firstIndex(of: ","), let data = Data(base64Encoded: String(url[url.index(after: comma)...])) else { return "" }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false // senão «corrige» as fórmulas para palavras
+        request.recognitionLanguages = ["en-US"]
+        do { try VNImageRequestHandler(data: data).perform([request]) } catch { return "" }
+        let lines = (request.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+        return lines.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
     }
 }

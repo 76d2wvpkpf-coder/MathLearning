@@ -131,18 +131,63 @@ QPixmap MathText::picture(const QString& html, int width, QStringList* errors) {
 
 QString MathText::sourceOf(const QPixmap& picture) { return sources().value(picture.cacheKey()); }
 
-QString MathText::blockHtml(int number) const {
+QString MathText::blockHtml(int number, int from, int to) const {
     QString out;
     const QTextBlock block = document()->findBlockByNumber(number);
     for (auto it = block.begin(); !it.atEnd(); ++it) {
         const QTextFragment piece = it.fragment();
+        const int a = std::max(from, piece.position()),
+                  b = std::min(to < 0 ? piece.position() + piece.length() : to, piece.position() + piece.length());
+        if (a >= b) continue;
         const QString name = piece.charFormat().isImageFormat() ? piece.charFormat().toImageFormat().name() : QString();
         if (name.startsWith("formula:"))
             out += "$" + formulas_.value(name.mid(8).toInt()).toHtmlEscaped() + "$";
         else
-            out += piece.text().toHtmlEscaped();
+            out += piece.text().mid(a - piece.position(), b - a).toHtmlEscaped();
     }
     return out;
+}
+
+QString MathText::readingHtml() const {
+    const QTextCursor cursor = textCursor();
+    const bool chosen = cursor.hasSelection();
+    QString out;
+    for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+        if (chosen && (block.position() + block.length() <= cursor.selectionStart() || block.position() >= cursor.selectionEnd())) continue;
+        const QString html = blockHtml(block.blockNumber(), chosen ? cursor.selectionStart() : 0, chosen ? cursor.selectionEnd() : -1);
+        if (!html.trimmed().isEmpty()) out += "<p>" + html + "</p>";  // cada parágrafo acaba com uma pausa
+    }
+    return out;
+}
+
+void MathText::showEvent(QShowEvent* event) {
+    QTextBrowser::showEvent(event);
+    if (reader_ || objectName() != "sheetText" || !canSpeak()) return;
+    reader_ = new QPushButton(this);
+    reader_->setFocusPolicy(Qt::NoFocus);
+    reader_->setCursor(Qt::PointingHandCursor);
+    reader_->setObjectName("primary");
+    reader_->setIcon(icon("falar", theme().card));
+    connect(reader_, &QPushButton::clicked, this, [this] { speak(readingHtml(), reader_); });
+    connect(this, &QTextEdit::selectionChanged, this, [this] { placeReader(); });
+    reader_->show();
+    placeReader();
+}
+
+void MathText::placeReader() {
+    if (!reader_) return;
+    const QString lang = speakingLanguage();
+    const bool chosen = textCursor().hasSelection();
+    reader_->setText(lang == "en"   ? chosen ? "Read selection" : "Read all"
+                     : lang == "es" ? chosen ? "Leer selección" : "Leer todo"
+                                    : chosen ? "Ler seleção" : "Ler tudo");
+    reader_->adjustSize();
+    reader_->move(width() - reader_->width() - 22, height() - reader_->height() - 10);
+}
+
+void MathText::resizeEvent(QResizeEvent* event) {
+    QTextBrowser::resizeEvent(event);
+    placeReader();
 }
 
 void MathText::paintEvent(QPaintEvent* event) {
@@ -253,6 +298,7 @@ void MathText::setContent(const QString& source, QStringList* errors) {
     out += html.mid(done);
     setHtml(out);
     underlineMarks(*document());
+    placeReader();
     if (canSpeak())
         for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
             if (block.text().trimmed().isEmpty()) continue;  // a barra vermelha da definição é uma célula vazia

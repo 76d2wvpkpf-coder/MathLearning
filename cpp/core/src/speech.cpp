@@ -398,6 +398,7 @@ std::string agree(std::string s, const std::string& lang) {
 /// Os sinais e as letras gregas que aparecem no meio do texto.
 std::string prose(std::string s, const std::string& lang) {
     const Table& w = table(lang);
+    replaceAll(s, "n.º", "número");
     replaceAll(s, "π", " pi ");
     replaceAll(s, "Δ", " delta ");
     for (const auto& [sign, plain] : {std::pair{"ℝ", "R"}, {"ℕ", "N"}, {"ℤ", "Z"}, {"ℚ", "Q"}, {"ℂ", "C"}, {".º", "º"}}) replaceAll(s, sign, plain);

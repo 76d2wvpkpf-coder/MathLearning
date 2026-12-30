@@ -1,4 +1,6 @@
 #pragma once
+#include <QPointer>
+#include <QPushButton>
 #include <QImage>
 #include <QStringList>
 #include <QTextBrowser>
@@ -24,6 +26,8 @@ protected:
     void mousePressEvent(QMouseEvent*) override;
     void mouseReleaseEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
+    void resizeEvent(QResizeEvent*) override;
+    void showEvent(QShowEvent*) override;
     QMimeData* createMimeDataFromSelection() const override;  // as fórmulas copiam-se escritas
 
 private:
@@ -32,7 +36,10 @@ private:
     /// Onde estão os altifalantes (na parte à vista) e o bloco que cada um lê.
     QVector<QPair<QRect, int>> speakers_;
     int speakerAt(QPoint point) const;
-    QString blockHtml(int number) const;
+    QString blockHtml(int number, int from = 0, int to = -1) const;
+    QString readingHtml() const;  // a seleção, ou o texto todo
+    QPointer<QPushButton> reader_;  // «Ler tudo» / «Ler seleção» (só na folha da lição)
+    void placeReader();
 };
 
 }  // namespace app

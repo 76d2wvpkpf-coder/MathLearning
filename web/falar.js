@@ -184,7 +184,7 @@ const FALA = (() => {
   function prose(text, code) {
     const w = WORDS[short(code)];
     let s = String(text);
-    s = s.replace(/π/g, " pi ").replace(/Δ/g, " delta ").replace(/ℝ/g, "R").replace(/ℕ/g, "N").replace(/ℤ/g, "Z").replace(/ℚ/g, "Q").replace(/ℂ/g, "C").replace(/(\d)\.º/g, "$1º");
+    s = s.replace(/n\.º/g, "número").replace(/π/g, " pi ").replace(/Δ/g, " delta ").replace(/ℝ/g, "R").replace(/ℕ/g, "N").replace(/ℤ/g, "Z").replace(/ℚ/g, "Q").replace(/ℂ/g, "C").replace(/(\d)\.º/g, "$1º");
     for (const [sign, name] of SIGNS) s = s.split(sign).join(` ${w[name]} `);
     return tidy(s.replace(/\^/g, ` ${w.power} `).replace(/[«»✓✗▸▾→←↑↓⌫]/g, " "));
   }
@@ -202,10 +202,13 @@ const FALA = (() => {
   /* o que se lê de um bloco: o texto como se vê, com cada fórmula dita por extenso */
   function read(el) {
     if (el.tagName === "MATH-FIELD") return math(el.value, lang());
-    const code = lang(), box = el.cloneNode(true), said = [];
+    if (el.matches?.(".katex, .katex-display")) return math(texOf(el), lang());
+    return readBox(el.cloneNode(true));
+  }
+  function readBox(box) {
+    const code = lang(), said = [];
     const keep = s => `\u0001${said.push(s) - 1}\u0001`;
-    if (box.matches(".katex, .katex-display")) return math(texOf(box), code);
-    box.querySelectorAll(".falar, .copiar, button, svg, canvas, input, select").forEach(n => n.remove());
+    box.querySelectorAll(".falar, .ler-tudo, .licao, .copiar, .tabs, .kgroup, button, svg, canvas, input, select").forEach(n => n.remove());
     box.querySelectorAll(".katex").forEach(k => k.replaceWith(keep(math(texOf(k), code))));
     box.querySelectorAll("math-field").forEach(k => k.remove());
     box.querySelectorAll("p, li, h1, h2, h3, div, tr, br").forEach(n => n.after(". "));
@@ -224,6 +227,7 @@ const FALA = (() => {
   }
   function stop() {
     if (!playing) return;
+    playing.stopper?.remove();
     playing.button?.classList.remove("on");
     playing.target?.classList.remove("a-ler");
     playing = null;
@@ -231,6 +235,7 @@ const FALA = (() => {
   }
   /* o sistema avisa que chegou ao fim */
   function acabou() {
+    playing?.stopper?.remove();
     playing?.button?.classList.remove("on");
     playing?.target?.classList.remove("a-ler");
     playing = null;
@@ -273,6 +278,53 @@ const FALA = (() => {
     });
   }
 
+  /* o que está selecionado, mesmo que sejam vários parágrafos; uma fórmula apanhada a meio conta inteira */
+  function readSelection() {
+    const s = getSelection();
+    if (!s.rangeCount || s.isCollapsed) return "";
+    const r = s.getRangeAt(0).cloneRange();
+    const inside = n => (n.nodeType === 1 ? n : n.parentElement)?.closest(".katex-display, .katex");
+    const a = inside(r.startContainer), b = inside(r.endContainer);
+    if (a) r.setStartBefore(a);
+    if (b) r.setEndAfter(b);
+    const box = document.createElement("div");
+    box.appendChild(r.cloneContents());
+    return readBox(box);
+  }
+  /* a página toda, pela ordem em que se vê */
+  function readPage() {
+    const main = document.getElementById("main");
+    const all = [...main.querySelectorAll(BLOCKS)].filter(el => el.getClientRects().length && !el.closest("button, a, label, summary, nav, .licao, .kgroup, .gloss, .hist, .copiar, .troca") && !el.parentElement.closest(BLOCKS));
+    return all.map(el => read(el)).filter(Boolean).map(t => /[.!?;:]$/.test(t) ? t : t + ".").join(" ");
+  }
+
+  let chip = null, chosen = "";
+  const unchip = () => { chip?.remove(); chip = null; };
+  function selection() {
+    const main = document.getElementById("main"), s = getSelection();
+    const text = main && s.rangeCount && !s.isCollapsed && main.contains(s.getRangeAt(0).commonAncestorContainer) ? readSelection() : "";
+    if (!text) return unchip();
+    chosen = text;
+    if (!chip) {
+      chip = document.body.appendChild(document.createElement("button"));
+      chip.type = "button"; chip.className = "ler-selecao";
+      chip.innerHTML = SPEAKER + "<span></span>";
+      chip.lastChild.textContent = L("Ler seleção", "Read selection", "Leer selección");
+      /* no toque, o botão não pode desfazer a seleção */
+      chip.onpointerdown = e => e.preventDefault();
+      chip.onclick = () => { say(chosen, null, null); unchip(); stopper(); };
+    }
+  }
+  /* enquanto lê uma seleção ou a página, um botão para calar */
+  function stopper() {
+    if (!playing || playing.button) return;
+    const b = document.body.appendChild(document.createElement("button"));
+    b.type = "button"; b.className = "ler-selecao"; b.innerHTML = SPEAKER + "<span></span>";
+    b.lastChild.textContent = L("Parar leitura", "Stop reading", "Detener lectura");
+    b.onclick = stop;
+    playing.stopper = b;
+  }
+
   function add() {
     const main = document.getElementById("main");
     if (!main || !(native || synth)) return;
@@ -290,9 +342,19 @@ const FALA = (() => {
       };
       if (field) el.after(b); else host.appendChild(b);
     });
+    const title = main.querySelector("h1");
+    if (title && !main.querySelector(".ler-tudo")) {
+      const all = document.createElement("button");
+      all.type = "button"; all.className = "falar ler-tudo"; all.innerHTML = SPEAKER + "<span></span>";
+      all.lastChild.textContent = L("Ler tudo", "Read all", "Leer todo");
+      all.onclick = () => { stop(); say(readPage(), null, null); stopper(); };
+      title.after(all);
+    }
   }
   synth?.getVoices();
-  addEventListener("hashchange", stop);
+  addEventListener("hashchange", () => { stop(); unchip(); });
+  let waiting = 0;
+  document.addEventListener("selectionchange", () => { clearTimeout(waiting); waiting = setTimeout(selection, 250); });
   addEventListener("pagehide", stop);
   addEventListener("DOMContentLoaded", () => {
     const main = document.getElementById("main");
@@ -301,6 +363,6 @@ const FALA = (() => {
     new MutationObserver(() => { if (!due) { due = true; queueMicrotask(() => { due = false; add(); }); } }).observe(main, { childList: true, subtree: true });
     add();
   });
-  return { math, prose, read, say, stop, add, acabou, dica };
+  return { math, prose, read, readSelection, readPage, say, stop, add, acabou, dica };
 })();
 if (typeof module !== "undefined") module.exports = FALA;

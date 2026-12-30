@@ -170,6 +170,7 @@ private final class SpeechBridge: NSObject, WKScriptMessageHandler, AVSpeechSynt
         #endif
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = Self.voice(language)
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95 // um pouco mais devagar, para se seguir
         current = utterance
         synthesizer.speak(utterance)
         if utterance.voice?.quality == .default { view?.evaluateJavaScript("FALA.dica()") }

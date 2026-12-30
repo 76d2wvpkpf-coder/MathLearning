@@ -297,6 +297,7 @@ const FOTO = (() => {
         status(L("Não consegui ler a fotografia.", "I couldn't read the photo.", "No pude leer la foto."), 5000);
       } finally { URL.revokeObjectURL(url); }
     };
+    document.activeElement?.blur(); /* o teclado não pode ficar por cima do recorte */
     input.click();
   }
   return { layout, clean, write, ink, blobs, runs, read, pick, leu, available: () => !!bridge() };

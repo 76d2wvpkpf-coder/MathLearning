@@ -1078,5 +1078,7 @@
 "pi": "pi",
 "Δ negativo": "Δ negative",
 "Os números ficaram grandes demais para contas exatas.": "The numbers got too large for exact arithmetic.",
-"A matriz não pode estar vazia.": "The matrix cannot be empty."
+"A matriz não pode estar vazia.": "The matrix cannot be empty.",
+"$\\theta=⟨0⟩^\\circ\\approx ⟨1⟩\\text{ rad}\\quad \\cos\\theta=⟨2⟩\\quad \\sin\\theta=⟨3⟩\\quad \\tan\\theta=⟨4⟩$": "$\\theta=⟨0⟩^\\circ\\approx ⟨1⟩\\text{ rad}\\quad \\cos\\theta=⟨2⟩\\quad \\sin\\theta=⟨3⟩\\quad \\tan\\theta=⟨4⟩$",
+"Segmento <strong style=\"color:var(--green)\">verde = cosseno</strong>, <strong style=\"color:var(--coral)\">coral = seno</strong>. Em baixo vês os mesmos valores desenhados ao longo do ângulo.": "Segment <strong style=\"color:var(--green)\">green = cosine</strong>, <strong style=\"color:var(--coral)\">coral = sine</strong>. Below you see the same values drawn along the angle."
 }

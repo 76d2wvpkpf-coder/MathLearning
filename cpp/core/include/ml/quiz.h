@@ -17,6 +17,7 @@ struct Segment {
     bool arrow = false;  // com ponta, para vetores e complexos
     bool dashed = false;
     double width = 0;    // se > 0, é uma coluna translúcida desta largura
+    double pen = 0;      // espessura do traço; 0 = a normal
 };
 
 /// Um gráfico para acompanhar uma pergunta ou uma resolução.
@@ -33,6 +34,7 @@ struct Sketch {
     std::vector<std::pair<double, double>> holes{};      // pontos em branco (buracos)
     std::size_t dashFrom = static_cast<std::size_t>(-1);  // as curvas a partir desta vão tracejadas
     std::vector<std::string> labels{};                   // nomes dos primeiros pontos
+    std::vector<std::pair<double, double>> area{};       // polígono preenchido
 };
 
 /// Uma pergunta já escrita no idioma pedido; as fórmulas vêm entre $…$.

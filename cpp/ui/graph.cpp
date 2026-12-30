@@ -189,7 +189,18 @@ void Graph::paintEvent(QPaintEvent*) {
         if (k != 0) p.drawText(screen(0, k * stepY) + QPointF(6, 4), number(k * stepY));
 
     const QColor colours[] = {t.coral, t.blue, t.green, t.muted};
-    if (progress_ >= 1) {
+    // sem curvas não há nada para o lápis traçar: o desenho aparece logo
+    const bool ready = progress_ >= 1 || sketch_.functions.empty();
+    if (ready && !sketch_.area.empty()) {
+        QPolygonF shape;
+        for (const auto& [x, y] : sketch_.area) shape << screen(x, y);
+        QColor fill = t.blue;
+        fill.setAlpha(46);
+        p.setPen(Qt::NoPen);
+        p.setBrush(fill);
+        p.drawPolygon(shape);
+    }
+    if (ready) {
         for (const ml::Segment& s : sketch_.segments) {
             const QPointF a = screen(s.x0, s.y0), b = screen(s.x1, s.y1);
             if (s.width > 0) {
@@ -200,7 +211,7 @@ void Graph::paintEvent(QPaintEvent*) {
                 p.drawRect(QRectF(screen(s.x0 - s.width / 2, s.y0), screen(s.x0 + s.width / 2, s.y1)).normalized());
                 continue;
             }
-            p.setPen(QPen(colours[s.colour % 4], s.arrow ? 3 : 2.2, s.dashed ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap));
+            p.setPen(QPen(colours[s.colour % 4], s.pen > 0 ? s.pen : s.arrow ? 3 : 2.2, s.dashed ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap));
             p.drawLine(a, b);
             if (!s.arrow || a == b) continue;
             const double angle = std::atan2(b.y() - a.y(), b.x() - a.x());
@@ -212,11 +223,16 @@ void Graph::paintEvent(QPaintEvent*) {
     }
     for (const auto& line : sketch_.dashed) {
         QPainterPath path;
+        bool started = false;  // isEmpty() continua verdadeiro depois do primeiro moveTo
         for (int px = 0; px <= width(); ++px) {
             const double y = line(x0 + px / unit());
-            if (!std::isfinite(y)) continue;
-            if (path.isEmpty()) path.moveTo(screen(x0 + px / unit(), y));
+            if (!std::isfinite(y)) {
+                started = false;
+                continue;
+            }
+            if (!started) path.moveTo(screen(x0 + px / unit(), y));
             else path.lineTo(screen(x0 + px / unit(), y));
+            started = true;
         }
         p.setPen(QPen(t.muted, 1.6, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
@@ -291,16 +307,16 @@ void Graph::paintEvent(QPaintEvent*) {
         if (marks_ && read_)
             tag(p, {10, height() - 10.0}, QString("x = %1   f(x) = %2").arg(number(*read_), number(value(*read_))), t.ink);
     }
-    if (progress_ >= 1)
+    if (ready)
         for (const auto& [x, y] : sketch_.points) {
             p.setPen(QPen(t.card, 1.5));
             p.setBrush(t.blue);
             p.drawEllipse(screen(x, y), 5.5, 5.5);
         }
-    if (progress_ >= 1)
+    if (ready)
         for (std::size_t i = 0; i < sketch_.labels.size() && i < sketch_.points.size(); ++i)
             tag(p, screen(sketch_.points[i].first, sketch_.points[i].second) + QPointF(8, -8), QString::fromStdString(sketch_.labels[i]), t.ink);
-    if (progress_ >= 1)
+    if (ready)
         for (const auto& [x, y] : sketch_.holes) {
             p.setPen(QPen(t.coral, 2));
             p.setBrush(t.card);

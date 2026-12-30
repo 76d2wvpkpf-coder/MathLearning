@@ -1044,5 +1044,16 @@
 "Queremos resolver $⟨0⟩⟨1⟩⟨2⟩$.": "Queremos resolver $⟨0⟩⟨1⟩⟨2⟩$.",
 "Integral": "Integral",
 "Os números ficaram grandes demais para contas exatas.": "Los números se hicieron demasiado grandes para cálculos exactos.",
-"A matriz não pode estar vazia.": "La matriz no puede estar vacía."
+"A matriz não pode estar vazia.": "La matriz no puede estar vacía.",
+"$\\theta=⟨0⟩^\\circ\\approx ⟨1⟩\\text{ rad}\\quad \\cos\\theta=⟨2⟩\\quad \\sin\\theta=⟨3⟩\\quad \\tan\\theta=⟨4⟩$": "$\\theta=⟨0⟩^\\circ\\approx ⟨1⟩\\text{ rad}\\quad \\cos\\theta=⟨2⟩\\quad \\sin\\theta=⟨3⟩\\quad \\tan\\theta=⟨4⟩$",
+"Segmento <strong style=\"color:var(--green)\">verde = cosseno</strong>, <strong style=\"color:var(--coral)\">coral = seno</strong>. Em baixo vês os mesmos valores desenhados ao longo do ângulo.": "Segmento <strong style=\"color:var(--green)\">verde = coseno</strong>, <strong style=\"color:var(--coral)\">coral = seno</strong>. Abajo ves los mismos valores dibujados a lo largo del ángulo.",
+", anteperíodo «⟨0⟩»": ", anteperíodo «⟨0⟩»",
+"Azul": "Azul",
+"Verde": "Verde",
+"Denominador": "Denominador",
+"Numerador": "Numerador",
+"Número de lados": "Número de lados",
+"secante AB": "secante AB",
+"w: parte real": "w: parte real",
+"z: parte real": "z: parte real"
 }

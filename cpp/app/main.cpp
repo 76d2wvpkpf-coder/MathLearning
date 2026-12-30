@@ -13,9 +13,11 @@
 #include "content.h"
 #include "calculatorview.h"
 #include "mainwindow.h"
+#include "explore.h"
 #include "mathtext.h"
 #include "ml/cas.h"
 #include "ml/example.h"
+#include "ml/lab.h"
 #include "ml/quiz.h"
 #include "ml/tools.h"
 #include "theme.h"
@@ -120,6 +122,48 @@ int checkFormulas(app::Content& content) {
             } catch (const std::invalid_argument&) {
             }
         delete app::makeCalculator(content);  // os textos do ecrã
+        // os laboratórios: cada botão carregado e cada cursor nos extremos
+        std::mt19937 dice(1);
+        for (const app::Topic& topic : content.topics()) {
+            const std::string id = topic.id.toStdString();
+            const auto spec = ml::labSpec(id, content.lang());
+            delete app::makeExplore(content, topic.id);
+            if (!spec) continue;
+            const auto draw = [&](const ml::LabValues& values) {
+                const ml::LabView view = ml::labView(id, values, content.lang());
+                QString all = QString::fromStdString(view.head + " " + view.foot);
+                for (const auto& [name, value] : view.facts) all += " " + QString::fromStdString(name + " " + value);
+                page.setContent(all, &errors);
+                if (all.contains(QChar(0x27E8))) errors << "por preencher: " + all;
+            };
+            ml::LabValues values = ml::labStart(*spec);
+            draw(values);
+            for (const ml::Control& control : spec->controls) {
+                if (control.kind == ml::Control::Kind::Slider)
+                    for (const double v : {control.min, control.max}) {
+                        ml::LabValues other = values;
+                        other.numbers[control.key] = v;
+                        draw(other);
+                    }
+                for (const ml::Button& button : control.buttons)
+                    if (!button.id.empty())
+                        for (int times = 0; times < 3; ++times) {
+                            ml::labPress(id, button.id, values, dice);
+                            draw(values);
+                        }
+            }
+            if (id == "assembly")
+                for (const char* wrong : {"mov x9, #1", "b nada", "salta", "ciclo: b ciclo", "mov x0, #9\nlsl x0, x0, #62"}) {
+                    values.texts["code"] = wrong;
+                    values.numbers["steps"] = 2000;
+                    draw(values);
+                }
+            if (id == "estatistica")
+                for (const char* data : {"1", "a b", "1,5; 2,5; 100", "-3 -3 4 4"}) {
+                    values.texts["data"] = data;
+                    draw(values);
+                }
+        }
         // os separadores de polinómios, matrizes e vetores, operação a operação
         const auto draw = [&](auto work) {
             try {

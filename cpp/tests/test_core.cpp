@@ -10,6 +10,7 @@
 #include "ml/cas.h"
 #include "ml/combinatorics.h"
 #include "ml/expr.h"
+#include "ml/lab.h"
 #include "ml/quiz.h"
 #include "ml/statistics.h"
 #include "ml/tools.h"
@@ -77,7 +78,28 @@ static void testTools() {
     CHECK_THROWS(ml::polynomialTool("sum", "sin(x)", "x", "", pt));
 }
 
+static void testLabs() {
+    const ml::Lang pt;
+    std::mt19937 random(7);
+    const auto start = [&](const char* topic) { return ml::labStart(*ml::labSpec(topic, pt)); };
+    CHECK(!ml::labSpec("grau2", pt));  // esse usa a função com parâmetros
+    auto asm_ = start("assembly");
+    ml::labPress("assembly", "all", asm_, random);
+    CHECK(ml::labView("assembly", asm_, pt).facts[0].second == "15");  // 1+2+3+4+5
+    auto map = start("karnaugh");
+    ml::labPress("karnaugh", "m0", map, random);
+    CHECK(ml::labView("karnaugh", map, pt).captions["m0"] == "1");
+    auto roll = start("probabilidade");
+    ml::labPress("probabilidade", "100", roll, random);
+    CHECK(ml::labView("probabilidade", roll, pt).facts[0].second == "$100$");
+    auto steps = start("linguagemc");
+    ml::labPress("linguagemc", "back", steps, random);  // antes do primeiro vem o último
+    CHECK(ml::labView("linguagemc", steps, pt).head.find("11 / 11") != std::string::npos);
+    CHECK(ml::labView("dizimas", start("dizimas"), pt).head.find("\\overline{142857}") != std::string::npos);
+}
+
 int main() {
+    testLabs();
     testTools();
     testCalculator();
     CHECK(near(value("2+3*4"), 14));

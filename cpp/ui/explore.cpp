@@ -3,15 +3,22 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollArea>
 #include <QSlider>
 #include <QTableWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <cmath>
 #include <memory>
+#include <random>
 
 #include "graph.h"
+#include "mathtext.h"
 #include "ml/boolean.h"
 #include "ml/expr.h"
+#include "ml/lab.h"
 
 namespace app {
 namespace {
@@ -106,11 +113,182 @@ QWidget* truthTableExplorer(const Content& content) {
     return page;
 }
 
+/// Um laboratório do core: os controlos ficam, o resto redesenha-se a cada mudança.
+struct LabPage {
+    std::string topic;
+    const Content* texts;
+    ml::LabValues values;
+    std::mt19937 random{std::random_device{}()};
+    QLabel* head = new QLabel;
+    QLabel* facts = new QLabel;
+    QLabel* foot = new QLabel;
+    QVBoxLayout* graphs = new QVBoxLayout;
+    std::vector<Graph*> drawn;
+    std::map<std::string, QPushButton*> buttons;
+
+    void refresh() {
+        const ml::LabView view = ml::labView(topic, values, texts->lang());
+        show(head, QString::fromStdString(view.head));
+        for (std::size_t i = 0; i < std::max(drawn.size(), view.graphs.size()); ++i) {
+            if (i == drawn.size()) {
+                auto* graph = new Graph;
+                graph->setFixedSize(660, 400);
+                graphs->addWidget(graph);
+                drawn.push_back(graph);
+            }
+            drawn[i]->setVisible(i < view.graphs.size());
+            if (i < view.graphs.size()) drawn[i]->draw(view.graphs[i]);
+        }
+        // muitas propriedades curtas (os registos) vão deitadas; as outras, uma por linha
+        QString names, values, table;
+        for (const auto& [name, value] : view.facts) {
+            const QString key = QString::fromStdString(name), content = QString::fromStdString(value);
+            names += "<td align=\"center\">" + key + "</td>";
+            values += "<td align=\"center\">" + content + "</td>";
+            table += "<tr><td>" + key + ":&nbsp;&nbsp;</td><td>" + content + "</td></tr>";
+        }
+        if (view.facts.size() > 5) table = "<tr>" + names + "</tr><tr>" + values + "</tr>";
+        // com atributos, para o MathText não lhe pôr as molduras das tabelas de matéria
+        show(facts, table.isEmpty() ? table : "<table cellpadding=\"5\">" + table + "</table>");
+        show(foot, QString::fromStdString(view.foot));
+        for (const auto& [id, caption] : view.captions)
+            if (const auto it = buttons.find(id); it != buttons.end()) {
+                it->second->setText(QString::fromStdString(caption));
+                it->second->setChecked(caption == "1");
+            }
+    }
+    static void show(QLabel* label, const QString& html) {
+        label->setVisible(!html.isEmpty());
+        if (!html.isEmpty()) label->setPixmap(MathText::picture(html, 660));
+    }
+};
+
+QWidget* labExplorer(const Content& content, const std::string& topic, const ml::LabSpec& spec) {
+    auto* scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->viewport()->setAutoFillBackground(false);
+    auto* page = new QWidget;
+    scroll->setWidget(page);
+    page->setAutoFillBackground(false);
+    auto* layout = new QVBoxLayout(page);
+    layout->setSpacing(10);
+    auto lab = std::make_shared<LabPage>();
+    lab->topic = topic;
+    lab->texts = &content;
+    lab->values = ml::labStart(spec);
+    // o estado vive enquanto a página viver
+    QObject::connect(page, &QObject::destroyed, [lab] {});
+    LabPage* state = lab.get();
+
+    if (!spec.intro.empty()) {
+        auto* intro = new QLabel(QString::fromStdString(spec.intro));
+        intro->setWordWrap(true);
+        intro->setObjectName("note");
+        layout->addWidget(intro);
+    }
+    layout->addWidget(state->head, 0, Qt::AlignLeft);
+    for (const ml::Control& control : spec.controls) {
+        const std::string key = control.key;
+        const QString name = QString::fromStdString(control.label);
+        if (control.kind == ml::Control::Kind::Slider) {
+            auto* label = new QLabel;
+            auto* slider = new QSlider(Qt::Horizontal);
+            slider->setRange(0, static_cast<int>(std::lround((control.max - control.min) / control.step)));
+            slider->setValue(static_cast<int>(std::lround((control.value - control.min) / control.step)));
+            slider->setFixedWidth(520);
+            const auto show = [=] { label->setText(QString("%1: %2").arg(name, QString::fromStdString(state->texts->lang().fmt(state->values.numbers[key])))); };
+            QObject::connect(slider, &QSlider::valueChanged, page, [=, min = control.min, step = control.step](int at) {
+                // arredonda para não mostrar 0,30000000000000004
+                state->values.numbers[key] = std::round((min + at * step) * 1000) / 1000;
+                show();
+                state->refresh();
+            });
+            show();
+            layout->addWidget(label);
+            auto* across = new QHBoxLayout;
+            across->addWidget(slider);
+            if (control.animate) {
+                auto* play = new QPushButton("▶");
+                play->setCheckable(true);
+                auto* timer = new QTimer(page);
+                QObject::connect(timer, &QTimer::timeout, page, [slider] { slider->setValue((slider->value() + 3) % (slider->maximum() + 1)); });
+                QObject::connect(play, &QPushButton::toggled, page, [=](bool on) {
+                    play->setText(on ? "⏸" : "▶");
+                    on ? timer->start(60) : timer->stop();
+                });
+                across->addWidget(play);
+            }
+            across->addStretch();
+            layout->addLayout(across);
+        } else if (control.kind == ml::Control::Kind::Text) {
+            auto* input = new QLineEdit(QString::fromStdString(control.text));
+            input->setObjectName("expression");
+            QObject::connect(input, &QLineEdit::textChanged, page, [=](const QString& typed) {
+                state->values.texts[key] = typed.toStdString();
+                state->refresh();
+            });
+            layout->addWidget(new QLabel(name));
+            layout->addWidget(input);
+        } else if (control.kind == ml::Control::Kind::Code) {
+            auto* input = new QPlainTextEdit(QString::fromStdString(control.text));
+            QFont mono("DejaVu Sans Mono");
+            mono.setStyleHint(QFont::Monospace);
+            mono.setPixelSize(14);
+            input->setFont(mono);
+            input->setStyleSheet("font-family: 'DejaVu Sans Mono', 'Menlo', monospace; font-size: 14px;");
+            input->setFixedHeight(190);
+            QObject::connect(input, &QPlainTextEdit::textChanged, page, [=] {
+                state->values.texts[key] = input->toPlainText().toStdString();
+                state->values.numbers["steps"] = 0;  // programa novo: começa do início
+                state->refresh();
+            });
+            layout->addWidget(input);
+        } else {
+            auto* grid = new QGridLayout;
+            grid->setSpacing(6);
+            const int columns = control.columns > 0 ? control.columns : static_cast<int>(control.buttons.size());
+            for (int i = 0; i < static_cast<int>(control.buttons.size()); ++i) {
+                const ml::Button& b = control.buttons[static_cast<std::size_t>(i)];
+                QWidget* widget;
+                if (b.id.empty()) {
+                    auto* label = new QLabel(QString::fromStdString(b.label));
+                    label->setAlignment(Qt::AlignCenter);
+                    widget = label;
+                } else {
+                    auto* button = new QPushButton(QString::fromStdString(b.label));
+                    button->setCursor(Qt::PointingHandCursor);
+                    button->setMinimumWidth(56);
+                    button->setCheckable(key == "map");
+                    QObject::connect(button, &QPushButton::clicked, page, [state, id = b.id] {
+                        ml::labPress(state->topic, id, state->values, state->random);
+                        state->refresh();
+                    });
+                    state->buttons[b.id] = button;
+                    widget = button;
+                }
+                grid->addWidget(widget, i / columns, i % columns);
+            }
+            grid->setColumnStretch(columns, 1);
+            layout->addLayout(grid);
+        }
+    }
+    layout->addLayout(state->graphs);
+    // nos programas, o código com a linha atual vem antes dos registos e variáveis
+    const bool code = topic == "assembly" || topic == "linguagemc" || topic == "cpp";
+    layout->addWidget(code ? state->foot : state->facts, 0, Qt::AlignLeft);
+    layout->addWidget(code ? state->facts : state->foot, 0, Qt::AlignLeft);
+    layout->addStretch();
+    state->refresh();
+    return scroll;
+}
+
 }  // namespace
 
 QWidget* makeExplore(const Content& content, const QString& topic) {
     if (const Function* function = content.function(topic)) return functionExplorer(*function, topic == "grau2");
     if (topic == "booleana") return truthTableExplorer(content);
+    if (const auto spec = ml::labSpec(topic.toStdString(), content.lang())) return labExplorer(content, topic.toStdString(), *spec);
     auto* label = new QLabel(content.text("noExplore"));
     label->setAlignment(Qt::AlignCenter);
     label->setWordWrap(true);

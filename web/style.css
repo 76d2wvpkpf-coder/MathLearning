@@ -15,7 +15,6 @@ p{margin:0 0 .8em;max-width:68ch}ul,ol{padding-left:1.2em;max-width:68ch}li{marg
 a{color:var(--blue)}
 .top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:20}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 1.25rem var(--display)}
-#menuBtn{display:none}
 .shell{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1180px;margin:0 auto}
 nav{padding:14px 10px;position:sticky;top:57px;align-self:start;max-height:calc(100vh - 57px);overflow:auto}
 nav h3{font-size:.85rem;color:var(--muted);margin:14px 10px 4px;font-weight:600}
@@ -115,7 +114,6 @@ summary{cursor:pointer;font:600 1.1rem var(--display)}details[open]>summary{marg
 .over{text-decoration:overline;color:var(--coral);font-weight:700}
 @media (max-width:820px){
  .shell{grid-template-columns:minmax(0,1fr)}
- #menuBtn{display:inline-block}
  nav{display:none;position:static;max-height:none;border-bottom:1px solid var(--line);background:var(--card)}
  nav.open{display:block}
  main{padding:18px 14px 50px}h1{font-size:1.6rem}.card{padding:14px}
@@ -413,6 +411,13 @@ textarea.codigo{width:100%;box-sizing:border-box;color:var(--ink);font-size:16px
 header.top .brand span{color:inherit}
 header.top #menuBtn{background:none;color:#fff;border:1.5px solid #ffffff80;border-radius:12px;box-shadow:none;outline-offset:2px;transform:none}
 header.top #menuBtn:focus-visible{outline:3px solid var(--gold)}
+header.top #menuBtn{display:inline-flex;align-items:center;justify-content:center;gap:0;min-width:42px;width:42px;height:42px;padding:0;flex:none;cursor:pointer}
+header.top #menuBtn .lbl{display:none}
+@media (min-width:821px){
+  body.sem-menu .shell{grid-template-columns:minmax(0,1fr)}
+  body.sem-menu .shell nav{display:none}
+  body.sem-menu main{margin-left:26px}
+}
 @media (max-width:820px){header.top #menuBtn{display:inline-flex;align-items:center;justify-content:center;gap:0}}
 
 /* teclado do iPhone e do iPad: com o aspeto do teclado do aparelho */

@@ -4,7 +4,17 @@
   const small = matchMedia("(max-width:820px)");
   const veil = document.createElement("div"); veil.className = "veil"; document.body.appendChild(veil);
   const set = open => { nav.classList.toggle("open", open); menuBtn.setAttribute("aria-expanded", open); };
-  menuBtn.onclick = () => set(!nav.classList.contains("open"));
+  /* no ecrã largo os três traços recolhem a coluna dos marcadores; começa recolhida e fica como a deixares */
+  let shown = false;
+  try { shown = localStorage.getItem("mathlearning.menu") === "1"; } catch (e) {}
+  const column = () => { document.body.classList.toggle("sem-menu", !shown); if (!small.matches) menuBtn.setAttribute("aria-expanded", shown); };
+  menuBtn.onclick = () => {
+    if (small.matches) return set(!nav.classList.contains("open"));
+    shown = !shown; column();
+    try { localStorage.setItem("mathlearning.menu", shown ? "1" : "0"); } catch (e) {}
+  };
+  small.addEventListener("change", () => { set(false); column(); });
+  column();
   veil.onclick = () => set(false);
   nav.addEventListener("click", e => { if (e.target.closest("a")) set(false); });
   addEventListener("keydown", e => { if (e.key === "Escape") set(false); });

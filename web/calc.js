@@ -169,7 +169,7 @@ function calculator() {
   <p class="hint">Escreve como no caderno: <b>/</b> ou <b>a⁄b</b> abre uma fração, <b>^</b> sobe para o expoente e <b>→</b> sai de lá.</p>
   <div id="kb">${KEYS.map(g => `<div class="kgroup ${g.cls || ""}"><h3>${g.title}</h3><div class="keys">${g.keys.map(([label, ins, desc]) => `<button type="button" data-ins="${(ins ?? label).replace(/</g, "&lt;")}" ${desc ? `aria-label="${desc}" title="${desc}"` : ""}>${label.replace(/</g, "&lt;").replace("⁻¹", "<sup>−1</sup>")}</button>`).join("")}</div></div>`).join("")}</div>
   <div class="row chips"><span>Exemplos:</span></div></div>
-  <div id="out" aria-live="polite"></div>`;
+  <div id="out" aria-live="polite"></div><div id="hist"></div>`;
   main.querySelector(".hint").textContent = L("Escreve e a caixa transforma logo: x^3, raiz(x), 1/x, sen(x), x ao quadrado… Apagar recua pela ordem em que escreveste. Num expoente ou denominador com várias partes, usa parênteses. Vê tudo no Glossário.",
     "Type and the box turns it into notation: x^3, sqrt(x), 1/x, sin(x)… Delete steps back in the order you typed. For a longer exponent or denominator, use brackets. See the Glossary.",
     "Escribe y la caja lo transforma: x^3, raiz(x), 1/x, sen(x)… Borrar retrocede en el orden en que escribiste. En un exponente o denominador largo, usa paréntesis. Mira el Glosario.");
@@ -183,12 +183,63 @@ function calculator() {
   const save = () => { calcState.latex = fields().map(f => f.value); calcState.src = fields().map(f => f.typed?.source() ?? null); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} };
   let erasing = false;
   const show = () => {
-    const go = () => { erasing = false; if (!out.isConnected) return; run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    const go = () => { erasing = false; if (!out.isConnected) return; run(); if (!out.querySelector(".error")) record(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
     save();
     if (erasing) return;
     /* a resolução anterior apaga-se com a borracha antes de começar a nova */
     if (out.children.length) { erasing = true; out.reveal?.stop(); erase(out, go); } else go();
   };
+  /* o histórico: o que se resolveu sem erros, do mais recente para o mais antigo */
+  const HIST = "mathlearning.historico";
+  const history = () => { try { const h = JSON.parse(localStorage.getItem(HIST) || "[]"); return Array.isArray(h) ? h.filter(x => Array.isArray(x?.l)) : []; } catch (e) { return []; } };
+  const keepHistory = h => { try { localStorage.setItem(HIST, JSON.stringify(h)); } catch (e) {} drawHistory(); };
+  const record = () => {
+    const used = fields().filter(f => f.value.trim());
+    if (!used.length) return;
+    const entry = { l: used.map(f => f.value), s: used.map(f => f.typed.source()) };
+    keepHistory([entry, ...history().filter(x => x.l.join("\n") !== entry.l.join("\n"))].slice(0, 40));
+  };
+  const reuse = entry => {
+    rows.querySelectorAll(".crow").forEach((r, i) => { if (i) r.remove(); });
+    entry.l.forEach((latex, i) => {
+      const mf = i ? addRow("") : fields()[0];
+      if (entry.s?.[i]) mf.typed.set(entry.s[i]); else { mf.value = latex; mf.typed.forget(); }
+    });
+    $("#addf").disabled = fields().length >= 3;
+    active = fields()[0]; save(); active.scrollIntoView({ behavior: "smooth", block: "center" }); show();
+  };
+  let histOpen = false;
+  function drawHistory() {
+    const box = $("#hist"), h = history();
+    if (!box) return;
+    box.innerHTML = "";
+    if (!h.length) return;
+    const card = el(`<details class="card hist"><summary></summary><ul></ul><button type="button" class="limpar"></button></details>`);
+    card.open = histOpen;
+    card.ontoggle = () => { histOpen = card.open; };
+    card.querySelector("summary").textContent = `${L("Histórico", "History", "Historial")} (${h.length})`;
+    h.forEach((entry, i) => {
+      const li = el(`<li><button type="button" class="usar"></button><button type="button" class="cp"></button><button type="button" class="tirar">✕</button></li>`);
+      const [use, cp, del] = li.children;
+      use.textContent = entry.l.map(x => `$${x}$`).join("  ;  ");
+      cp.textContent = L("Copiar", "Copy", "Copiar");
+      del.setAttribute("aria-label", L("Apagar do histórico", "Remove from history", "Borrar del historial"));
+      use.onclick = () => reuse(entry);
+      cp.onclick = () => { COPIAR.copy(entry.l.map(COPIAR.plain).join("\n")); cp.textContent = L("Copiado ✓", "Copied ✓", "Copiado ✓"); };
+      del.onclick = () => keepHistory(history().filter((_, k) => k !== i));
+      card.querySelector("ul").appendChild(li);
+    });
+    /* dois toques, para não se perder tudo sem querer */
+    const wipe = card.querySelector(".limpar"), ask = L("Limpar histórico", "Clear history", "Borrar historial");
+    wipe.textContent = ask;
+    wipe.onclick = () => {
+      if (wipe.dataset.sure) return keepHistory([]);
+      wipe.dataset.sure = "1"; wipe.textContent = L("Tocar outra vez para apagar tudo", "Tap again to clear everything", "Toca otra vez para borrar todo");
+      setTimeout(() => { delete wipe.dataset.sure; wipe.textContent = ask; }, 3000);
+    };
+    box.appendChild(card); tex(card);
+  }
+
   const addRow = latex => {
     const n = fields().length;
     const row = el(`<div class="crow"><div class="cline"><i class="dot" style="background:var(${CALC_COLORS[n]})"></i>${n ? `<button type="button" aria-label="Remover esta expressão">✕</button>` : ""}</div></div>`);
@@ -227,6 +278,15 @@ function calculator() {
     if (!(b.dataset.act === "deleteBackward" && mf.typed.back())) mf.executeCommand(b.dataset.act);
     save();
   });
+  /* copiar o que está nas caixas */
+  const copyBtn = el(`<button type="button"></button>`);
+  copyBtn.textContent = L("Copiar", "Copy", "Copiar");
+  copyBtn.onclick = () => {
+    COPIAR.copy(fields().filter(f => f.value).map(f => COPIAR.plain(f.value)).join("\n"));
+    copyBtn.textContent = L("Copiado ✓", "Copied ✓", "Copiado ✓"); setTimeout(() => { copyBtn.textContent = L("Copiar", "Copy", "Copiar"); }, 1200);
+  };
+  $("#addf").after(copyBtn);
+  drawHistory();
   $("#addf").onclick = () => { active = addRow(""); active.focus(); save(); };
   CALC_EXAMPLES.forEach(([name, src, latex]) => { const b = el(`<button type="button">${name}</button>`); b.title = src || name; b.onclick = () => { const mf = fields()[0]; mf.value = latex || textToLatex(src); active = mf; mf.scrollIntoView({ behavior: "smooth", block: "nearest" }); write(mf, show); }; $(".chips").appendChild(b); });
 

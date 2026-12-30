@@ -92,7 +92,7 @@ function simpson(f, a, b, n = 2000) {
 
 /* ---------- gráficos ---------- */
 const PLOTS = new Set();
-const TRACE = 2200;
+const TRACE = 3200;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function niceStep(span, px) { const raw = span / Math.max(2, px / 70), p = 10 ** Math.floor(Math.log10(raw)), r = raw / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
 
@@ -130,29 +130,35 @@ function tag(ctx, text, x, y, color) {
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 /* tracejados do vértice até cada eixo, com o valor escrito junto ao eixo */
-function guides(ctx, X, Y, w, h, p) {
+function guides(ctx, X, Y, w, h, p, done = 1) {
   const px = X(p.x), py = Y(p.y), ax = X(0), ay = Y(0), col = css("--blue");
   const dot = (x, y) => { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fillStyle = col; ctx.fill(); };
+  const down = Math.min(1, done * 2), across = Math.max(0, done * 2 - 1);
+  let tip = null;
   ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]);
-  if (Math.abs(py - ay) > 6) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, ay); ctx.stroke(); }
-  if (Math.abs(px - ax) > 6) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ax, py); ctx.stroke(); }
+  const dash = (x, y) => { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); tip = { x, y }; };
+  if (down && Math.abs(py - ay) > 6) dash(px, py + (ay - py) * down);
+  if (across && Math.abs(px - ax) > 6) dash(px + (ax - px) * across, py);
   ctx.setLineDash([]);
-  if (Math.abs(py - ay) > 6 && Math.abs(px - ax) > 6) {
+  if (done >= 1 && Math.abs(py - ay) > 6 && Math.abs(px - ax) > 6) {
     dot(px, ay); dot(ax, py);
     ctx.textAlign = "center"; ctx.textBaseline = py < ay ? "top" : "bottom"; tag(ctx, fmt(p.x, 2), px, ay + (py < ay ? 7 : -7), col);
     ctx.textAlign = px > ax ? "right" : "left"; ctx.textBaseline = "middle"; tag(ctx, fmt(p.y, 2), ax + (px > ax ? -8 : 8), py, col);
   }
   ctx.restore();
+  return tip;
 }
 /* os pontos em que a curva toca nos eixos, com um halo à volta */
-function axisMarks(ctx, X, Y, w, h, x0, x1, fn, points) {
+function axisMarks(ctx, X, Y, w, h, x0, x1, fn, points, done = 1) {
   const zeros = zerosOf(fn.f, x0, x1, Math.round(w / 2));
   const list = zeros.length < 16 ? zeros.map(x => ({ x, y: 0 })) : [];
   const b = fn.f(0);
   if (isFinite(b) && x0 < 0 && x1 > 0 && !list.some(p => p.x === 0 && Math.abs(b) < 1e-6)) list.push({ x: 0, y: b });
   const near = p => points.some(q => Math.hypot(X(q.x) - X(p.x), Y(q.y) - Y(p.y)) < 6);
-  for (const p of list) {
+  let tip = null;
+  for (const p of list.slice(0, Math.ceil(done * list.length))) {
     const px = X(p.x), py = Y(p.y), col = css("--green");
+    tip = { x: px, y: py };
     if (py < -5 || py > h + 5) continue;
     ctx.beginPath(); ctx.arc(px, py, 10, 0, 7); ctx.fillStyle = col; ctx.globalAlpha = .25; ctx.fill(); ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = css("--card"); ctx.stroke();
@@ -161,6 +167,7 @@ function axisMarks(ctx, X, Y, w, h, x0, x1, fn, points) {
       tag(ctx, `(${fmt(p.x, 2)}; ${fmt(p.y, 2)})`, px + (px > w - 90 ? -9 : 9), py + 6, col);
     }
   }
+  return tip;
 }
 function paint(ctx, w, h, view, data, opt = {}) {
   let { cx, cy, span } = view;
@@ -179,13 +186,15 @@ function paint(ctx, w, h, view, data, opt = {}) {
   /* a lápis: primeiro o eixo dos x, depois o dos y e só então as curvas */
   const progress = opt.progress ?? 1, part = (a, b) => Math.max(0, Math.min(1, (progress - a) / (b - a)));
   const ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-  const ax = ease(part(0, .13)), ay = ease(part(.13, .26)), drawn = part(.26, 1);
+  const ax = ease(part(0, .1)), ay = ease(part(.1, .2)), drawn = part(.2, .65);
+  /* no fim o lápis faz os tracejados e marca os pontos */
+  const extra = part(.65, 1), lines = Math.min(1, extra / .4), guide = part(.79, .895), dots = part(.895, 1);
   let tip = null;
   if (ax) line(0, Y(0), w * ax, Y(0), muted, 1.4);
-  const ruled = progress < .26 ? (ay ? { x: X(0), up: true } : { y: Y(0) }) : null;
+  const ruled = progress < .2 ? (ay ? { x: X(0), up: true } : { y: Y(0) }) : null;
   if (ay) line(X(0), h, X(0), h - h * ay, muted, 1.4);
   if (progress < 1) tip = ay ? { x: X(0), y: h - h * ay } : { x: w * ax, y: Y(0) };
-  if (!opt.bare && progress >= .26) {
+  if (!opt.bare && progress >= .2) {
     ctx.fillStyle = muted; ctx.textAlign = "center"; ctx.textBaseline = "top";
     const ly = Math.min(Math.max(Y(0) + 4, 2), h - 16);
     for (let k = Math.ceil(x0 / stepX); k * stepX <= x1; k++) if (k && X(k * stepX) > 12 && X(k * stepX) < w - 14) ctx.fillText(opt.piAxis ? piLabel(Math.round(k * stepX / (Math.PI / 2))) : fmt(k * stepX), X(k * stepX), ly);
@@ -195,7 +204,8 @@ function paint(ctx, w, h, view, data, opt = {}) {
     ctx.fillStyle = ink; ctx.fillText("x", w - 6, Math.min(Math.max(Y(0) - 10, 10), h - 10));
   }
   const api = { X, Y, x0, x1, y0, y1, w, h, ctx, line, tip, ruled };
-  if (data.under && (opt.progress ?? 1) >= 1) data.under(api);
+  /* os traços pedidos pelos temas vão-se fazendo */
+  if (extra < 1) api.line = (a, b, c, d, col, lw) => { const p = { x: a + (c - a) * lines, y: b + (d - b) * lines }; line(a, b, p.x, p.y, col, lw); if (lines < 1) api.tip = p; };
   const fns = data.fns || [];
   fns.forEach((fn, k) => {
     if (drawn > 0 && drawn * fns.length > k && progress < 1) api.tool = (fn.color || "--coral") === "--blue" ? "azul" : "vermelha";
@@ -223,20 +233,24 @@ function paint(ctx, w, h, view, data, opt = {}) {
     }
     ctx.stroke(); ctx.setLineDash([]);
   });
-  if (progress < 1) return api;
+  if (progress < 1 && !extra) return api;
+  if (data.under) data.under(api);
   const points = (data.points || []).filter(p => isFinite(p.x) && isFinite(p.y));
   if (!opt.bare) {
-    points.filter(p => p.vertex).forEach(p => guides(ctx, X, Y, w, h, p));
-    if (fns.length && !data.noMarks) axisMarks(ctx, X, Y, w, h, x0, x1, fns[0], points);
+    points.filter(p => p.vertex).forEach(p => { const at = guides(ctx, X, Y, w, h, p, guide); if (at && guide > 0 && guide < 1) api.tip = at; });
+    if (fns.length && !data.noMarks) { const at = axisMarks(ctx, X, Y, w, h, x0, x1, fns[0], points, dots); if (at && dots > 0 && dots < 1) api.tip = at; }
   }
-  (data.points || []).forEach(p => {
+  (data.points || []).slice(0, Math.ceil(dots * (data.points || []).length)).forEach(p => {
     if (!isFinite(p.x) || !isFinite(p.y)) return;
     ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 7); ctx.fillStyle = p.hollow ? css("--card") : css(p.color || "--blue"); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = css(p.color || "--blue"); ctx.stroke();
     if (p.label) { ctx.fillStyle = ink; ctx.textAlign = X(p.x) > w - 90 ? "right" : "left"; ctx.textBaseline = "bottom"; ctx.fillText(p.label, X(p.x) + (X(p.x) > w - 90 ? -7 : 7), Y(p.y) - 4); }
   });
   if (data.over) data.over(api);
-  if (opt.inverse && fns.length) paintInverse(api, data, opt.inverse);
+  if (opt.inverse && fns.length) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w * lines, h); ctx.clip();
+    paintInverse(api, data, opt.inverse); ctx.restore();
+  }
   return api;
 }
 function sizeCanvas(cv, h) {
@@ -307,7 +321,10 @@ class Plot {
   /* da primeira vez que se vê, o gráfico é traçado a lápis */
   trace() {
     if (this.progress !== 0 || this.pen) return;
-    if (!(this.data.fns || []).length) return this.finish();
+    /* primeiro escreve-se a página; só depois o gráfico */
+    if (PAGE.busy) return void PAGE.then(() => { if (this.cv.isConnected) this.trace(); });
+    const d = this.data;
+    if (!(d.fns || []).length && !(d.points || []).length && !d.under && !d.over) return this.finish();
     this.pen = pencil(this.host);
     let start = null;
     const frame = now => {

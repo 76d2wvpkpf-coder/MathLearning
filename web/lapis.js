@@ -217,6 +217,13 @@ function pieces(node) {
 }
 /* escreve o elemento; devolve uma função que interrompe (e mostra tudo) */
 function write(node, done, { quick = false } = {}) {
+  /* enquanto a página se escreve, o resto espera a vez */
+  if (PAGE.busy && node.closest("#main")) {
+    let cancel = null;
+    node.classList.add("writing");
+    const forget = PAGE.then(() => { if (node.isConnected) cancel = write(node, done, { quick }); });
+    return () => { forget(); cancel?.(); node.classList.remove("writing"); };
+  }
   const field = node.tagName === "MATH-FIELD";
   if (field) node.style.color = "";
   node.classList.remove("writing");
@@ -315,4 +322,77 @@ function writeAll(nodes) {
   list.forEach(n => n.classList.add("writing"));
   const next = () => { const n = list.shift(); if (n) write(n, next); };
   next();
+}
+/* ---------- a página inteira, escrita linha a linha quando se abre ---------- */
+const PAGE = {
+  busy: false, waiting: [], end: null,
+  then(f) {
+    if (!this.busy) { f(); return () => {}; }
+    this.waiting.push(f);
+    return () => { const i = this.waiting.indexOf(f); if (i >= 0) this.waiting.splice(i, 1); };
+  },
+  /* antes de montar a página: o que ela pedir para animar fica à espera */
+  hold() { this.end?.(false); this.waiting = []; this.busy = !CALM.matches; }
+};
+/* onde há texto, em linhas, só no que está à vista */
+function textLines(root) {
+  const found = [], add = r => { if (r.width > 1 && r.height > 4 && r.bottom > 0 && r.top < innerHeight) found.push(r); };
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let node; (node = walk.nextNode());) {
+    if (!node.textContent.trim() || node.parentElement.closest(".katex, .plot, math-field, button")) continue;
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) add(r);
+  }
+  root.querySelectorAll(".katex, math-field, button, input").forEach(el => add(el.getBoundingClientRect()));
+  found.sort((a, b) => a.top - b.top);
+  const lines = [];
+  for (const r of found) {
+    const last = lines[lines.length - 1];
+    if (last && r.top < last.bottom - Math.min(8, r.height / 2) && r.bottom - last.top < 90) {
+      last.bottom = Math.max(last.bottom, r.bottom); last.left = Math.min(last.left, r.left); last.right = Math.max(last.right, r.right);
+    } else lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+  }
+  return lines;
+}
+function writePage(root) {
+  if (!PAGE.busy) return;
+  /* recorta-se o conteúdo, não a folha de papel */
+  const parts = [...root.children];
+  const hide = () => parts.forEach(p => { p.style.clipPath = "inset(0 0 100% 0)"; });
+  hide();
+  let raf = 0, pen = null;
+  const skip = () => PAGE.end?.();
+  const events = ["pointerdown", "wheel", "touchmove", "keydown"];
+  const timer = setTimeout(() => {
+    const base = root.getBoundingClientRect();
+    const lines = textLines(root).map(l => ({ top: l.top - base.top, bottom: l.bottom - base.top, left: l.left - base.left, right: l.right - base.left }));
+    if (!lines.length) return skip();
+    const time = Math.max(700, Math.min(3600, lines.length * 150)) * slow() / SPEEDS.normal;
+    pen = pencil(document.body);
+    let start = null;
+    const frame = now => {
+      if (!root.isConnected) return skip();
+      start ??= now;
+      const at = Math.min(1, (now - start) / time) * lines.length, i = Math.min(lines.length - 1, at | 0), f = Math.min(1, at - i), l = lines[i];
+      const top = i ? lines[i - 1].bottom : -40, bottom = l.bottom + 3, x = l.left + (l.right - l.left) * f;
+      const r = root.getBoundingClientRect();
+      for (const p of parts) {
+        const q = p.getBoundingClientRect(), t = r.top + top - q.top, b = r.top + bottom - q.top, px = r.left + x - q.left;
+        p.style.clipPath = `polygon(-60px -999px, 200% -999px, 200% ${t}px, ${px}px ${t}px, ${px}px ${b}px, -60px ${b}px)`;
+      }
+      const wave = Math.abs((x / 9) % 2 - 1);
+      pen.at(r.left + scrollX + x, r.top + scrollY + l.top + (l.bottom - l.top) * (.35 + .4 * wave));
+      if (at >= lines.length) return skip();
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }, 60);
+  events.forEach(e => addEventListener(e, skip, { capture: true, passive: true }));
+  PAGE.end = (run = true) => {
+    PAGE.end = null; PAGE.busy = false;
+    clearTimeout(timer); cancelAnimationFrame(raf); pen?.remove(); parts.forEach(p => { p.style.clipPath = ""; });
+    events.forEach(e => removeEventListener(e, skip, { capture: true }));
+    const list = PAGE.waiting.splice(0);
+    if (run) list.forEach(f => f());
+  };
 }

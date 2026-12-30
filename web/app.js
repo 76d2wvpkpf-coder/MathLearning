@@ -118,8 +118,6 @@ function topicPage(t, tab) {
   window.inverseMode = tab === "explorar" || tab === "exemplo" ? INVERSE[t.id] : null;
   /* o tema do logaritmo já desenha a exponencial, que é a inversa */
   if (t.id === "logaritmo" && tab === "explorar") window.inverseMode = null;
-  /* as fórmulas do tema também se escrevem */
-  queueMicrotask(() => writeAll(main.querySelectorAll("#pane .formula")));
   main.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { location.hash = `${t.id}-${b.dataset.k}`; });
   const pane = document.getElementById("pane"), idx = TOPICS.indexOf(t);
   if (tab === "perceber") {
@@ -155,7 +153,9 @@ function general() {
   main.innerHTML =  tr`${licao( tr("Ficha de avaliação"))}<h1>Teste geral</h1><p>Doze perguntas misturadas de todos os temas.</p><div id="pane"></div>`;
   quiz(document.getElementById("pane"), "geral", shuffle(TOPICS).slice(0, 12).map(t => () => pick(t.quiz)()), 12);
 }
+let writtenId = null;
 function render() {
+  PAGE.hold();
   PLOTS.forEach(p => p.ro.disconnect()); PLOTS.clear();
   const r = route(), t = TOPICS.find(x => x.id === r.id);
   window.inverseMode = null;
@@ -165,7 +165,10 @@ function render() {
   const page = route().id;
   if (page !== render.page && !document.startViewTransition) { main.classList.remove("turn"); void main.offsetWidth; main.classList.add("turn"); }
   render.page = page;
-  rise(main.querySelectorAll(".tile"));
+  /* ao trocar só de separador, escreve-se o que mudou */
+  writePage((writtenId === route().id && document.getElementById("pane")) || main);
+  writtenId = route().id;
+  if (!PAGE.busy) rise(main.querySelectorAll(".tile"));
 }
 /* os cartões surgem à medida que se desliza a folha */
 const riser = window.IntersectionObserver && new IntersectionObserver(seen => seen.filter(s => s.isIntersecting).forEach((s, i) => { s.target.style.transitionDelay = i * 45 + "ms"; s.target.classList.add("seen"); setTimeout(() => { s.target.classList.remove("wait", "seen"); s.target.style.transitionDelay = ""; }, 900); riser.unobserve(s.target); }));

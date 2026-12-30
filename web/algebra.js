@@ -9,7 +9,8 @@ const mul2 = (A, B) => A.map(r => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1
 function arrow(a, x, y, color, x0 = 0, y0 = 0) {
   const c = a.ctx, X = a.X(x), Y = a.Y(y), px = a.X(x0), py = a.Y(y0), t = Math.atan2(Y - py, X - px);
   c.strokeStyle = c.fillStyle = css(color); c.lineWidth = 3;
-  c.beginPath(); c.moveTo(px, py); c.lineTo(X, Y); c.stroke();
+  a.line(px, py, X, Y, css(color), 3);
+  c.lineWidth = 3;
   if (Math.hypot(X - px, Y - py) < 4) return;
   c.beginPath(); c.moveTo(X, Y); c.lineTo(X - 12 * Math.cos(t - .4), Y - 12 * Math.sin(t - .4)); c.lineTo(X - 12 * Math.cos(t + .4), Y - 12 * Math.sin(t + .4)); c.fill();
 }

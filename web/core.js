@@ -169,6 +169,25 @@ function axisMarks(ctx, X, Y, w, h, x0, x1, fn, points, done = 1) {
   }
   return tip;
 }
+/* os pontos destacados, para o duplo toque saber onde se carregou */
+function hotPoints(fns, data, x0, x1, w, cache) {
+  const list = (data.points || []).filter(p => isFinite(p.x) && isFinite(p.y)).map(p => ({ x: p.x, y: p.y, vertex: !!p.vertex, label: p.label }));
+  if (!fns.length || data.noMarks) return list;
+  const zeros = cache?.zeros || zerosOf(fns[0].f, x0, x1, Math.round(w / 2));
+  if (cache) cache.zeros = zeros;
+  const add = (x, y) => { if (!list.some(p => Math.abs(p.x - x) < 1e-5 && Math.abs(p.y - y) < 1e-5)) list.push({ x, y }); };
+  if (zeros.length < 16) zeros.forEach(x => add(x, 0));
+  const b = fns[0].f(0);
+  if (isFinite(b) && x0 < 0 && x1 > 0) add(0, b);
+  return list;
+}
+/* o ponto escolhido com o duplo toque: tracejados até aos eixos e um anel */
+function spotlight(ctx, X, Y, w, h, p) {
+  guides(ctx, X, Y, w, h, p);
+  const px = X(p.x), py = Y(p.y), col = css("--blue");
+  ctx.beginPath(); ctx.arc(px, py, 13, 0, 7); ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fillStyle = col; ctx.fill();
+}
 function paint(ctx, w, h, view, data, opt = {}) {
   let { cx, cy, span } = view;
   const sx = w / span, sy = opt.free ? h / view.spanY : sx;
@@ -211,8 +230,9 @@ function paint(ctx, w, h, view, data, opt = {}) {
     if (drawn > 0 && drawn * fns.length > k && progress < 1) api.tool = (fn.color || "--coral") === "--blue" ? "azul" : "vermelha";
     const done = ease(Math.max(0, Math.min(1, drawn * fns.length - k)));
     if (!done) return;
-    const path = []; let prev = null, length = 0;
-    for (let px = 0; px <= w; px += .5) {
+    const saved = opt.cache?.paths[k];
+    const path = saved?.path || []; let prev = null, length = saved?.length || 0;
+    for (let px = 0; !saved && px <= w; px += .5) {
       const y = fn.f(x0 + px / sx);
       if (!isFinite(y)) { prev = null; continue; }
       const py = Y(y), c = Math.max(-h, Math.min(2 * h, py));
@@ -224,12 +244,22 @@ function paint(ctx, w, h, view, data, opt = {}) {
       path.push({ x: px, y: c, move, length });
       prev = py;
     }
+    if (opt.cache) opt.cache.paths[k] = { path, length };
     ctx.strokeStyle = css(fn.color || "--coral"); ctx.lineWidth = fn.width || 2.6; ctx.setLineDash(fn.dash || []); ctx.lineJoin = "round";
     ctx.beginPath();
+    let last = null;
     for (const q of path) {
-      if (done < 1 && q.length > length * done) break;
+      if (done < 1 && q.length > length * done) {
+        /* o último bocado, para o lápis não andar aos saltinhos */
+        if (last && !q.move && q.length > last.length) {
+          const t = (length * done - last.length) / (q.length - last.length), end = { x: last.x + (q.x - last.x) * t, y: last.y + (q.y - last.y) * t };
+          ctx.lineTo(end.x, end.y); if (end.y >= 0 && end.y <= h) api.tip = end;
+        }
+        break;
+      }
       if (q.move) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
       if (done < 1 && q.y >= 0 && q.y <= h) api.tip = q;
+      last = q;
     }
     ctx.stroke(); ctx.setLineDash([]);
   });
@@ -251,11 +281,50 @@ function paint(ctx, w, h, view, data, opt = {}) {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w * lines, h); ctx.clip();
     paintInverse(api, data, opt.inverse); ctx.restore();
   }
+  if (progress >= 1 && !opt.bare) {
+    api.hot = hotPoints(fns, data, x0, x1, w, opt.cache);
+    if (opt.focus) spotlight(ctx, X, Y, w, h, opt.focus);
+  }
   return api;
+}
+/* o que se sabe de um ponto destacado */
+function pointCard(p, fns) {
+  const zx = Math.abs(p.x) < 1e-7, zy = Math.abs(p.y) < 1e-7;
+  const fn = fns.find(f => Math.abs(f.f(p.x) - p.y) < 1e-4);
+  const name = p.vertex ? L("Vértice", "Vertex", "Vértice")
+    : p.label ? p.label
+    : zx && zy ? L("Origem", "Origin", "Origen")
+    : zy && fn ? L("Zero da função", "Zero of the function", "Cero de la función")
+    : zx && fn ? L("Corta o eixo dos y", "Crosses the y-axis", "Corta el eje y")
+    : L("Ponto", "Point", "Punto");
+  const rows = [`x = ${fmt(p.x, 4)}`, `y = ${fmt(p.y, 4)}`];
+  if (fn) {
+    const h = 1e-5, l = (p.y - fn.f(p.x - h)) / h, r = (fn.f(p.x + h) - p.y) / h;
+    if (isFinite(l) && isFinite(r)) {
+      if (Math.abs(l - r) > .01) rows.push(L("Há um bico: não tem derivada", "A corner: no derivative here", "Hay un pico: no tiene derivada"));
+      else {
+        const m = (l + r) / 2;
+        rows.push(`${L("Declive", "Slope", "Pendiente")}: ${fmt(Math.abs(m) < 1e-4 ? 0 : m, 3)}`);
+        const a = fn.f(p.x - 1e-3), b = fn.f(p.x + 1e-3);
+        rows.push(a < p.y && b < p.y ? L("Máximo local", "Local maximum", "Máximo local")
+          : a > p.y && b > p.y ? L("Mínimo local", "Local minimum", "Mínimo local")
+          : m > 1e-4 || b > a ? L("Aqui a função cresce", "The function is increasing here", "Aquí la función crece")
+          : m < -1e-4 || b < a ? L("Aqui a função decresce", "The function is decreasing here", "Aquí la función decrece")
+          : L("Aqui a função é constante", "The function is constant here", "Aquí la función es constante"));
+      }
+    }
+  }
+  const card = el(`<div class="ponto" role="status"><span class="t"></span><button type="button" aria-label="${L("Fechar", "Close", "Cerrar")}">×</button></div>`);
+  card.querySelector(".t").textContent = name;
+  rows.forEach(t => card.appendChild(Object.assign(document.createElement("div"), { textContent: t })));
+  return card;
 }
 function sizeCanvas(cv, h) {
   const w = cv.clientWidth || 300, r = window.devicePixelRatio || 1;
-  cv.style.height = h + "px"; cv.width = w * r; cv.height = h * r;
+  cv.style.height = h + "px";
+  /* refazer a tela a cada quadro fazia o desenho engasgar: só quando muda de tamanho */
+  const W = Math.round(w * r), H = Math.round(h * r);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const ctx = cv.getContext("2d"); ctx.setTransform(r, 0, 0, r, 0, 0);
   return { ctx, w, h };
 }
@@ -269,25 +338,46 @@ class Plot {
     this.cv = host.querySelector("canvas"); this.read = host.querySelector(".read");
     if (this.mode) this.invNote = inverseSwitch(this);
     const [zi, zo, zr] = host.querySelectorAll(".zoom button");
-    zi.onclick = () => this.zoom(.7); zo.onclick = () => this.zoom(1 / .7); zr.onclick = () => { this.view = { ...this.home }; this.draw(); };
-    const pts = new Map(); let pinch = 0;
+    zi.onclick = () => this.zoomTo(.6); zo.onclick = () => this.zoomTo(1 / .6); zr.onclick = () => this.reset();
+    const pts = new Map(); let pinch = 0, down = null, tap = null, speed = [0, 0], moved = 0;
     const cv = this.cv;
-    cv.onpointerdown = e => { if (this.progress < 1) this.finish(); pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); };
-    cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
+    const scale = () => cv.getBoundingClientRect().width / (this.api ? this.api.x1 - this.api.x0 : this.view.span);
+    const scaleY = () => this.opt.free ? cv.getBoundingClientRect().height / this.view.spanY : scale();
+    cv.onpointerdown = e => {
+      if (this.progress < 1) this.finish();
+      this.stop(); pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId);
+      down = pts.size === 1 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; speed = [0, 0]; moved = e.timeStamp;
+    };
+    cv.onpointerup = cv.onpointercancel = e => {
+      pts.delete(e.pointerId); pinch = 0;
+      if (e.type === "pointercancel" || !down || pts.size) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && e.timeStamp - down.t < 350) {
+        /* dois toques seguidos no mesmo sítio */
+        if (tap && e.timeStamp - tap.t < 400 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 30) { tap = null; this.doubleTap(e); }
+        else tap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      } else if (e.timeStamp - moved < 60) this.glide(speed[0], speed[1]);
+      down = null;
+    };
     cv.onpointerleave = () => { this.read.textContent = ""; };
     cv.onpointermove = e => {
       const r = cv.getBoundingClientRect(), old = pts.get(e.pointerId);
       if (old) {
         pts.set(e.pointerId, [e.clientX, e.clientY]);
-        if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.zoom(pinch / d); pinch = d; return; }
-        const k = this.api ? (this.api.x1 - this.api.x0) / r.width : this.view.span / r.width; this.view.cx -= (e.clientX - old[0]) * k; this.view.cy += (e.clientY - old[1]) * k; this.draw();
+        if (pts.size === 2) {
+          const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          if (pinch && d) this.zoom(pinch / d, this.pointAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+          pinch = d; return;
+        }
+        const dx = (e.clientX - old[0]) / scale(), dy = (e.clientY - old[1]) / scaleY(), dt = Math.max(8, e.timeStamp - moved);
+        speed = [speed[0] * .4 - dx / dt * .6, speed[1] * .4 + dy / dt * .6]; moved = e.timeStamp;
+        this.view.cx -= dx; this.view.cy += dy; this.redraw();
       }
-      if (!this.api) return;
+      if (!this.api || this.focus) return;
       const x = this.api.x0 + (e.clientX - r.left) / r.width * (this.api.x1 - this.api.x0);
       const fn = (this.data.fns || [])[0];
       this.read.textContent = fn ? `x = ${fmt(x, 2)}   f(x) = ${fmt(fn.f(x), 2)}` : "";
     };
-    cv.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this.zoom(e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
+    cv.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); this.stop(); this.zoom(e.deltaY > 0 ? 1.1 : .9, this.pointAt(e.clientX, e.clientY)); }, { passive: false });
     this.ro = new ResizeObserver(() => { if (cv.clientWidth !== this.w) this.draw(); }); this.ro.observe(host);
     PLOTS.add(this); host.plot = this;
     if (this.progress === 0) {
@@ -295,18 +385,96 @@ class Plot {
       this.io.observe(host);
     }
   }
-  zoom(k) { if (this.progress < 1) this.finish(); this.view.span = Math.min(2000, Math.max(.05, this.view.span * k)); this.draw(); }
-  set(data) { this.data = data; this.draw(); }
+  /* o ponto do plano que está debaixo de um sítio do ecrã */
+  pointAt(x, y) {
+    const r = this.cv.getBoundingClientRect(), a = this.api;
+    return a && { x: a.x0 + (x - r.left) / r.width * (a.x1 - a.x0), y: a.y1 - (y - r.top) / r.height * (a.y1 - a.y0) };
+  }
+  /* a vista depois de ampliar k vezes, deixando quieto o ponto dado */
+  scaled(k, at) {
+    const v = this.view, span = Math.min(2000, Math.max(.05, v.span * k)), q = span / v.span;
+    return { cx: at ? at.x + (v.cx - at.x) * q : v.cx, cy: at ? at.y + (v.cy - at.y) * q : v.cy, span, ...(v.spanY && { spanY: v.spanY * q }) };
+  }
+  zoom(k, at) { if (this.progress < 1) this.finish(); this.view = this.scaled(k, at); this.redraw(); }
+  zoomTo(k) { if (this.progress < 1) this.finish(); this.stop(); this.fly(this.scaled(k), 280); }
+  reset() { if (this.progress < 1) this.finish(); this.stop(); this.unfocus(); this.fly({ ...this.home }, 420); }
+  stop() { cancelAnimationFrame(this.anim); this.anim = 0; }
+  /* vai de uma vista a outra sem saltos */
+  fly(to, ms) {
+    this.stop();
+    const from = { ...this.view };
+    if (CALM.matches) { this.view = to; return this.draw(); }
+    let start = null;
+    const step = now => {
+      if (!this.cv.isConnected) return;
+      start ??= now;
+      const t = Math.min(1, (now - start) / ms), e = t < .5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2;
+      const span = from.span * (to.span / from.span) ** e;
+      /* o centro acompanha a ampliação, para o destino não fugir do ecrã a meio */
+      const m = Math.abs(to.span - from.span) > 1e-9 ? (span - from.span) / (to.span - from.span) : e;
+      this.view = t === 1 ? to : { cx: from.cx + (to.cx - from.cx) * m, cy: from.cy + (to.cy - from.cy) * m, span, ...(from.spanY && { spanY: from.spanY * span / from.span }) };
+      this.draw();
+      this.anim = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.anim = requestAnimationFrame(step);
+  }
+  /* depois de largar, o gráfico ainda desliza um pouco */
+  glide(vx, vy) {
+    if (CALM.matches || Math.hypot(vx, vy) * (this.w || 300) / this.view.span < .15) return;
+    let before = null;
+    const step = now => {
+      if (!this.cv.isConnected) return;
+      const dt = before === null ? 16 : Math.min(40, now - before); before = now;
+      this.view.cx += vx * dt; this.view.cy += vy * dt;
+      const f = Math.exp(-dt / 260); vx *= f; vy *= f;
+      this.draw();
+      this.anim = Math.hypot(vx, vy) * this.w / this.view.span > .02 ? requestAnimationFrame(step) : 0;
+    };
+    this.anim = requestAnimationFrame(step);
+  }
+  /* no máximo um desenho por quadro, por muito que o dedo se mexa */
+  redraw() { this.queued ||= requestAnimationFrame(() => { this.queued = 0; this.draw(); }); }
+  doubleTap(e) {
+    const a = this.api; if (!a) return;
+    const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const near = (a.hot || []).map(p => ({ p, d: Math.hypot(a.X(p.x) - x, a.Y(p.y) - y) })).filter(o => o.d < 28).sort((m, n) => m.d - n.d)[0];
+    const same = near && this.focus && Math.hypot(near.p.x - this.focus.x, near.p.y - this.focus.y) < 1e-6;
+    if (near && !same) return this.focusOn(near.p);
+    if (this.focus) { const back = this.before; this.unfocus(); this.fly(back, 420); }
+  }
+  focusOn(p) {
+    if (!this.focus) this.before = { ...this.view };
+    this.focus = p; this.read.textContent = "";
+    this.card?.remove(); this.card = null;
+    if (!this.opt.quiet) {
+      this.card = this.host.appendChild(pointCard(p, this.data.fns || []));
+      this.card.querySelector("button").onclick = () => { const back = this.before; this.unfocus(); this.fly(back, 420); };
+    }
+    const q = Math.min(1, this.before.span * .4 / this.view.span);
+    this.fly({ ...this.scaled(q), cx: p.x, cy: p.y }, 520);
+  }
+  unfocus() { this.focus = null; this.card?.remove(); this.card = null; }
+  set(data) {
+    this.stop(); this.data = data; this.cache = null;
+    if (this.focus) { this.view = { ...this.before, cy: this.home.cy }; this.unfocus(); }
+    this.draw();
+  }
   draw() {
     if (!this.cv.isConnected || !this.cv.clientWidth) return;
     let h = this.opt.height || Math.round(Math.min(380, Math.max(250, this.cv.clientWidth * .62)));
     /* no telemóvel o gráfico acompanha a largura e, deitado, cabe no ecrã */
     if (innerWidth <= 820 || innerHeight <= 500) h = Math.round(Math.min(h, Math.max(200, Math.min(this.cv.clientWidth * .95, innerHeight * .62))));
     const { ctx, w } = sizeCanvas(this.cv, h); this.w = w;
+    /* enquanto o lápis desenha a vista não muda: a curva calcula-se uma só vez */
+    const key = `${w}x${h}:${this.view.cx},${this.view.cy},${this.view.span}`;
+    if (this.progress < 1 && this.cache?.key !== key) this.cache = { key, paths: [] };
+    if (this.progress >= 1) this.cache = null;
     /* garante uma altura mínima visível, mesmo em ecrãs largos */
     const fit = this.opt.fitY ?? 11;
     const span = this.opt.free ? this.view.span : Math.max(this.view.span, fit * w / h * (this.view.span / this.home.span));
-    this.api = paint(ctx, w, h, { ...this.view, span }, this.data, { ...this.opt, progress: this.progress });
+    ctx.save();
+    this.api = paint(ctx, w, h, { ...this.view, span }, this.data, { ...this.opt, progress: this.progress, focus: this.focus, cache: this.cache });
+    ctx.restore();
     if (this.invNote) this.invNote.textContent = !this.opt.inverse || this.data.branch === undefined ? "" : this.data.branch === null ? tr("Uma função constante não tem inversa.") : isFinite(this.data.branch[0]) || isFinite(this.data.branch[1]) ? tr("A parte clara não pertence à inversa: só se inverte o ramo desenhado a cheio.") : "";
     if (!this.pen) return;
     const left = this.cv.offsetLeft, top = this.cv.offsetTop, r = this.api.ruled;

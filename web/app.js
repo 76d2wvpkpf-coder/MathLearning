@@ -41,7 +41,7 @@ function quiz(host, id, gens, total) {
     const q = list[i];
     host.innerHTML =  tr`<div class="card"><p>Pergunta ${i + 1} de ${list.length} · ${score} certa(s)</p><div class="bar"><i style="width:${i / list.length * 100}%"></i></div><h2>${q.q}</h2><div class="g"></div><div class="opts">${q.opts.map(o => `<button type="button">${o}</button>`).join("")}</div><div class="after" aria-live="polite"></div></div>`;
     tex(host);
-    if (q.graph) { const p = new Plot(host.querySelector(".g"), { span: q.graph.span, piAxis: q.graph.piAxis, height: 240, label:  tr("Gráfico da pergunta") }); p.set(q.graph); p.read.remove(); p.read = document.createElement("div"); }
+    if (q.graph) { const p = new Plot(host.querySelector(".g"), { span: q.graph.span, piAxis: q.graph.piAxis, height: 240, quiet: true, label:  tr("Gráfico da pergunta") }); p.set(q.graph); p.read.remove(); p.read = document.createElement("div"); }
     const btns = [...host.querySelectorAll(".opts button")];
     btns.forEach((b, k) => b.onclick = () => {
       const ok = k === q.ok; if (ok) score++;

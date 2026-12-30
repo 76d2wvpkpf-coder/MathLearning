@@ -111,6 +111,11 @@ private:
             out.push_back(box(Kind::Power, std::move(exponent)));
         } else if (c == "²" || c == "³") {
             out.push_back(box(Kind::Power, {text(c == "²" ? "2" : "3")}));
+        } else if (const bool cube = c == "c"; (cube || c == "s") && word(cube ? "brt(" : "qrt(")) {
+            i_ += 3;  // «sqrt(x)» que vem de texto também é uma raiz
+            MathRow inside = factor();
+            unwrap(inside);
+            out.push_back(box(cube ? Kind::CubeRoot : Kind::Root, std::move(inside)));
         } else if (c == "√" || c == "∛") {
             spaces();
             MathRow inside = factor();
@@ -127,13 +132,20 @@ private:
         }
     }
 
+    bool word(std::string_view rest) const {
+        for (std::size_t k = 0; k < rest.size(); ++k)
+            if (i_ + k >= c_.size() || c_[i_ + k] != std::string(1, rest[k])) return false;
+        return true;
+    }
+
     /// Um só fator, como o que a calculadora põe no denominador ou no expoente: x/2x é (x/2)·x.
     MathRow factor() {
         MathRow out;
         spaces();
         if (at("-") || at("−")) out.push_back(text(c_[i_++]));
         if (i_ >= c_.size()) return out;
-        if (at("(") || at("|") || at("√") || at("∛") || at("¦")) next(out);
+        if (at("(") || at("|") || at("√") || at("∛") || at("¦") || (at("s") && c_.size() > i_ + 4 && c_[i_ + 1] == "q") ||
+            (at("c") && c_.size() > i_ + 4 && c_[i_ + 1] == "b")) next(out);
         else if (isDigit(c_[i_])) {
             while (i_ < c_.size() && isDigit(c_[i_])) next(out);
         } else {

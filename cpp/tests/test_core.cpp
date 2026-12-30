@@ -87,6 +87,7 @@ static void testMathEdit() {
     CHECK(typed("x^2 + 1") == "x² + 1");
     CHECK(typed("(x+1)/x-2") == "(x + 1)/(x - 2)");
     CHECK(typed("sqrt(x+4") == "√(x + 4)");
+    { ml::MathEditor loaded; loaded.set("sqrt(x^2 + 1)/cbrt(x)"); CHECK(loaded.text() == "(√(x² + 1))/(∛(x))"); }
     CHECK(typed("|2x-3|=5") == "|2x - 3| = 5");
     CHECK(typed("d/dx(x^3") == "d/dx(x³)");
 

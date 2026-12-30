@@ -72,7 +72,14 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border:1p
 .steps table{margin-top:8px}
 [hidden]{display:none!important}
 .calclink{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);border-color:var(--blue);background:var(--blue-soft)}
-.crow{margin-bottom:10px}.crow input.ctext{width:100%;box-sizing:border-box;margin-top:2px;font:1rem ui-monospace,Menlo,monospace;border-bottom:2px dashed var(--line)}
+.crow{margin-bottom:10px}
+math-field.trocou{animation:trocou .9s ease-out}
+@keyframes trocou{0%,45%{box-shadow:inset 0 -3px 0 #0a7aff;background-color:#0a7aff1f}}
+math-field.trocou::part(content){animation:surge .28s cubic-bezier(.3,1.6,.5,1)}
+@keyframes surge{from{transform:scale(.93);filter:blur(1.5px);opacity:.3}}
+.troca{position:absolute;z-index:40;pointer-events:none;display:flex;gap:8px;align-items:baseline;padding:2px 10px;border-radius:9px;background:var(--card);color:var(--ink);box-shadow:0 3px 12px #0004;font:400 1rem -apple-system,system-ui,sans-serif;animation:troca 1.3s ease both}
+.troca s{color:var(--muted)}.troca b{background:none;color:#0a60d0;font-weight:600}
+@keyframes troca{0%{opacity:0;transform:translateY(8px) scale(.9)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
 .gloss button{display:grid;grid-template-columns:minmax(0,13em) auto minmax(0,1fr);gap:2px 10px;align-items:center;width:100%;text-align:left;margin:0 0 8px;box-shadow:none;border-color:var(--line);transform:none}
 .gloss code{font:1rem ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.gloss .seta{color:var(--coral)}.gloss small{grid-column:1/-1;color:var(--muted)}
 @media (max-width:560px){.gloss button{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}.cline{display:flex;gap:8px;align-items:center}

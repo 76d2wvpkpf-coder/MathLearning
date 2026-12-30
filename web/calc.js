@@ -2,7 +2,7 @@
 /* Calcular expressão: teclado matemático, resolução passo a passo e gráfico. */
 const CALC_COLORS = ["--coral", "--blue", "--green"];
 let calcState = { exprs: ["x² − 2x − 3"] };
-try { const s = JSON.parse(localStorage.getItem("mathlearning.calc") || "null"); if (s && Array.isArray(s.latex) && s.latex.length) calcState.latex = s.latex.slice(0, 3).map(String); else if (s && Array.isArray(s.exprs) && s.exprs.length) calcState.exprs = s.exprs.slice(0, 3).map(String); } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem("mathlearning.calc") || "null"); if (s && Array.isArray(s.latex) && s.latex.length) { calcState.latex = s.latex.slice(0, 3).map(String); if (Array.isArray(s.src)) calcState.src = s.src.slice(0, 3); } else if (s && Array.isArray(s.exprs) && s.exprs.length) calcState.exprs = s.exprs.slice(0, 3).map(String); } catch (e) {}
 
 /* [texto no botão, LaTeX a inserir, descrição]; #@ = o que está antes, #0 = a seleção */
 const KEYS = [
@@ -170,6 +170,9 @@ function calculator() {
   <div id="kb">${KEYS.map(g => `<div class="kgroup ${g.cls || ""}"><h3>${g.title}</h3><div class="keys">${g.keys.map(([label, ins, desc]) => `<button type="button" data-ins="${(ins ?? label).replace(/</g, "&lt;")}" ${desc ? `aria-label="${desc}" title="${desc}"` : ""}>${label.replace(/</g, "&lt;").replace("⁻¹", "<sup>−1</sup>")}</button>`).join("")}</div></div>`).join("")}</div>
   <div class="row chips"><span>Exemplos:</span></div></div>
   <div id="out" aria-live="polite"></div>`;
+  main.querySelector(".hint").textContent = L("Escreve e a caixa transforma logo: x^3, raiz(x), 1/x, sen(x), x ao quadrado… Apagar recua pela ordem em que escreveste. Num expoente ou denominador com várias partes, usa parênteses. Vê tudo no Glossário.",
+    "Type and the box turns it into notation: x^3, sqrt(x), 1/x, sin(x)… Delete steps back in the order you typed. For a longer exponent or denominator, use brackets. See the Glossary.",
+    "Escribe y la caja lo transforma: x^3, raiz(x), 1/x, sen(x)… Borrar retrocede en el orden en que escribiste. En un exponente o denominador largo, usa paréntesis. Mira el Glosario.");
   /* os separadores entram fora do tr: a chave da tradução não muda */
   main.querySelector("h1").insertAdjacentHTML("afterend", ABAS.bar(""));
   ABAS.wire();
@@ -177,7 +180,7 @@ function calculator() {
   let active = null;
   const fields = () => [...rows.querySelectorAll("math-field")];
   const textOf = mf => latexToText(mf.value);
-  const save = () => { calcState.latex = fields().map(f => f.value); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} };
+  const save = () => { calcState.latex = fields().map(f => f.value); calcState.src = fields().map(f => f.typed?.source() ?? null); try { localStorage.setItem("mathlearning.calc", JSON.stringify(calcState)); } catch (e) {} };
   let erasing = false;
   const show = () => {
     const go = () => { erasing = false; if (!out.isConnected) return; run(); out.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -191,17 +194,12 @@ function calculator() {
     const row = el(`<div class="crow"><div class="cline"><i class="dot" style="background:var(${CALC_COLORS[n]})"></i>${n ? `<button type="button" aria-label="Remover esta expressão">✕</button>` : ""}</div></div>`);
     const mf = mathField( tr`Expressão ${n + 1}`);
     row.firstElementChild.firstElementChild.after(mf);
-    /* a mesma expressão escrita numa linha de texto, que vai aparecendo em cima com os sinais do caderno */
-    const line = el(`<input type="text" class="ctext" data-kb="nativo" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false">`);
-    line.placeholder = L("Ou escreve em texto: x^3 + raiz(x)", "Or type as text: x^3 + sqrt(x)", "O escribe como texto: x^3 + raiz(x)");
-    line.setAttribute("aria-label", L("Escrever em texto", "Type as text", "Escribir como texto"));
-    row.appendChild(line);
     rows.appendChild(row);
+    /* a escrita tem de ouvir as teclas antes dos atalhos do campo */
+    mf.value = latex;
+    const typed = TEXTO.box(mf, latex ? calcState.src?.[n] : "", save);
     setupMathField(mf, latex);
-    line.addEventListener("input", () => { mf.value = TEXTO.toLatex(line.value); save(); });
-    line.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); line.blur(); show(); } });
-    /* quem mexe na caixa de cima passa a mandar nela */
-    mf.addEventListener("input", () => { line.value = ""; });
+    if (calcState.src?.[n] && latex) typed.set(calcState.src[n]);
     mf.addEventListener("focusin", () => { active = mf; });
     mf.addEventListener("input", save);
     mf.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); mf.blur(); show(); } }, { capture: true });
@@ -217,21 +215,20 @@ function calculator() {
   $("#kb").onclick = e => {
     const b = e.target.closest("button[data-ins]"); if (!b) return;
     const mf = active || fields()[0];
-    mf.focus(); if (["=", "<", ">", "\\le ", "\\ge "].includes(b.dataset.ins)) leaveGroups(mf); mf.insert(b.dataset.ins, { focus: true, selectionMode: "placeholder", format: "latex" }); save();
+    mf.focus(); if (mf.typed.insert(b.dataset.ins)) return; if (["=", "<", ">", "\\le ", "\\ge "].includes(b.dataset.ins)) leaveGroups(mf); mf.insert(b.dataset.ins, { focus: true, selectionMode: "placeholder", format: "latex" }); save();
   };
   main.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
     const mf = active || fields()[0]; mf.focus();
     if (b.dataset.act === "clear") {
-      mf.closest(".crow").querySelector(".ctext").value = "";
       const wipe = () => { mf.value = ""; save(); if (out.children.length) { out.reveal?.stop(); erase(out, () => { if (!out.isConnected) return; out.innerHTML = ""; PLOTS.forEach(p => p.ro.disconnect()); PLOTS.clear(); }); } };
       if (mf.value) erase(mf, wipe); else wipe();
       return;
     }
-    mf.executeCommand(b.dataset.act);
+    if (!(b.dataset.act === "deleteBackward" && mf.typed.back())) mf.executeCommand(b.dataset.act);
     save();
   });
   $("#addf").onclick = () => { active = addRow(""); active.focus(); save(); };
-  CALC_EXAMPLES.forEach(([name, src, latex]) => { const b = el(`<button type="button">${name}</button>`); b.title = src || name; b.onclick = () => { const mf = fields()[0]; mf.value = latex || textToLatex(src); mf.closest(".crow").querySelector(".ctext").value = ""; active = mf; mf.scrollIntoView({ behavior: "smooth", block: "nearest" }); write(mf, show); }; $(".chips").appendChild(b); });
+  CALC_EXAMPLES.forEach(([name, src, latex]) => { const b = el(`<button type="button">${name}</button>`); b.title = src || name; b.onclick = () => { const mf = fields()[0]; mf.value = latex || textToLatex(src); active = mf; mf.scrollIntoView({ behavior: "smooth", block: "nearest" }); write(mf, show); }; $(".chips").appendChild(b); });
 
   const list = (title, steps, open) => {
     const d = el(`<details class="card"><summary>${title}</summary><ol class="steps">${steps.map(s => `<li>${s}</li>`).join("")}</ol></details>`);
@@ -424,6 +421,6 @@ function calculator() {
   $("#cf").onsubmit = e => { e.preventDefault(); document.activeElement.blur(); show(); };
   (calcState.latex || calcState.exprs.map(textToLatex)).forEach(addRow); active = fields()[0];
   /* um exemplo escolhido no glossário */
-  if (TEXTO.pending) { const line = rows.querySelector(".ctext"); line.value = TEXTO.pending; TEXTO.pending = null; line.dispatchEvent(new Event("input")); }
+  if (TEXTO.pending) { active.typed.set(TEXTO.pending); TEXTO.pending = null; }
   run();
 }

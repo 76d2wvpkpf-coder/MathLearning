@@ -40,7 +40,9 @@
       pagina("xⁿ √", 5, T("x²", "x³", "xⁿ", "x⁻¹", "√", "∛", "ⁿ√", "|x|", "eˣ", "10ˣ", "π", "e", "i", "°", "<", ">", "≤", "≥")),
       pagina("f(x)", 5, linha(T("sin", "cos", "tan", "ln", "sin⁻¹", "cos⁻¹", "tan⁻¹", "log"), [vazia],
         T("cot", "sec", "cosec", "log₂"), [vazia], T("sinh", "cosh", "tanh", "logₙ"))),
-      pagina("∫ Σ", 5, linha(doGrupo(4), T("n!", "Cⁿₖ")))],
+      pagina("∫ Σ", 5, linha(doGrupo(4), T("n!", "Cⁿₖ"))),
+      /* para escrever nomes: raiz, sen, lim… */
+      pagina("abc", 10, linha(t("q w e r t y u i o p a s d f g h j k l z x c v b n m"), [ESPACO], [[";", ";"]], t("( ) ^ / =")))],
     num: () => [pagina("123", 4, linha(t("1 2 3"), t("4 5 6"), [["/", "/"]], t("7 8 9"), [["−", "-"]], [ponto(), ["0", "0"]]))],
     digitos: () => [pagina("123", 4, linha(t("1 2 3"), t("4 5 6"), [vazia], t("7 8 9"), [vazia, vazia, ["0", "0"]]))],
     dados: () => [pagina("123", 4, linha(t("1 2 3"), t("4 5 6"), [ESPACO], t("7 8 9"), [[";", ";"]], [ponto(), ["0", "0"], ["−", "-"]]))],
@@ -103,6 +105,7 @@
 
   function escrever(v) {
     if (mat()) {
+      if (campo.typed?.insert(v)) return;
       if (["=", "<", ">", "\\le ", "\\ge "].includes(v)) leaveGroups(campo);
       campo.insert(v, { focus: true, selectionMode: "placeholder", format: "latex" });
     } else {
@@ -113,7 +116,7 @@
   }
   const comandos = {
     apagar() {
-      if (mat()) campo.executeCommand("deleteBackward");
+      if (mat()) { if (campo.typed?.back()) return; campo.executeCommand("deleteBackward"); }
       else { const a = campo.selectionStart, b = campo.selectionEnd; if (!b) return; campo.setRangeText("", a === b ? a - 1 : a, b, "end"); }
       campo.dispatchEvent(new Event("input", { bubbles: true }));
     },

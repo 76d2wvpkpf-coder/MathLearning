@@ -10,6 +10,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStackedWidget>
 #include <QTabBar>
@@ -357,9 +358,9 @@ QWidget* glossaryPage(const Content& content, std::function<void(const QString&)
     auto* layout = new QVBoxLayout(page);
     const ml::Lang& lang = content.lang();
     const auto say = [&lang](const std::array<const char*, 3>& words) { return qs(lang.L(words[0], words[1], words[2])); };
-    auto* help = new QLabel(say({"Na linha «escrever em texto» podes usar tudo o que está aqui. Carrega num exemplo para o experimentar. Os argumentos separam-se com «;».",
-                                 "Everything listed here works in the “type as text” line. Click an example to try it. Separate arguments with “;”.",
-                                 "Todo lo que aparece aquí vale en la línea «escribir como texto». Pulsa un ejemplo para probarlo. Los argumentos se separan con «;»."}));
+    auto* help = new QLabel(say({"Tudo o que está aqui pode ser escrito diretamente na caixa da expressão, onde se transforma logo. Carrega num exemplo para o experimentar. Os argumentos separam-se com «;».",
+                                 "Everything listed here can be typed straight into the expression box, where it turns into notation. Click an example to try it. Separate arguments with “;”.",
+                                 "Todo lo que aparece aquí se puede escribir en la caja de la expresión, donde se transforma al momento. Pulsa un ejemplo para probarlo. Los argumentos se separan con «;»."}));
     help->setWordWrap(true);
     help->setObjectName("note");
     layout->addWidget(help);
@@ -441,8 +442,10 @@ QWidget* expressionPage(const Content& content) {
     };
     const auto preview = [texts](const Row& row) {
         const QString text = row.input->text().trimmed();
-        row.preview->setVisible(!text.isEmpty());
-        if (text.isEmpty()) return;
+        // a caixa já mostra a expressão: só se repete por baixo o que ela não sabe desenhar (∫, lim, Σ, d/dx)
+        static const QRegularExpression extra(R"((int|lim|sum)\(|d/dx)");
+        row.preview->setVisible(text.contains(extra));
+        if (!text.contains(extra)) return;
         try {
             row.preview->setPixmap(MathText::picture("$" + qs(ml::previewLatex(text.toStdString(), texts->lang())) + "$", textWidth));
         } catch (const std::exception&) {  // ainda a meio de escrever
@@ -483,6 +486,7 @@ QWidget* expressionPage(const Content& content) {
 
     const auto addRow = [=, state = state.get()](const QString& text) {
         Row row{new QWidget, new MathEdit(text), new QLabel};
+        if (state->rows.isEmpty()) row.input->setObjectName("caixa");
         auto* box = new QVBoxLayout(row.box);
         box->setContentsMargins(0, 0, 0, 0);
         auto* across = new QHBoxLayout;
@@ -491,29 +495,12 @@ QWidget* expressionPage(const Content& content) {
         across->addWidget(dot);
         across->addWidget(row.input, 1);
         box->addLayout(across);
-        // a mesma expressão numa linha de texto, que aparece em cima com os sinais do caderno
-        auto* line = new QLineEdit;
-        line->setObjectName("ctext");
-        line->setPlaceholderText(qs(texts->lang().L("Ou escreve em texto: x^3 + raiz(x)", "Or type as text: x^3 + sqrt(x)",
-                                                    "O escribe como texto: x^3 + raiz(x)")));
-        auto* under = new QHBoxLayout;
-        under->setContentsMargins(44, 0, 0, 0);
-        under->addWidget(line);
-        box->addLayout(under);
-        QObject::connect(line, &QLineEdit::textChanged, row.box, [line, input = row.input](const QString& typed) {
-            if (!line->hasFocus() && !line->property("load").toBool()) return;  // foi apagada por se mexer em cima
-            line->setProperty("writing", true);
-            input->setText(qs(ml::fromPlainText(typed.toStdString())));
-            line->setProperty("writing", false);
-        });
-        QObject::connect(line, &QLineEdit::returnPressed, row.box, solveNow);
         row.preview->setContentsMargins(44, 0, 0, 0);
         box->addWidget(row.preview);
         inputs->addWidget(row.box);
         state->rows.push_back(row);
-        row.input->changed = [preview, row, line] {
+        row.input->changed = [preview, row] {
             preview(row);
-            if (!line->property("writing").toBool()) line->clear();  // quem mexe em cima passa a mandar
         };
         row.input->describe = [texts](const ml::MathRow& symbols, std::size_t at) { return qs(ml::symbolName(symbols, at, texts->lang())); };
         row.input->returned = solveNow;
@@ -635,12 +622,7 @@ QWidget* makeCalculator(const Content& content) {
     pages->addWidget(makeVectors(content));
     pages->addWidget(glossaryPage(content, [tabs, expression](const QString& source) {
         tabs->setCurrentIndex(0);
-        if (auto* line = expression->findChild<QLineEdit*>("ctext")) {
-            line->setProperty("load", true);
-            line->setText("");
-            line->setText(source);
-            line->setProperty("load", false);
-        }
+        if (auto* input = expression->findChild<QWidget*>("caixa")) static_cast<MathEdit*>(input)->setTyped(source);
     }));
     const char* pictures[] = {"resolver", "explorar", "matriz", "seguinte", "perceber"};
     for (int i = 0; i < 5; ++i) tabs->setTabIcon(i, icon(pictures[i], theme().ink));

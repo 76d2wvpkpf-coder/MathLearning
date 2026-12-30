@@ -7,10 +7,15 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QGraphicsOpacityEffect>
+#include <QLabel>
+#include <QRegularExpression>
+#include <QVariantAnimation>
 #include <QToolTip>
 #include <algorithm>
 #include <cmath>
 
+#include "ml/plaintext.h"
 #include "theme.h"
 
 namespace app {
@@ -48,11 +53,97 @@ MathEdit::MathEdit(const QString& text, QWidget* parent) : QWidget(parent) {
 }
 
 void MathEdit::setText(const QString& text) {
+    typed_.reset();
     editor_.set(text.toStdString());
     edited();
 }
 
+void MathEdit::setTyped(const QString& written) {
+    typed_ = written;
+    render();
+}
+
+bool MathEdit::typing() {
+    if (all_ || editor_.empty()) {
+        if (all_) editor_.clear();
+        typed_ = QString();
+        return true;
+    }
+    if (typed_ && editor_.path() == typedPath_ && editor_.position() == typedPosition_) return true;
+    // no fim de tudo, continua-se a escrever a partir do que lá está
+    if (editor_.path().empty() && editor_.position() == editor_.root().size()) {
+        typed_ = text();
+        return true;
+    }
+    typed_.reset();
+    return false;
+}
+
+void MathEdit::render() {
+    editor_.clear();
+    if (!typed_->isEmpty()) editor_.insert(ml::fromPlainText(typed_->toStdString() + "¦"));
+    typedPath_ = editor_.path();
+    typedPosition_ = editor_.position();
+    all_ = false;
+    edited();
+}
+
+void MathEdit::flash() {
+    static const std::pair<const char*, const char*> swaps[] = {
+        {"(raiz|sqrt)\\($", "√"}, {"cbrt\\($", "∛"}, {"abs\\($", "|x|"}, {"derivada\\($", "d⁄dx"}, {"(integral|primitiva)\\($", "int"},
+        {"limite\\($", "lim"}, {"somat[óo]rio\\($", "sum"}, {"(infinito|inf)$", "∞"}, {"pi$", "π"}, {"<=$", "≤"}, {">=$", "≥"}, {"->$", "→"},
+        {"ao quadrado$", "x²"}, {"ao cubo$", "x³"}, {"(sobre|dividido por)$", "a⁄b"}, {"(vezes|\\*)$", "·"}, {"\\bmais$", "+"},
+        {"\\bmenos$", "−"}, {"\\^-?[\\dxn]$", "xⁿ"}, {"/$", "a⁄b"}};
+    for (const auto& [pattern, symbol] : swaps) {
+        const auto found = QRegularExpression(QString::fromUtf8(pattern), QRegularExpression::CaseInsensitiveOption).match(*typed_);
+        if (!found.hasMatch()) continue;
+        QString from = found.captured();
+        if (from.endsWith('(')) from.chop(1);
+        auto* fade = new QVariantAnimation(this);
+        fade->setStartValue(1.0);
+        fade->setEndValue(0.0);
+        fade->setDuration(900);
+        connect(fade, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) { swap_ = v.toDouble(), update(); });
+        fade->start(QAbstractAnimation::DeleteWhenStopped);
+        // o balão com o antes e o depois, por cima da caixa
+        QWidget* top = window();
+        for (QLabel* old : top->findChildren<QLabel*>("troca")) delete old;
+        auto* chip = new QLabel(top);
+        chip->setObjectName("troca");
+        chip->setAttribute(Qt::WA_TransparentForMouseEvents);
+        chip->setText(QStringLiteral("<s>%1</s>&nbsp;&nbsp;<span style='color:#0a60d0'><b>%2</b></span>")
+                          .arg(from.toHtmlEscaped(), QString::fromUtf8(symbol).toHtmlEscaped()));
+        chip->setStyleSheet(QString("background:%1; color:%2; border:1px solid %3; border-radius:9px; padding:3px 10px;")
+                                .arg(theme().card.name(), theme().ink.name(), theme().line.name()));
+        chip->adjustSize();
+        chip->move(mapTo(top, QPoint(12, -chip->height() - 2)));
+        auto* veil = new QGraphicsOpacityEffect(chip);
+        chip->setGraphicsEffect(veil);
+        auto* life = new QVariantAnimation(chip);
+        life->setStartValue(0.0);
+        life->setKeyValueAt(.12, 1.0);
+        life->setKeyValueAt(.75, 1.0);
+        life->setEndValue(0.0);
+        life->setDuration(1300);
+        connect(life, &QVariantAnimation::valueChanged, veil, [veil](const QVariant& v) { veil->setOpacity(v.toDouble()); });
+        connect(life, &QVariantAnimation::finished, chip, &QObject::deleteLater);
+        life->start();
+        chip->show();
+        return;
+    }
+}
+
 void MathEdit::insert(const QString& piece) {
+    // as teclas do ecrã também contam como escrita, menos as que abrem várias caixas
+    const qsizetype mark = piece.indexOf(QStringLiteral("¦"));
+    const bool simple = mark < 0 || QStringLiteral("¦)¦|").contains(piece.mid(mark));
+    if (simple && typing()) {
+        *typed_ += mark < 0 ? piece : piece.left(mark);
+        render();
+        flash();
+        return;
+    }
+    typed_.reset();
     if (all_) editor_.clear();
     editor_.insert(piece.toStdString());
     edited();
@@ -220,6 +311,13 @@ void MathEdit::paintEvent(QPaintEvent*) {
         p.setFont(sized(base));
         p.drawText(QPointF(8, baseline), "x² − 4");
     }
+    if (swap_ > 0) {  // o sublinhado azul da troca
+        QColor blue("#0a7aff");
+        blue.setAlphaF(.14 * swap_);
+        p.fillRect(QRectF(2, 2, size.width + 8, height() - 6), blue);
+        blue.setAlphaF(swap_);
+        p.fillRect(QRectF(2, height() - 4, size.width + 8, 3), blue);
+    }
     paint(p, editor_.root(), 4 - scroll_, baseline, base, path);
 
     const auto here = std::find_if(carets_.begin(), carets_.end(),
@@ -242,7 +340,12 @@ void MathEdit::paintEvent(QPaintEvent*) {
 
 void MathEdit::type(const QString& characters) {
     if (characters.isEmpty()) return;
-    if (all_) editor_.clear();
+    if (typing()) {
+        *typed_ += characters;
+        render();
+        flash();
+        return;
+    }
     for (const uint point : characters.toUcs4()) editor_.type(QString::fromUcs4(reinterpret_cast<const char32_t*>(&point), 1).toStdString());
     edited();
 }
@@ -274,8 +377,13 @@ void MathEdit::keyPressEvent(QKeyEvent* event) {
             case Qt::Key_Home: editor_.home(), moved(); break;
             case Qt::Key_End: editor_.end(), moved(); break;
             case Qt::Key_Backspace:
-                if (all_) editor_.clear();
-                else editor_.backspace();
+                if (all_) editor_.clear(), typed_.reset();
+                else if (typed_ && !typed_->isEmpty() && typing()) {
+                    typed_->chop(typed_->back().isLowSurrogate() ? 2 : 1);
+                    render();
+                    break;
+                } else
+                    editor_.backspace(), typed_.reset();
                 edited();
                 break;
             case Qt::Key_Delete:

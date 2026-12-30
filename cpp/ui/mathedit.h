@@ -3,6 +3,7 @@
 #include <QTimer>
 #include <QWidget>
 #include <functional>
+#include <optional>
 #include <vector>
 
 #include "ml/mathedit.h"
@@ -16,6 +17,8 @@ public:
     void setText(const QString& text);
     void clear() { setText({}); }
     void insert(const QString& piece);  // «¦» marca onde fica o cursor
+    /// Mostra um texto como se tivesse sido escrito na caixa (o glossário e o histórico usam-no).
+    void setTyped(const QString& written);
 
     std::function<void()> changed, returned, focused;
     /// O nome do símbolo, para a legenda que aparece ao passar o rato ou ao tocar.
@@ -52,6 +55,14 @@ private:
     void paint(QPainter& p, const ml::MathRow& row, double x, double baseline, double pixels, std::vector<ml::MathStep>& path);
     void type(const QString& characters);
     void edited();
+    bool typing();              // ainda se está a escrever no fim, sem ter mexido a meio?
+    void render();              // mostra a conversão do que foi escrito
+    void flash();               // como a correção automática do iPhone
+    // o que foi escrito, tecla a tecla: o apagar recua pela mesma ordem (x³ → x^ → x)
+    std::optional<QString> typed_;
+    std::vector<ml::MathStep> typedPath_;
+    std::size_t typedPosition_ = 0;
+    double swap_ = 0;           // 1 → 0 enquanto dura o realce da troca
 
     ml::MathEditor editor_;
     std::vector<Caret> carets_;  // onde o cursor pode estar, para o clique

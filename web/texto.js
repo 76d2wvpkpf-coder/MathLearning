@@ -15,6 +15,8 @@ const TEXTO = (() => {
   const ALIAS = { arcsen: "asin", arcsin: "asin", arccos: "acos", arctan: "atan", arctg: "atan", sen: "sin", tg: "tan", senh: "sinh", tgh: "tanh", cosec: "csc", cotg: "cot", sqrt: "raiz", integral: "int", primitiva: "int", limite: "lim" };
   const FN = { sin: "\\sin", cos: "\\cos", tan: "\\tan", cot: "\\cot", sec: "\\sec", csc: "\\csc", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", ln: "\\ln", log: "\\log" };
   const HOLE = "\\placeholder{}";
+  /* marca onde está o cursor dentro do que ainda se está a escrever */
+  const CARET = "⌶";
 
   function tokens(src) {
     let s = String(src).toLowerCase();
@@ -35,7 +37,7 @@ const TEXTO = (() => {
     let i = 0;
     const peek = () => tk[i];
     const eat = t => tk[i] === t && (i++, true);
-    const starts = t => t !== undefined && (/^[\d\p{L}π∞√∛(]/u.test(t));
+    const starts = t => t !== undefined && (/^[\d\p{L}π∞√∛(⌶]/u.test(t));
     const parens = x => `\\left(${x}\\right)`;
     /* numa fração, numa raiz ou num expoente os parênteses de fora já não são precisos */
     const bare = node => node.inner ?? node.tex;
@@ -116,6 +118,7 @@ const TEXTO = (() => {
       const t = peek();
       if (t === undefined || /^[)+\-*\/=<>≤≥^;|!:·×÷]$/.test(t) && t !== "|") return node(HOLE);
       i++;
+      if (t === CARET) return node("\\top ");
       if (/^\d/.test(t)) return node(t.replace(",", "{,}"));
       if (t === "(") { const inside = relation(); eat(")"); return node(parens(inside), inside); }
       if (t === "|") { const inside = relation(); eat("|"); return node(`\\left|${inside}\\right|`); }
@@ -124,6 +127,11 @@ const TEXTO = (() => {
       if (t === "∞") return node("\\infty ");
       if (t === "d" && tk[i] === "/" && tk[i + 1] === "d" && tk[i + 2] === "x") { i += 3; return node(`\\frac{d}{dx}${parens(argument())}`); }
       const name = ALIAS[t] || t;
+      /* enquanto só há o nome, fica o nome: transforma-se ao abrir o parêntese */
+      if (peek() === CARET) {
+        if (FN[name]) return node(FN[name] + " ");
+        if (/^(derivada|cbrt|raiz|abs|exp|fatorial|comb|int|lim|sum)$/.test(name)) return node(`\\mathrm{${t}}`);
+      }
       if (name === "derivada") return node(`\\frac{d}{dx}${parens(argument())}`);
       if (name === "cbrt") return node(`\\sqrt[3]{${argument()}}`);
       if (name === "raiz") {
@@ -142,7 +150,8 @@ const TEXTO = (() => {
       if (name === "lim") {
         const l = args() || [[]];
         let to = l[1] || [], side = "";
-        if (to.length > 1 && (to.at(-1) === "+" || to.at(-1) === "-")) { side = `^{${to.at(-1)}}`; to = to.slice(0, -1); }
+        const end = to.at(-1) === CARET ? to.length - 2 : to.length - 1;
+        if (end > 0 && (to[end] === "+" || to[end] === "-")) { side = `^{${to[end]}}`; to = to.filter((_, k) => k !== end); }
         return node(`\\lim_{x\\to ${sub(to)}${side}} ${sub(l[0])}`);
       }
       if (name === "sum" || t === "σ") {
@@ -171,6 +180,80 @@ const TEXTO = (() => {
   }
   const toLatex = src => String(src).trim() ? convert(tokens(src)) : "";
 
+  /* ---------- escrever na própria caixa ----------
+     A caixa guarda o que foi escrito, tecla a tecla, e mostra sempre a sua conversão: assim o apagar
+     recua pela ordem em que se escreveu (x³ → x^ → x). Quem toca a meio passa a editar a fórmula. */
+  /* as teclas do ecrã, em texto; as que abrem várias caixas (∫ₐᵇ, lim, Σ…) ficam como estão */
+  const KEYTEXT = { "\\div ": "÷", "\\times ": "×", "#@^{#?}": "^", "\\pi ": "π", "\\frac{#@}{#?}": "/", "#@^{2}": "²", "#@^{3}": "³", "#@^{-1}": "^-1",
+    "\\sqrt{#0}": "raiz(", "\\sqrt[3]{#0}": "∛(", "\\left|#0\\right|": "|", "e^{#?}": "e^(", "10^{#?}": "10^(", "^{\\circ}": "°", "\\le ": "≤", "\\ge ": "≥",
+    "\\log_{2}\\left(#0\\right)": "log_2(", "\\frac{d}{dx}\\left(#0\\right)": "derivada(", "\\int #0\\,dx": "int(", "#@!": "!", "\\infty": "∞" };
+  const keyText = ins => {
+    if (ins in KEYTEXT) return KEYTEXT[ins];
+    const fn = /^\\(ln|log|sin|cos|tan|arcsin|arccos|arctan|cot|sec|csc|sinh|cosh|tanh)\\left\(#0\\right\)$/.exec(ins);
+    if (fn) return (fn[1].startsWith("arc") ? "a" + fn[1].slice(3) : fn[1]) + "(";
+    return ins.length === 1 ? ins : null;
+  };
+  /* o que acabou de se transformar, como a correção automática do iPhone */
+  const SWAPS = [[/(raiz|sqrt|√)\($/, "√"], [/(cbrt|∛)\($/, "∛"], [/abs\($/, "|x|"], [/(derivada\(|d\/dx)$/, "d⁄dx"], [/(integral|primitiva|int)\($/, "∫"], [/(limite|lim)\($/, "lim"],
+    [/(somat[óo]rio|sum)\($/, "Σ"], [/infinito$|inf$/, "∞"], [/pi$/, "π"], [/<=$/, "≤"], [/>=$/, "≥"], [/->$/, "→"], [/ao quadrado$/, "x²"], [/ao cubo$/, "x³"], [/sobre$|dividido por$/, "a⁄b"],
+    [/vezes$|\*$/, "·"], [/\bmais$/, "+"], [/\bmenos$/, "−"], [/\^-?[\dxn]$|\*\*$/, "xⁿ"], [/\/$/, "a⁄b"], [/(arcsen|arcsin|asin|arccos|acos|arctan|atan|sinh|cosh|tanh|sen|sin|cos|tan|tg|cot|sec|ln|log)\($/, "ƒ"]];
+  function flash(mf, src) {
+    const hit = SWAPS.map(([re, to]) => [re.exec(src.toLowerCase()), to]).find(h => h[0]);
+    if (!hit) return;
+    const from = hit[0][0].replace(/\($/, ""), to = hit[1] === "ƒ" ? from : hit[1];
+    document.querySelectorAll(".troca").forEach(e => e.remove());
+    mf.classList.remove("trocou"); void mf.offsetWidth; mf.classList.add("trocou");
+    const box = mf.getBoundingClientRect(), chip = document.body.appendChild(document.createElement("div"));
+    chip.className = "troca"; chip.setAttribute("aria-hidden", "true");
+    chip.innerHTML = "<s></s><b></b>"; chip.firstChild.textContent = from; chip.lastChild.textContent = to;
+    chip.style.left = `${box.left + scrollX + 12}px`; chip.style.top = `${box.top + scrollY - 30}px`;
+    setTimeout(() => chip.remove(), 1300);
+  }
+  function box(mf, initial, changed) {
+    let src = typeof initial === "string" ? initial : null, shown = null, caret = -1;
+    function render() {
+      mf.setValue(src ? convert(tokens(src + CARET)) : "", { silenceNotifications: true });
+      let at = -1;
+      for (let i = 0; i <= mf.lastOffset && at < 0; i++) if (mf.getElementInfo(i)?.latex === "\\top") at = i;
+      if (at >= 0) { mf.position = at; mf.executeCommand("deleteBackward"); }
+      shown = mf.value; caret = mf.position;
+      changed();
+    }
+    /* continua a ser «escrita»? só se ninguém tiver mexido na fórmula por outro lado */
+    const typing = () => {
+      if (!mf.value) { src = ""; return true; }
+      return src !== null && mf.value === shown && (mf.position === caret || mf.position === mf.lastOffset) && mf.selectionIsCollapsed;
+    };
+    const api = {
+      type(text) {
+        if (!typing()) { src = null; return false; }
+        src += text; render(); flash(mf, src); return true;
+      },
+      back() {
+        if (!typing() || !src) { src = null; return false; }
+        src = [...src].slice(0, -1).join(""); render(); return true;
+      },
+      insert(ins) { const t = keyText(ins); if (t === null) { src = null; return false; } return api.type(t); },
+      set(text) { src = text; render(); },
+      forget() { src = null; },
+      source: () => src !== null && mf.value === shown ? src : null
+    };
+    mf.typed = api;
+    mf.addEventListener("keydown", e => {
+      if (e.metaKey || e.ctrlKey || e.isComposing) return;
+      const done = e.key === "Backspace" ? api.back() : e.key.length === 1 && api.type(e.key);
+      if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, { capture: true });
+    /* os acentos mortos (o «^» no teclado português) só chegam no fim da composição */
+    mf.addEventListener("compositionend", e => { if (src !== null && e.data) setTimeout(() => { src += e.data; render(); flash(mf, src); }); });
+    mf.addEventListener("paste", e => {
+      const text = e.clipboardData?.getData("text/plain");
+      if (text && !/\\/.test(text) && typing()) { e.preventDefault(); e.stopImmediatePropagation(); api.type(text); }
+    }, { capture: true });
+    if (src) { render(); }
+    return api;
+  }
+
   /* ---------- o glossário ---------- */
   const T = (pt, en, es) => L(pt, en, es);
   const GLOSSARY = () => [
@@ -190,11 +273,11 @@ const TEXTO = (() => {
 
   function glossary() {
     main.innerHTML = `${licao(tr("Exercícios"))}<h1>${tr("Calcular expressão")}</h1>${ABAS.bar("glossario")}
-      <div class="card"><p>${T("Na caixa «escrever em texto» podes usar tudo o que está aqui. Toca num exemplo para o experimentar. Os argumentos separam-se com «;».", "Everything listed here works in the “type as text” box. Tap an example to try it. Separate arguments with “;”.", "Todo lo que aparece aquí vale en la caja «escribir como texto». Toca un ejemplo para probarlo. Los argumentos se separan con «;».")}</p></div>` +
+      <div class="card"><p>${T("Tudo o que está aqui pode ser escrito diretamente na caixa da expressão, onde se transforma logo. Toca num exemplo para o experimentar. Os argumentos separam-se com «;».", "Everything listed here can be typed straight into the expression box, where it turns into notation. Tap an example to try it. Separate arguments with “;”.", "Todo lo que aparece aquí se puede escribir en la caja de la expresión, donde se transforma al momento. Toca un ejemplo para probarlo. Los argumentos se separan con «;».")}</p></div>` +
       GLOSSARY().map(([title, rows]) => `<div class="card gloss"><h2>${title}</h2>${rows.map(([src, what]) => `<button type="button" data-src="${src.replace(/</g, "&lt;")}"><code>${src.replace(/</g, "&lt;")}</code><span class="seta" aria-hidden="true">→</span><span class="mat">$\\displaystyle ${toLatex(src).replace(/</g, "&lt;")}$</span><small>${what}</small></button>`).join("")}</div>`).join("");
     ABAS.wire(); tex(main);
     main.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { api.pending = b.dataset.src; location.hash = "laboratorio"; });
   }
-  const api = { toLatex, glossary, pending: null };
+  const api = { toLatex, glossary, box, pending: null };
   return api;
 })();

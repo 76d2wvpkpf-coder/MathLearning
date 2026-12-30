@@ -6,6 +6,8 @@
 #include <QImage>
 #include <QLinearGradient>
 #include <QPainter>
+#include <cmath>
+#include <QPainterPath>
 #include <QPointer>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -301,7 +303,8 @@ void writeInOrder(QObject* owner, const QList<Written*>& labels, std::function<v
 
 namespace {
 
-/// A página antiga a virar-se sobre as argolas, por cima da nova.
+/// A página antiga a enrolar-se, como nos livros da Apple: a folha dá a volta a um cilindro cuja
+/// dobra atravessa a página da direita para a esquerda, e deixa ver a nova por baixo.
 class PageTurn : public QWidget {
 public:
     PageTurn(QWidget* sheet, const QPixmap& before) : QWidget(sheet), before_(before) {
@@ -310,7 +313,7 @@ public:
         auto* animation = new QVariantAnimation(this);
         animation->setStartValue(0.0);
         animation->setEndValue(1.0);
-        animation->setDuration(460);
+        animation->setDuration(850);
         animation->setEasingCurve(QEasingCurve::InOutSine);
         connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
             turned_ = v.toDouble();
@@ -324,22 +327,84 @@ public:
 
 protected:
     void paintEvent(QPaintEvent*) override {
+        const Theme& t = theme();
+        const QRectF page = QRectF(rect()).adjusted(14, 6, -10, -10);  // o papel, como o desenha a folha
+        const double w = page.width(), h = page.height(), e = turned_;
+        const double r = std::max(1.0, std::min(90.0, std::max(28.0, w * .09)) * std::min(1.0, e * 6));
+        const double tilt = std::min(150.0, w * .16) * std::sin(M_PI * e);
+        const double bottom = w - (w + r + 40) * e, top = std::min(w, bottom + tilt);
+        const double lean = (bottom - top) / h;  // a dobra é a reta x = top + lean·y
+        const auto edge = [&](double f) { return f + r * std::sin(std::min(M_PI / 2, std::max(0.0, w - f) / r)); };
+        const auto back = [&](double f) { return f - std::max(0.0, w - f - M_PI * r); };
+        const auto band = [h](double l1, double r1, double l2, double r2) {
+            return QPolygonF({{l1, 0}, {r1, 0}, {r2, h}, {l2, h}});
+        };
+        const auto shade = [h](double from, double to, double a0, double a1) {
+            QLinearGradient g(from, h / 2, to, h / 2);
+            g.setColorAt(0, QColor(0, 0, 0, static_cast<int>(a0)));
+            g.setColorAt(1, QColor(0, 0, 0, static_cast<int>(a1)));
+            return g;
+        };
+
         QPainter p(this);
         p.setRenderHint(QPainter::SmoothPixmapTransform);
-        const double edge = width() * (1 - turned_);
-        // a sombra que a folha deita na de baixo
-        QLinearGradient shadow(edge, 0, edge + 60, 0);
-        shadow.setColorAt(0, QColor(0, 0, 0, static_cast<int>(90 * (1 - turned_ * turned_))));
-        shadow.setColorAt(1, QColor(0, 0, 0, 0));
-        p.fillRect(QRectF(edge, 0, 60, height()), shadow);
-        if (edge < 1) return;
-        const QRectF page(0, 0, edge, height());
-        p.drawPixmap(page, before_, QRectF(before_.rect()));
-        QLinearGradient bend(0, 0, edge, 0);
-        bend.setColorAt(0, QColor(0, 0, 0, static_cast<int>(20 * turned_)));
-        bend.setColorAt(.85, QColor(0, 0, 0, static_cast<int>(80 * turned_)));
-        bend.setColorAt(1, QColor(255, 255, 255, static_cast<int>(120 * turned_)));
-        p.fillRect(page, bend);
+        QPainterPath paper;
+        paper.addRoundedRect(page, 10, 10);
+        p.setClipPath(paper);
+        p.translate(page.topLeft());
+        p.setPen(Qt::NoPen);
+
+        // a sombra que o rolo deita na folha de baixo
+        const double fade = std::min(1.0, (1 - e) * 4), right = (edge(top) + edge(bottom)) / 2;
+        p.setBrush(shade(right, right + 2.2 * r, 80 * fade, 0));
+        p.drawPolygon(band(edge(top), edge(top) + 2.2 * r, edge(bottom), edge(bottom) + 2.2 * r));
+
+        // o que ainda está deitado
+        const auto draw = [&](const QPolygonF& source, const QTransform& warp, double theta) {
+            p.save();
+            p.setTransform(warp, true);
+            QPainterPath clip;
+            clip.addPolygon(source.intersected(QPolygonF(QRectF(0, 0, w, h))));
+            clip.closeSubpath();
+            p.setClipPath(clip, Qt::IntersectClip);
+            p.drawPixmap(QPointF(-page.left(), -page.top()), before_);
+            if (theta > M_PI / 2) {  // o verso: o que está escrito só transparece
+                QColor blank = t.card;
+                blank.setAlpha(226);
+                p.fillRect(clip.boundingRect(), blank);
+            }
+            if (theta > 0) {
+                const bool flat = theta >= M_PI;
+                const double dark = flat ? 12 : theta < M_PI / 2 ? 70 * std::sin(theta) * std::sin(theta) : 75 * std::pow(std::fabs(std::cos(theta)), 8) + 8;
+                p.fillRect(clip.boundingRect(), QColor(0, 0, 0, static_cast<int>(dark)));
+                const double light = flat ? 0 : std::max(0.0, 1 - std::fabs(theta - .74 * M_PI) / (.22 * M_PI));
+                if (light > 0) p.fillRect(clip.boundingRect(), QColor(255, 255, 255, static_cast<int>((t.night ? 40 : 120) * light)));
+            }
+            p.restore();
+        };
+        draw(band(-1, top, -1, bottom), QTransform(), 0);
+
+        // a sombra da ponta virada sobre a própria folha
+        if (w - (top + bottom) / 2 > M_PI * r) {
+            const double x = (back(top) + back(bottom)) / 2;
+            p.setBrush(shade(x - r, x, 0, 56));
+            p.drawPolygon(band(back(top) - r, back(top), back(bottom) - r, back(bottom)));
+        }
+
+        // o rolo, às tiras finas: cada uma é o papel a uma distância d da dobra
+        const double rest = w - std::min(top, bottom), curved = std::min(rest, M_PI * r), step = 3;
+        const auto at = [r](double d) { return d < M_PI * r ? r * std::sin(d / r) : M_PI * r - d; };
+        const auto strip = [&](double d, double width, double scale) {
+            // x' = dobra + at(d) + (x − dobra − d)·escala: uma transformação afim, mesmo com a dobra inclinada
+            const QTransform warp(scale, 0, lean * (1 - scale), 1, top * (1 - scale) + at(d) - d * scale, 0);
+            const double over = d + width + .7;
+            draw(band(top + d, top + over, bottom + d, bottom + over), warp, (d + width / 2) / r);
+        };
+        for (double d = 0; d < curved; d += step) {
+            const double width = std::min(step, curved - d);
+            if (width > .01) strip(d, width, (at(d + width) - at(d)) / width);
+        }
+        if (rest > M_PI * r) strip(M_PI * r, rest - M_PI * r, -1);
     }
 
 private:

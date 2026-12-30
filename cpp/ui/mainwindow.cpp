@@ -80,6 +80,8 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
         own.setPixelSize(17);
         letter_->setItemData(letter_->count() - 1, own, Qt::FontRole);  // cada nome na sua letra
     }
+    speed_ = new QComboBox;
+    for (int i = 0; i < 3; ++i) speed_->addItem(QString());  // os nomes dependem do idioma
     night_ = new QPushButton;
     night_->setCheckable(true);
     night_->setCursor(Qt::PointingHandCursor);
@@ -91,6 +93,9 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     header->addSpacing(10);
     header->addWidget(headerIcon("letra"));
     header->addWidget(letter_);
+    header->addSpacing(10);
+    header->addWidget(headerIcon("exemplo"));
+    header->addWidget(speed_);
     header->addSpacing(10);
     header->addWidget(night_);
     layout->addWidget(cover);
@@ -162,6 +167,12 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
         setNight(checked);
     });
     night_->setChecked(theme().night);
+    speed_->setCurrentIndex(settings.value("pencil", 1).toInt());
+    setPencilSpeed(speed_->currentIndex());
+    connect(speed_, &QComboBox::currentIndexChanged, this, [](int choice) {
+        QSettings().setValue("pencil", choice);
+        setPencilSpeed(choice);
+    });
     changeLanguage(language);
 }
 
@@ -204,6 +215,9 @@ void MainWindow::rebuild() {
         items.push_back({topic.id, topic.title, hues[number % 9]});
     }
     menu_->setItems(items);
+    speed_->setToolTip(QString::fromStdString(content_.lang().tr("Velocidade do lápis")));
+    const char* const speeds[] = {"Devagar", "Normal", "Rápido"};
+    for (int i = 0; i < 3; ++i) speed_->setItemText(i, QString::fromStdString(content_.lang().tr(speeds[i])));
     night_->setToolTip(content_.text("night"));
     night_->setIcon(icon("noite", night_->isChecked() ? theme().coral : theme().ink));
     const QStringList names{content_.text("intro"), content_.text("theory"), content_.text("explore"), content_.text("example"), content_.text("quiz")};

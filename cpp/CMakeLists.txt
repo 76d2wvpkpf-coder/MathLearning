@@ -40,7 +40,8 @@ add_library(mlcore STATIC
   core/src/cas/calculate.cpp
   core/src/cas/tools.cpp
   core/src/lab.cpp
-  core/src/inverse.cpp)
+  core/src/inverse.cpp
+  core/src/mathedit.cpp)
 target_include_directories(mlcore PUBLIC core/include)
 
 enable_testing()

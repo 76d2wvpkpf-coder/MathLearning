@@ -57,4 +57,4 @@ As frases da interface C++ e das perguntas estão em `content/ui.json`.
 Feito: os 35 temas com Introdução, Teoria, Explorar, Exemplo e Teste; «Calcular expressão»
 (expressões, polinómios, matrizes e vetores); função inversa, derivada, áreas e tabela de valores.
 
-Falta: o editor de fórmulas dentro do caderno e a escolha da velocidade do lápis.
+Falta: nada do que estava previsto em relação à versão Swift.

@@ -1,6 +1,7 @@
 // Testes do core, sem bibliotecas externas: cada CHECK que falha é impresso e o programa devolve 1.
 #include <clocale>
 #include "ml/inverse.h"
+#include "ml/mathedit.h"
 #include "ml/example.h"
 #include <cmath>
 #include <iostream>
@@ -76,6 +77,60 @@ static void testGraphTools() {
     CHECK(ml::inverseBranch("pi") == ml::Branch::None && ml::inverseBranch("trigfun") == ml::Branch::Centre);
 }
 
+static void testMathEdit() {
+    const auto typed = [](const char* keys) {
+        ml::MathEditor e;
+        for (const char* k = keys; *k; ++k) e.type(std::string(1, *k));
+        return e.text();
+    };
+    CHECK(typed("1/2") == "(1)/(2)");
+    CHECK(typed("x^2 + 1") == "x² + 1");
+    CHECK(typed("(x+1)/x-2") == "(x + 1)/(x - 2)");
+    CHECK(typed("sqrt(x+4") == "√(x + 4)");
+    CHECK(typed("|2x-3|=5") == "|2x - 3| = 5");
+    CHECK(typed("d/dx(x^3") == "d/dx(x³)");
+
+    // o que se lê e se volta a escrever dá a mesma resposta
+    const ml::Lang pt;
+    for (const char* source : {"x² − 2x − 3", "x² − 2x + 5 = 0", "(x + 1)/(x − 2)", "|2x − 3| = 5", "3·2^(x) − 1 = 23",
+                               "ln(x − 1) = 2", "√(x + 4)", "sin(x) = 1/2", "x² − 4 ≤ 0", "(2 + 3)² × 4 − √(81)", "d/dx(x³ − 3x)",
+                               "int(x²; 0; 2)", "lim(sin(x)/x; 0)", "sum(n²; 1; 5)", "C(5; 2) + 4!", "x/2x", "2^x/3 = 1",
+                               "-1/2 + 3/4", "log_2(x) = 3", "sin⁻¹(1/2)", "e^(2x)", "∛(27)", "(1/2)/(3/4)"}) {
+        ml::MathEditor e;
+        e.set(source);
+        const std::string before = ml::calculate({source}, pt).answer;
+        std::string after;
+        try {
+            after = ml::calculate({e.text()}, pt).answer;
+        } catch (const std::exception& problem) {
+            after = problem.what();
+        }
+        if (before != after) std::cerr << source << " -> " << e.text() << " : " << before << " / " << after << '\n';
+        CHECK(before == after);
+    }
+
+    ml::MathEditor e;
+    e.insert("(¦)/()");
+    e.type("1");
+    e.down();
+    e.type("x");
+    CHECK(e.text() == "(1)/(x)");
+    e.backspace();
+    e.backspace();  // volta ao numerador
+    e.backspace();
+    CHECK(e.text() == "()/()");
+    e.backspace();  // e desfaz a fração vazia
+    CHECK(e.empty());
+    e.set("x²");
+    e.backspace();
+    e.backspace();
+    e.type("3");
+    CHECK(e.text() == "x³");
+    for (int i = 0; i < 20; ++i) e.left();
+    for (int i = 0; i < 20; ++i) e.right();
+    CHECK(e.position() == e.root().size() && e.path().empty());
+}
+
 static void testTools() {
     const ml::Lang pt;
     const auto has = [](const ml::Calculation& r, const char* part) {
@@ -118,6 +173,7 @@ static void testLabs() {
 int main() {
     testLabs();
     testTools();
+    testMathEdit();
     testGraphTools();
     testCalculator();
     CHECK(near(value("2+3*4"), 14));

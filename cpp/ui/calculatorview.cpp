@@ -17,6 +17,7 @@
 #include <memory>
 
 #include "graph.h"
+#include "mathedit.h"
 #include "mathtext.h"
 #include "ml/expr.h"
 #include "toolsview.h"
@@ -85,13 +86,13 @@ QWidget* rows(const QList<QWidget*>& widgets, int perRow) {
 
 struct Row {
     QWidget* box;
-    QLineEdit* input;
+    MathEdit* input;
     QLabel* preview;
 };
 
 struct State {
     QList<Row> rows;
-    QLineEdit* active = nullptr;
+    MathEdit* active = nullptr;
     QWidget* results = nullptr;
 };
 
@@ -418,14 +419,12 @@ QWidget* expressionPage(const Content& content) {
     };
 
     const auto addRow = [=, state = state.get()](const QString& text) {
-        Row row{new QWidget, new QLineEdit(text), new QLabel};
+        Row row{new QWidget, new MathEdit(text), new QLabel};
         auto* box = new QVBoxLayout(row.box);
         box->setContentsMargins(0, 0, 0, 0);
         auto* across = new QHBoxLayout;
         auto* dot = new QLabel(state->rows.isEmpty() ? "●" : state->rows.size() == 1 ? "●●" : "●●●");
         dot->setFixedWidth(40);
-        row.input->setObjectName("expression");
-        row.input->setPlaceholderText("x² − 4");
         across->addWidget(dot);
         across->addWidget(row.input, 1);
         box->addLayout(across);
@@ -433,9 +432,9 @@ QWidget* expressionPage(const Content& content) {
         box->addWidget(row.preview);
         inputs->addWidget(row.box);
         state->rows.push_back(row);
-        QObject::connect(row.input, &QLineEdit::textChanged, page, [preview, row] { preview(row); });
-        QObject::connect(row.input, &QLineEdit::returnPressed, page, solveNow);
-        QObject::connect(row.input, &QLineEdit::cursorPositionChanged, page, [state, input = row.input] { state->active = input; });
+        row.input->changed = [preview, row] { preview(row); };
+        row.input->returned = solveNow;
+        row.input->focused = [state, input = row.input] { state->active = input; };
         preview(row);
         more->setEnabled(state->rows.size() < 3);
     };
@@ -451,17 +450,11 @@ QWidget* expressionPage(const Content& content) {
             button->setMinimumWidth(56);
             if (*key.tip) button->setToolTip(tr(key.tip));
             QObject::connect(button, &QPushButton::clicked, page, [state = state.get(), insert = QString::fromUtf8(key.insert)] {
-                QLineEdit* input = state->active ? state->active : state->rows.first().input;
-                QString text = insert;
-                if (text == "||¦|") text = "|¦|";  // módulo: o cursor fica entre as barras
-                const QChar marker = text.contains(QChar(0x00A6)) ? QChar(0x00A6) : QLatin1Char('|');
-                const bool modulus = marker == QChar(0x00A6);
-                const QString selected = input->selectedText();
-                const qsizetype at = text.indexOf(marker);
-                if (at >= 0) text.replace(at, 1, selected);
-                const int start = input->selectionStart() >= 0 ? input->selectionStart() : input->cursorPosition();
-                input->insert(text);
-                if (at >= 0 && (selected.isEmpty() || modulus)) input->setCursorPosition(start + static_cast<int>(at + selected.size()));
+                MathEdit* input = state->active ? state->active : state->rows.first().input;
+                QString piece = insert;
+                if (piece == "||¦|") piece = "|¦|";  // módulo: o cursor fica entre as barras
+                else if (const qsizetype at = piece.indexOf('|'); at >= 0) piece.replace(at, 1, QChar(0x00A6));
+                input->insert(piece);
                 input->setFocus();
             });
             buttons << button;

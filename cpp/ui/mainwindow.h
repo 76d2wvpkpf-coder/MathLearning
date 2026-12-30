@@ -31,7 +31,7 @@ private:
     std::mt19937 random_{std::random_device{}()};
     Bookmarks* menu_;
     QScrollArea* menuScroll_;
-    QComboBox *language_, *letter_;
+    QComboBox *language_, *letter_, *speed_;
     QPushButton* night_;
     QStackedWidget *book_, *pane_;
     QLabel *lesson_, *title_, *summary_;

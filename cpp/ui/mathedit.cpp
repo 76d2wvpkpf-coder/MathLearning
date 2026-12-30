@@ -1,0 +1,329 @@
+#include "mathedit.h"
+
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QInputMethodEvent>
+#include <QKeyEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <algorithm>
+#include <cmath>
+
+#include "theme.h"
+
+namespace app {
+namespace {
+
+using Kind = ml::MathItem::Kind;
+
+constexpr double base = 22;     // letra das expressões, em píxeis
+constexpr double margin = 6;
+
+double smaller(double pixels) { return std::max(13.0, pixels * .72); }
+
+QString shown(const std::string& c) {
+    if (c == "-") return QString(QChar(0x2212));
+    if (c == "*") return QString(QChar(0x00B7));
+    return QString::fromStdString(c);
+}
+
+bool spaced(const std::string& c) {
+    return c == "+" || c == "-" || c == "−" || c == "=" || c == "<" || c == ">" || c == "≤" || c == "≥";
+}
+
+}  // namespace
+
+MathEdit::MathEdit(const QString& text, QWidget* parent) : QWidget(parent) {
+    setFocusPolicy(Qt::StrongFocus);
+    setAttribute(Qt::WA_InputMethodEnabled);  // para o ^ dos teclados portugueses
+    setCursor(Qt::IBeamCursor);
+    blink_.setInterval(530);
+    connect(&blink_, &QTimer::timeout, this, [this] {
+        lit_ = !lit_;
+        update();
+    });
+    setText(text);
+}
+
+void MathEdit::setText(const QString& text) {
+    editor_.set(text.toStdString());
+    edited();
+}
+
+void MathEdit::insert(const QString& piece) {
+    if (all_) editor_.clear();
+    editor_.insert(piece.toStdString());
+    edited();
+}
+
+void MathEdit::edited() {
+    all_ = false;
+    lit_ = true;
+    const Size size = measure(editor_.root(), base);
+    setFixedHeight(static_cast<int>(std::ceil(std::max(size.ascent + size.descent, base * 1.4) + 2 * margin)));
+    update();
+    if (changed) changed();
+}
+
+QFont MathEdit::sized(double pixels) const {
+    QFont f = font();
+    f.setPixelSize(static_cast<int>(std::lround(pixels)));
+    return f;
+}
+
+MathEdit::Size MathEdit::measure(const ml::MathRow& row, double pixels) const {
+    const QFontMetricsF m(sized(pixels));
+    Size out{0, pixels * .78, pixels * .28};
+    if (row.empty()) out.width = pixels * .6;  // o quadradinho de uma caixa vazia
+    for (const ml::MathItem& item : row) {
+        const Size s = measure(item, pixels);
+        out.width += s.width;
+        out.ascent = std::max(out.ascent, s.ascent);
+        out.descent = std::max(out.descent, s.descent);
+    }
+    return out;
+}
+
+MathEdit::Size MathEdit::measure(const ml::MathItem& item, double pixels) const {
+    const QFontMetricsF m(sized(pixels));
+    switch (item.kind) {
+        case Kind::Text:
+            return {m.horizontalAdvance(shown(item.text)) + (spaced(item.text) ? pixels * .4 : 0), pixels * .78, pixels * .28};
+        case Kind::Fraction: {
+            const Size a = measure(item.first, pixels * .9), b = measure(item.second, pixels * .9);
+            const double axis = pixels * .3;
+            return {std::max(a.width, b.width) + 10, axis + 5 + a.descent + a.ascent, b.ascent + b.descent + 6 - axis};
+        }
+        case Kind::Power: {
+            const Size a = measure(item.first, smaller(pixels));
+            return {a.width + 1, pixels * .45 + a.ascent, pixels * .28};
+        }
+        case Kind::Sub: {
+            const Size a = measure(item.first, smaller(pixels));
+            return {a.width + 1, pixels * .78, pixels * .2 + a.descent};
+        }
+        case Kind::Root:
+        case Kind::CubeRoot: {
+            const Size a = measure(item.first, pixels);
+            return {a.width + pixels * .75, a.ascent + 5, a.descent};
+        }
+        case Kind::Abs:
+        case Kind::Group: {
+            const Size a = measure(item.first, pixels);
+            return {a.width + pixels * .6, a.ascent + 1, a.descent + 1};
+        }
+        case Kind::Mark: break;
+    }
+    return {};
+}
+
+void MathEdit::paint(QPainter& p, const ml::MathRow& row, double x, double baseline, double pixels, std::vector<ml::MathStep>& path) {
+    const Theme& t = theme();
+    const QPen ink(t.blue, std::max(1.2, pixels / 15), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    const auto caret = [&](std::size_t position) { carets_.push_back({path, position, x, baseline - pixels * .8, baseline + pixels * .25}); };
+    if (row.empty() && !path.empty()) {
+        p.setPen(QPen(t.muted, 1, Qt::DashLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(QRectF(x + 1, baseline - pixels * .7, pixels * .6 - 2, pixels * .8));
+    }
+    for (std::size_t i = 0; i < row.size(); ++i) {
+        const ml::MathItem& item = row[i];
+        const Size s = measure(item, pixels);
+        caret(i);
+        const auto inside = [&](int slot, double at, double line, double size) {
+            path.push_back({i, slot});
+            paint(p, item.slot(slot), at, line, size, path);
+            path.pop_back();
+        };
+        switch (item.kind) {
+            case Kind::Text:
+                p.setPen(t.blue);
+                p.setFont(sized(pixels));
+                p.drawText(QPointF(x + (spaced(item.text) ? pixels * .2 : 0), baseline), shown(item.text));
+                break;
+            case Kind::Fraction: {
+                const Size a = measure(item.first, pixels * .9), b = measure(item.second, pixels * .9);
+                const double bar = baseline - pixels * .3;
+                p.setPen(ink);
+                p.drawLine(QPointF(x + 2, bar), QPointF(x + s.width - 2, bar));
+                inside(0, x + (s.width - a.width) / 2, bar - 4 - a.descent, pixels * .9);
+                inside(1, x + (s.width - b.width) / 2, bar + 5 + b.ascent, pixels * .9);
+                break;
+            }
+            case Kind::Power: inside(0, x, baseline - pixels * .45, smaller(pixels)); break;
+            case Kind::Sub: inside(0, x, baseline + pixels * .2, smaller(pixels)); break;
+            case Kind::Root:
+            case Kind::CubeRoot: {
+                const double top = baseline - s.ascent + 2, low = baseline + s.descent - 1, w = pixels * .65;
+                QPainterPath sign;
+                sign.moveTo(x + 1, baseline - pixels * .25);
+                sign.lineTo(x + w * .3, baseline - pixels * .3);
+                sign.lineTo(x + w * .55, low);
+                sign.lineTo(x + w, top);
+                sign.lineTo(x + s.width - 1, top);
+                p.setPen(ink);
+                p.setBrush(Qt::NoBrush);
+                p.drawPath(sign);
+                if (item.kind == Kind::CubeRoot) {
+                    p.setFont(sized(pixels * .5));
+                    p.drawText(QPointF(x + 1, baseline - pixels * .42), "3");
+                }
+                inside(0, x + w + 1, baseline, pixels);
+                break;
+            }
+            case Kind::Abs:
+            case Kind::Group: {
+                const double top = baseline - s.ascent + 2, low = baseline + s.descent - 2, w = pixels * .3;
+                p.setPen(ink);
+                p.setBrush(Qt::NoBrush);
+                if (item.kind == Kind::Abs) {
+                    p.drawLine(QPointF(x + w / 2, top), QPointF(x + w / 2, low));
+                    p.drawLine(QPointF(x + s.width - w / 2, top), QPointF(x + s.width - w / 2, low));
+                } else {
+                    for (const bool closing : {false, true}) {
+                        const double edge = closing ? x + s.width - w * .8 : x + w * .8, bulge = closing ? x + s.width - w * .1 : x + w * .1;
+                        QPainterPath arc;
+                        arc.moveTo(edge, top);
+                        arc.quadTo(bulge - (edge - bulge) * .4, (top + low) / 2, edge, low);
+                        p.drawPath(arc);
+                    }
+                }
+                inside(0, x + w, baseline, pixels);
+                break;
+            }
+            case Kind::Mark: break;
+        }
+        x += s.width;
+    }
+    caret(row.size());
+}
+
+void MathEdit::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const Theme& t = theme();
+    const Size size = measure(editor_.root(), base);
+    const double baseline = margin + std::max(size.ascent, base * .9);
+    carets_.clear();
+    std::vector<ml::MathStep> path;
+    if (all_) {
+        QColor mark = t.blue;
+        mark.setAlpha(45);
+        p.fillRect(QRectF(2, 2, size.width + 8, height() - 6), mark);
+    }
+    if (editor_.empty()) {
+        p.setPen(t.muted);
+        p.setFont(sized(base));
+        p.drawText(QPointF(8, baseline), "x² − 4");
+    }
+    paint(p, editor_.root(), 4 - scroll_, baseline, base, path);
+
+    const auto here = std::find_if(carets_.begin(), carets_.end(),
+                                   [this](const Caret& c) { return c.position == editor_.position() && c.path == editor_.path(); });
+    if (here != carets_.end()) {
+        // se o cursor saiu da caixa, desliza a expressão
+        const double wanted = here->x > width() - 8 ? scroll_ + here->x - (width() - 8) : here->x < 4 ? std::max(0.0, scroll_ + here->x - 4) : scroll_;
+        if (std::fabs(wanted - scroll_) > .5) {
+            scroll_ = wanted;
+            update();
+        }
+        if (hasFocus() && lit_) {
+            p.setPen(QPen(t.coral, 2));
+            p.drawLine(QPointF(here->x, here->top), QPointF(here->x, here->bottom));
+        }
+    }
+    p.setPen(QPen(hasFocus() ? t.blue : t.ink, 2));
+    p.drawLine(0, height() - 1, width(), height() - 1);
+}
+
+void MathEdit::type(const QString& characters) {
+    if (characters.isEmpty()) return;
+    if (all_) editor_.clear();
+    for (const uint point : characters.toUcs4()) editor_.type(QString::fromUcs4(reinterpret_cast<const char32_t*>(&point), 1).toStdString());
+    edited();
+}
+
+void MathEdit::keyPressEvent(QKeyEvent* event) {
+    const auto moved = [this] {
+        all_ = false;
+        lit_ = true;
+        update();
+    };
+    if (event->matches(QKeySequence::Paste)) {
+        insert(QGuiApplication::clipboard()->text().simplified());
+    } else if (event->matches(QKeySequence::Copy) || event->matches(QKeySequence::Cut)) {
+        QGuiApplication::clipboard()->setText(text());
+        if (event->matches(QKeySequence::Cut)) setText({});
+    } else if (event->matches(QKeySequence::SelectAll)) {
+        all_ = true;
+        update();
+    } else {
+        switch (event->key()) {
+            case Qt::Key_Return:
+            case Qt::Key_Enter:
+                if (returned) returned();
+                break;
+            case Qt::Key_Left: editor_.left(), moved(); break;
+            case Qt::Key_Right: editor_.right(), moved(); break;
+            case Qt::Key_Up: editor_.up(), moved(); break;
+            case Qt::Key_Down: editor_.down(), moved(); break;
+            case Qt::Key_Home: editor_.home(), moved(); break;
+            case Qt::Key_End: editor_.end(), moved(); break;
+            case Qt::Key_Backspace:
+                if (all_) editor_.clear();
+                else editor_.backspace();
+                edited();
+                break;
+            case Qt::Key_Delete:
+                if (all_) editor_.clear();
+                else editor_.forwardDelete();
+                edited();
+                break;
+            default:
+                if (!event->text().isEmpty() && event->text().at(0).isPrint() && !(event->modifiers() & Qt::ControlModifier)) type(event->text());
+                else QWidget::keyPressEvent(event);
+        }
+    }
+}
+
+void MathEdit::inputMethodEvent(QInputMethodEvent* event) {
+    type(event->commitString());
+    event->accept();
+}
+
+QVariant MathEdit::inputMethodQuery(Qt::InputMethodQuery query) const {
+    if (query == Qt::ImEnabled) return true;
+    if (query == Qt::ImCursorRectangle) return QRect(0, 0, 2, height());
+    return QWidget::inputMethodQuery(query);
+}
+
+void MathEdit::mousePressEvent(QMouseEvent* event) {
+    setFocus();
+    const QPointF at = event->position();
+    const Caret* best = nullptr;
+    double nearest = 1e18;
+    for (const Caret& c : carets_) {
+        const double dy = at.y() < c.top ? c.top - at.y() : at.y() > c.bottom ? at.y() - c.bottom : 0;
+        const double distance = std::fabs(at.x() - c.x) + 3 * dy;
+        if (distance < nearest) nearest = distance, best = &c;
+    }
+    if (best) editor_.place(best->path, best->position);
+    all_ = false;
+    lit_ = true;
+    update();
+}
+
+void MathEdit::focusInEvent(QFocusEvent*) {
+    lit_ = true;
+    blink_.start();
+    if (focused) focused();
+    update();
+}
+
+void MathEdit::focusOutEvent(QFocusEvent*) {
+    blink_.stop();
+    all_ = false;
+    update();
+}
+
+}  // namespace app

@@ -9,6 +9,12 @@
 #include <memory>
 
 namespace app {
+namespace {
+double slow = 1;
+}
+
+double pencilSlow() { return slow; }
+void setPencilSpeed(int choice) { slow = choice == 0 ? 1.8 : choice == 2 ? .5 : 1; }
 
 void drawPencil(QPainter& p, QPointF tip) {
     p.save();
@@ -103,7 +109,7 @@ void writeInOrder(QObject* owner, const QList<Written*>& labels, std::function<v
             Written* label = (*queue)[*next];
             if (!label) continue;
             if (starting) starting(label);
-            animation->setDuration(static_cast<int>(std::clamp(label->length() / 1.6, 160.0, 1100.0)));
+            animation->setDuration(static_cast<int>(pencilSlow() * std::clamp(label->length() / 1.6, 160.0, 1100.0)));
             animation->start();
             return;
         }

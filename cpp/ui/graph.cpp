@@ -150,6 +150,7 @@ void Graph::showEvent(QShowEvent*) {
     if (traced_) return;
     traced_ = true;
     progress_ = 0;
+    pencil_.setDuration(static_cast<int>(2200 * pencilSlow()));
     pencil_.start();
 }
 

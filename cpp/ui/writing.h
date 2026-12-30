@@ -9,6 +9,10 @@ class QPainter;
 
 namespace app {
 
+/// Quanto o lápis demora em relação ao normal (escolhe-se no cabeçalho).
+double pencilSlow();
+void setPencilSpeed(int choice);  // 0 devagar, 1 normal, 2 rápido
+
 /// O lápis, com a ponta em `tip`.
 void drawPencil(QPainter& p, QPointF tip);
 

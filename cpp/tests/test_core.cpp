@@ -1,5 +1,6 @@
 // Testes do core, sem bibliotecas externas: cada CHECK que falha é impresso e o programa devolve 1.
 #include <clocale>
+#include "ml/speech.h"
 #include "ml/plaintext.h"
 #include "ml/inverse.h"
 #include "ml/mathedit.h"
@@ -45,6 +46,13 @@ static bool answers(const std::string& input, const std::string& part) {
     const std::string answer = ml::calculate({input}, ml::Lang{}).answer;
     if (answer.find(part) == std::string::npos) std::cerr << input << " -> " << answer << '\n';
     return answer.find(part) != std::string::npos;
+}
+
+static void testSpeech() {
+    CHECK(ml::speakMath("x^2 - 5x + 6 = 0", "pt-PT") == "x ao quadrado menos 5 x mais 6 igual a 0");
+    CHECK(ml::speakMath("\\lim_{x\\to 0}\\frac{\\sin x}{x}", "pt-PT") == "limite, quando x tende para 0, da fração com numerador seno de x, e denominador x");
+    CHECK(ml::speakMath("f: \\mathbb{R}\\to\\mathbb{R}", "en") == "f, from R to R");
+    CHECK(ml::speakText("<p>Se $\\Delta&lt;0$, não há <b>zeros</b>.</p>", "pt-PT") == "Se delta menor que 0, não há zeros.");
 }
 
 static void testCalculator() {
@@ -193,6 +201,7 @@ int main() {
     testTools();
     testMathEdit();
     testGraphTools();
+    testSpeech();
     testCalculator();
     CHECK(near(value("2+3*4"), 14));
     CHECK(near(value("-x^2", 3), -9));

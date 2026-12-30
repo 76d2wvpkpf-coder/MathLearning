@@ -23,7 +23,7 @@ const FALA = (() => {
 
   /* concordâncias: «a, b pertencem», «igual à fração» */
   function agree(s, lang) {
-    if (lang === "pt") return s.replace(/igual a a fração/g, "igual à fração").replace(/igual a a(?= )/g, "igual a, a").replace(/(\S, \S) pertence a/g, "$1 pertencem a");
+    if (lang === "pt") return s.replace(/\bde a fração/g, "da fração").replace(/igual a a fração/g, "igual à fração").replace(/igual a a(?= )/g, "igual a, a").replace(/(\S, \S) pertence a/g, "$1 pertencem a");
     if (lang === "es") return s.replace(/(\S, \S) pertenece a/g, "$1 pertenecen a");
     return s.replace(/(\S, \S) belongs to/g, "$1 belong to");
   }

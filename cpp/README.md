@@ -29,6 +29,9 @@ ctest --test-dir build
 ./build/bin/mathlearning
 ```
 
+Mac: duplo clique em `compilar-mac.command` (instala o Homebrew, o Qt, o CMake e a tinyxml2
+se faltarem, compila, testa e põe a aplicação em Aplicativos).
+
 Windows: Qt 6, Visual Studio 2022 e `vcpkg install tinyxml2`; os passos estão em
 `../.github/workflows/cpp.yml`.
 
@@ -51,8 +54,7 @@ As frases da interface C++ e das perguntas estão em `content/ui.json`.
 
 ## Estado
 
-Feito: os 35 temas com Introdução e Teoria; explorar as funções e as tabelas de verdade;
-testes de 5 temas (1.º e 2.º grau, contagem, combinações, tabelas de verdade).
+Feito: os 35 temas com Introdução, Teoria, Explorar, Exemplo e Teste; «Calcular expressão»
+(expressões, polinómios, matrizes e vetores); função inversa, derivada, áreas e tabela de valores.
 
-Falta: o editor de fórmulas dentro do caderno e a escolha da
-velocidade do lápis.
+Falta: o editor de fórmulas dentro do caderno e a escolha da velocidade do lápis.

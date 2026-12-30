@@ -1,3 +1,4 @@
+#include "speaking.h"
 #include "mainwindow.h"
 
 #include <QApplication>
@@ -321,6 +322,7 @@ void MainWindow::changeLetter(const QString& family) {
 
 void MainWindow::changeLanguage(const QString& language) {
     if (!content_.load(language)) return;
+    setSpeakingLanguage(language);
     QSettings().setValue("language", language);
     QLocale::setDefault(QLocale(language));  // a vírgula ou o ponto dos gráficos
     rebuild();
@@ -406,6 +408,7 @@ QWidget* MainWindow::generalPage() {
 }
 
 void MainWindow::open(const QString& topic, int tab) {
+    stopSpeaking();
     // ao mudar de página, a folha antiga vira-se
     QWidget* sheet = book_->parentWidget();
     const bool turning = isVisible() && !current_.isEmpty() && current_ != topic;

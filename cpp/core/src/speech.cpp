@@ -442,6 +442,8 @@ std::string speakText(const std::string& html, const std::string& code) {
     // pontos repetidos
     static const std::regex dots(R"(([.,;:!?])(\s*\.)+)");
     text = std::regex_replace(tidy(text), dots, "$1");
+    static const std::regex with(R"((\bcom [a-z](?:, [a-z])*) pertencem a)");
+    text = std::regex_replace(text, with, "$1 pertencentes a");
     while (text.size() > 1 && (text[0] == '.' || text[0] == ' ')) text.erase(0, 1);
     return text;
 }

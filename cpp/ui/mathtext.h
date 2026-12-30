@@ -20,11 +20,19 @@ public:
     void redraw();
 
 protected:
+    void paintEvent(QPaintEvent*) override;         // e os altifalantes no fim de cada parágrafo
+    void mousePressEvent(QMouseEvent*) override;
+    void mouseReleaseEvent(QMouseEvent*) override;
+    void mouseMoveEvent(QMouseEvent*) override;
     QMimeData* createMimeDataFromSelection() const override;  // as fórmulas copiam-se escritas
 
 private:
     QString source_;
     QStringList formulas_;
+    /// Onde estão os altifalantes (na parte à vista) e o bloco que cada um lê.
+    QVector<QPair<QRect, int>> speakers_;
+    int speakerAt(QPoint point) const;
+    QString blockHtml(int number) const;
 };
 
 }  // namespace app

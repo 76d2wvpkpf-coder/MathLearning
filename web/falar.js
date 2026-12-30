@@ -207,7 +207,7 @@ const FALA = (() => {
     box.querySelectorAll("math-field").forEach(k => k.remove());
     box.querySelectorAll("p, li, h1, h2, h3, div, tr, br").forEach(n => n.after(". "));
     box.querySelectorAll("td, th").forEach(n => n.after(", "));
-    return tidy(prose(box.textContent, code).replace(/\u0001(\d+)\u0001/g, (_, k) => ` ${said[k]} `).replace(/([.,;:!?])(\s*\.)+/g, "$1"));
+    return tidy(prose(box.textContent, code).replace(/\u0001(\d+)\u0001/g, (_, k) => ` ${said[k]} `).replace(/([.,;:!?])(\s*\.)+/g, "$1")).replace(/(\bcom [a-z](?:, [a-z])*) pertencem a/g, "$1 pertencentes a");
   }
   function lang() { return document.documentElement.lang || "pt-PT"; }
   /* a voz precisa do país: «en» e «es» não chegam */

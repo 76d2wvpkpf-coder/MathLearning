@@ -53,6 +53,8 @@ QPushButton:hover { border-color: @blue; }
 QPushButton#fold { margin: 0; border: 0; background: transparent; text-align: left; font-size: 19px; color: @coral; padding: 2px; }
 QLineEdit#expression { font-size: 20px; }
 QPushButton#primary { background: @blue; color: @card; }
+QPushButton#falar { margin: 0; padding: 0; border: 1px solid @line; border-radius: 13px; background: @card; }
+QPushButton#falar[speaking="true"] { background: @blueSoft; border: 2px solid @blue; }
 QPushButton#sug { margin: 0; border: 1px solid @line; border-radius: 14px; padding: 3px 12px; min-width: 24px; }
 QPushButton:disabled { color: @muted; border-color: @line; }
 QPushButton[state="ok"] { background: @greenSoft; border-color: @green; color: @ink; }
@@ -95,7 +97,7 @@ public:
         const auto* button = qobject_cast<QPushButton*>(widget);
         const QString name = widget->objectName();
         const bool card = name == QLatin1String("card");
-        if (!card && (!button || button->isFlat() || button->isDown() || !button->isEnabled() || name == QLatin1String("sug") ||
+        if (!card && (!button || button->isFlat() || button->isDown() || !button->isEnabled() || name == QLatin1String("sug") || name == QLatin1String("falar") ||
                       name == QLatin1String("burger") || name == QLatin1String("fold")))
             return false;
         QPainter p(widget);
@@ -138,6 +140,7 @@ QIcon icon(const QString& name, const QColor& colour) {
         {"exemplo", "m4 20 1-4L16 5l3 3L8 19Zm10-13 3 3"},
         {"teste", "M9 4h6v3H9zM9 5.5H5V21h14V5.5h-4M8.5 14l2.5 2.5 4.5-5"},
         {"menu", "M4 7h16M4 12h16M4 17h16"},
+        {"falar", "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9c1.3 1.6 1.3 4.4 0 6M18 6.5c2.8 3 2.8 8 0 11"},
         {"seguinte", "M4 12h15M13 6l6 6-6 6"},
         {"matriz", "M8 4H4v16h4M16 4h4v16h-4M9 9h.01M15 9h.01M9 15h.01M15 15h.01"},
         {"resolver", "M4 13l5 5L20 6"},

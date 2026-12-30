@@ -10,6 +10,7 @@
 #include <QTextStream>
 #include <QTimer>
 
+#include "speaking.h"
 #include "content.h"
 #include "copying.h"
 #include "calculatorview.h"
@@ -239,6 +240,7 @@ int main(int argc, char* argv[]) {
     app::applyTheme(options.isSet("night") || QSettings().value("night", darkSystem).toBool());
     app::MainWindow window(content, language);
     app::installCopying(content);
+    app::installSpeaking(language);
     window.show();
     if (options.isSet("topic")) window.open(options.value("topic"), options.value("tab").toInt());
     if (options.isSet("screenshot"))

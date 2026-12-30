@@ -7,6 +7,7 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPushButton>
 #include <QGraphicsOpacityEffect>
 #include <QLabel>
 #include <QRegularExpression>
@@ -15,7 +16,10 @@
 #include <algorithm>
 #include <cmath>
 
+#include "ml/cas.h"
 #include "ml/plaintext.h"
+#include "ml/speech.h"
+#include "speaking.h"
 #include "theme.h"
 
 namespace app {
@@ -50,6 +54,25 @@ MathEdit::MathEdit(const QString& text, QWidget* parent) : QWidget(parent) {
         update();
     });
     setText(text);
+    if (canSpeak()) {
+        auto* say = new QPushButton(this);
+        say->setObjectName("falar");
+        say->setIcon(icon("falar", theme().blue));
+        say->setIconSize({16, 16});
+        say->setFixedSize(26, 26);
+        say->setCursor(Qt::PointingHandCursor);
+        say->setFocusPolicy(Qt::NoFocus);
+        connect(say, &QPushButton::clicked, this, [this, say] {
+            const std::string written = this->text().toStdString(), code = speakingLanguage().toStdString();
+            std::string said;
+            try {
+                said = ml::speakMath(ml::previewLatex(written, ml::Lang{}), code);
+            } catch (const std::exception&) {  // ainda a meio: lê-se como está
+                said = ml::speakText(written, code);
+            }
+            speakSentence(QString::fromStdString(said), say);
+        });
+    }
 }
 
 void MathEdit::setText(const QString& text) {
@@ -299,6 +322,10 @@ void MathEdit::paint(QPainter& p, const ml::MathRow& row, double x, double basel
 }
 
 void MathEdit::paintEvent(QPaintEvent*) {
+    if (auto* say = findChild<QPushButton*>("falar", Qt::FindDirectChildrenOnly)) {
+        const QPoint at(width() - 32, (height() - 26) / 2);
+        if (say->pos() != at) say->move(at);
+    }
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const Theme& t = theme();

@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QHash>
 #include <QImage>
+#include <QMouseEvent>
 #include <QLinearGradient>
 #include <QMimeData>
 #include <QPainter>
@@ -19,6 +20,7 @@
 #include "latex.h"
 #include "ml/plaintext.h"
 #include "platform/qt/graphic_qt.h"
+#include "speaking.h"
 #include "theme.h"
 
 namespace app {
@@ -129,6 +131,65 @@ QPixmap MathText::picture(const QString& html, int width, QStringList* errors) {
 
 QString MathText::sourceOf(const QPixmap& picture) { return sources().value(picture.cacheKey()); }
 
+QString MathText::blockHtml(int number) const {
+    QString out;
+    const QTextBlock block = document()->findBlockByNumber(number);
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+        const QTextFragment piece = it.fragment();
+        const QString name = piece.charFormat().isImageFormat() ? piece.charFormat().toImageFormat().name() : QString();
+        if (name.startsWith("formula:"))
+            out += "$" + formulas_.value(name.mid(8).toInt()).toHtmlEscaped() + "$";
+        else
+            out += piece.text().toHtmlEscaped();
+    }
+    return out;
+}
+
+void MathText::paintEvent(QPaintEvent* event) {
+    QTextBrowser::paintEvent(event);
+    speakers_.clear();
+    if (!canSpeak()) return;
+    static const QRegularExpression words(R"([\p{L}\p{N}\x{FFFC}])");
+    QPainter p(viewport());
+    p.setRenderHint(QPainter::Antialiasing);
+    const QPixmap speaker = icon("falar", theme().blue).pixmap(16, 16);
+    for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+        if (!block.text().contains(words)) continue;
+        QTextCursor end(block);
+        end.movePosition(QTextCursor::EndOfBlock);
+        const QRect caret = cursorRect(end);
+        const QRect at(std::min(caret.right() + 6, viewport()->width() - 26), caret.center().y() - 12, 24, 24);
+        if (at.bottom() < 0 || at.top() > viewport()->height()) continue;
+        p.setPen(QPen(theme().line, 1));
+        p.setBrush(theme().card);
+        p.drawEllipse(at);
+        p.drawPixmap(at.adjusted(4, 4, -4, -4), speaker);
+        speakers_.push_back({at, block.blockNumber()});
+    }
+}
+
+int MathText::speakerAt(QPoint point) const {
+    for (const auto& [at, block] : speakers_)
+        if (at.contains(point)) return block;
+    return -1;
+}
+
+void MathText::mousePressEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton && speakerAt(event->pos()) >= 0) return event->accept();
+    QTextBrowser::mousePressEvent(event);
+}
+
+void MathText::mouseReleaseEvent(QMouseEvent* event) {
+    const int block = event->button() == Qt::LeftButton ? speakerAt(event->pos()) : -1;
+    if (block >= 0) return speak(blockHtml(block), this);
+    QTextBrowser::mouseReleaseEvent(event);
+}
+
+void MathText::mouseMoveEvent(QMouseEvent* event) {
+    QTextBrowser::mouseMoveEvent(event);
+    viewport()->setCursor(speakerAt(event->pos()) >= 0 ? Qt::PointingHandCursor : Qt::IBeamCursor);
+}
+
 QMimeData* MathText::createMimeDataFromSelection() const {
     const int from = textCursor().selectionStart(), to = textCursor().selectionEnd();
     QString out;
@@ -192,6 +253,13 @@ void MathText::setContent(const QString& source, QStringList* errors) {
     out += html.mid(done);
     setHtml(out);
     underlineMarks(*document());
+    if (canSpeak())
+        for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+            if (block.text().trimmed().isEmpty()) continue;  // a barra vermelha da definição é uma célula vazia
+            QTextBlockFormat format;
+            format.setRightMargin(block.blockFormat().rightMargin() + 32);
+            QTextCursor(block).mergeBlockFormat(format);
+        }
 }
 
 }  // namespace app

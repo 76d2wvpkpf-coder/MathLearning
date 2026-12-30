@@ -8,6 +8,7 @@
 #include <QPainter>
 #include <cmath>
 #include <QPainterPath>
+#include <QRegion>
 #include <QPointer>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -310,6 +311,13 @@ public:
     PageTurn(QWidget* sheet, const QPixmap& before) : QWidget(sheet), before_(before) {
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setGeometry(sheet->rect());
+        behind_ = before;  // o verso calcula-se uma só vez: o que está escrito só transparece
+        {
+            QColor blank = theme().card;
+            blank.setAlpha(226);
+            QPainter veil(&behind_);
+            veil.fillRect(QRectF(QPointF(), behind_.deviceIndependentSize()), blank);
+        }
         auto* animation = new QVariantAnimation(this);
         animation->setStartValue(0.0);
         animation->setEndValue(1.0);
@@ -347,10 +355,7 @@ protected:
         };
 
         QPainter p(this);
-        p.setRenderHint(QPainter::SmoothPixmapTransform);
-        QPainterPath paper;
-        paper.addRoundedRect(page, 10, 10);
-        p.setClipPath(paper);
+        p.setClipRect(page.adjusted(0, 3, -3, -3));  // um retângulo recorta muito mais depressa do que um contorno
         p.translate(page.topLeft());
         p.setPen(Qt::NoPen);
 
@@ -359,30 +364,32 @@ protected:
         p.setBrush(shade(right, right + 2.2 * r, 80 * fade, 0));
         p.drawPolygon(band(edge(top), edge(top) + 2.2 * r, edge(bottom), edge(bottom) + 2.2 * r));
 
-        // o que ainda está deitado
+        // o que ainda está deitado: cópia direta, sem transformar nada
+        const QRegion flat(QPolygon({QPoint(0, 0), QPoint(qRound(top), 0), QPoint(qRound(bottom), qRound(h)), QPoint(0, qRound(h))}));
+        p.save();
+        p.setClipRegion(flat, Qt::IntersectClip);
+        p.drawPixmap(QPointF(-page.left(), -page.top()), before_);
+        p.restore();
+
         const auto draw = [&](const QPolygonF& source, const QTransform& warp, double theta) {
+            const QPolygonF shape = warp.map(source.intersected(QPolygonF(QRectF(0, 0, w, h))));
+            if (shape.isEmpty()) return;
+            if (theta >= M_PI) {  // a ponta já deitada: só o papel, que é grande demais para copiar a cada quadro
+                p.setBrush(t.card.darker(105));
+                p.drawPolygon(shape);
+                return;
+            }
             p.save();
+            p.setClipRegion(QRegion(shape.toPolygon()), Qt::IntersectClip);
             p.setTransform(warp, true);
-            QPainterPath clip;
-            clip.addPolygon(source.intersected(QPolygonF(QRectF(0, 0, w, h))));
-            clip.closeSubpath();
-            p.setClipPath(clip, Qt::IntersectClip);
-            p.drawPixmap(QPointF(-page.left(), -page.top()), before_);
-            if (theta > M_PI / 2) {  // o verso: o que está escrito só transparece
-                QColor blank = t.card;
-                blank.setAlpha(226);
-                p.fillRect(clip.boundingRect(), blank);
-            }
-            if (theta > 0) {
-                const bool flat = theta >= M_PI;
-                const double dark = flat ? 12 : theta < M_PI / 2 ? 70 * std::sin(theta) * std::sin(theta) : 75 * std::pow(std::fabs(std::cos(theta)), 8) + 8;
-                p.fillRect(clip.boundingRect(), QColor(0, 0, 0, static_cast<int>(dark)));
-                const double light = flat ? 0 : std::max(0.0, 1 - std::fabs(theta - .74 * M_PI) / (.22 * M_PI));
-                if (light > 0) p.fillRect(clip.boundingRect(), QColor(255, 255, 255, static_cast<int>((t.night ? 40 : 120) * light)));
-            }
+            p.drawPixmap(QPointF(-page.left(), -page.top()), theta > M_PI / 2 ? behind_ : before_);
             p.restore();
         };
-        draw(band(-1, top, -1, bottom), QTransform(), 0);
+        // um degradé ao longo da dobra (constante nas retas paralelas a ela), de `from` a `to` em x
+        const auto along = [lean, h](double from, double to) {
+            const double k = (to - from) / (1 + lean * lean);
+            return QLinearGradient(from, h / 2, from + k, h / 2 - lean * k);
+        };
 
         // a sombra da ponta virada sobre a própria folha
         if (w - (top + bottom) / 2 > M_PI * r) {
@@ -392,7 +399,7 @@ protected:
         }
 
         // o rolo, às tiras finas: cada uma é o papel a uma distância d da dobra
-        const double rest = w - std::min(top, bottom), curved = std::min(rest, M_PI * r), step = 3;
+        const double rest = w - std::min(top, bottom), curved = std::min(rest, M_PI * r), step = 5;
         const auto at = [r](double d) { return d < M_PI * r ? r * std::sin(d / r) : M_PI * r - d; };
         const auto strip = [&](double d, double width, double scale) {
             // x' = dobra + at(d) + (x − dobra − d)·escala: uma transformação afim, mesmo com a dobra inclinada
@@ -400,15 +407,42 @@ protected:
             const double over = d + width + .7;
             draw(band(top + d, top + over, bottom + d, bottom + over), warp, (d + width / 2) / r);
         };
-        for (double d = 0; d < curved; d += step) {
-            const double width = std::min(step, curved - d);
-            if (width > .01) strip(d, width, (at(d + width) - at(d)) / width);
-        }
+        const auto strips = [&](double from, double to) {
+            for (double d = from; d < to; d += step) {
+                const double width = std::min(step, to - d);
+                if (width > .01) strip(d, width, (at(d + width) - at(d)) / width);
+            }
+        };
+        const double middle = (top + bottom) / 2, rising = std::min(curved, M_PI * r / 2);
+        // a metade do rolo que sobe, com a sombra a crescer até ao bordo
+        strips(0, rising);
+        const auto rim = [&](double f) { return f + r * std::sin(std::min(rising, std::max(0.0, w - f)) / r); };
+        QLinearGradient up = along(middle, middle + r);
+        up.setColorAt(0, QColor(0, 0, 0, 0));
+        up.setColorAt(1, QColor(0, 0, 0, 70));
+        p.setBrush(up);
+        p.drawPolygon(band(top, rim(top), bottom, rim(bottom)));
+        if (curved <= rising) return;
+        // e a que volta por cima, já do verso, com o brilho do papel enrolado
+        strips(rising, curved);
         if (rest > M_PI * r) strip(M_PI * r, rest - M_PI * r, -1);
+        const auto lip = [&](double f) {
+            const double left = w - f;
+            return left <= M_PI * r / 2 ? edge(f) : left < M_PI * r ? f + r * std::sin(left / r) : f;
+        };
+        QLinearGradient over = along(middle - .6 * r, middle + r);
+        over.setColorAt(0, QColor(0, 0, 0, 8));
+        over.setColorAt(.45, QColor(255, 255, 255, t.night ? 30 : 110));
+        over.setColorAt(.6, QColor(255, 255, 255, t.night ? 40 : 140));
+        over.setColorAt(.85, QColor(0, 0, 0, 22));
+        over.setColorAt(1, QColor(0, 0, 0, 75));
+        p.setBrush(over);
+        p.drawPolygon(band(lip(top), edge(top), lip(bottom), edge(bottom)));
     }
 
+
 private:
-    QPixmap before_;
+    QPixmap before_, behind_;
     double turned_ = 0;
 };
 

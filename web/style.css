@@ -417,18 +417,19 @@ header.top #menuBtn:focus-visible{outline:3px solid var(--gold)}
 .teclado .topo,.teclado .grelha,.teclado .fila{max-width:640px;margin:0 auto}
 .teclado .topo{display:flex;gap:6px;margin-bottom:6px}.teclado .folga{flex:1}
 .teclado .grelha{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px}
-.teclado .fila{display:flex;gap:5px;margin-top:5px}.teclado .fila button{flex:1}
+.teclado .fila{display:flex;gap:5px;margin-top:5px}.teclado .fila button{flex:1}.teclado .fila .folga{flex:3}
+.teclado .seta{background:none;box-shadow:none;color:#0a60d0;min-width:40px;min-height:34px;font-size:1.25rem}
 .teclado button{font:400 1.15rem -apple-system,system-ui,sans-serif;min-height:42px;padding:2px;margin:0;border:0;border-radius:6px;background:#fff;color:#111;box-shadow:0 1px 0 #00000055;transform:none}
 .teclado button:active{background:#b3b8c2}
 .teclado .cinza,.teclado .aba{background:#abb0bc}
-.teclado .aba,.teclado .fechar{min-height:34px;padding:2px 14px;font-size:1rem}
-.teclado .aba.sel{background:#fff}
+.teclado .fechar{min-height:34px;padding:2px 14px;font-size:1rem}
+.teclado .aba{font-size:1rem}.teclado .aba.sel{background:#fff}
 .teclado .fechar{background:none;box-shadow:none;color:#0a60d0;font-weight:600}
 .teclado .ok{background:#0a7aff;color:#fff}
 .teclado .vazia{visibility:hidden}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .teclado{background:#2b2b2e}:root:not([data-theme="light"]) .teclado button{background:#6a6a6f;color:#fff}:root:not([data-theme="light"]) .teclado :is(.cinza,.aba){background:#46464a}:root:not([data-theme="light"]) .teclado .aba.sel{background:#6a6a6f}:root:not([data-theme="light"]) .teclado .fechar{background:none;color:#4da3ff}:root:not([data-theme="light"]) .teclado .ok{background:#0a7aff}}
-:root[data-theme="dark"] .teclado{background:#2b2b2e}:root[data-theme="dark"] .teclado button{background:#6a6a6f;color:#fff}:root[data-theme="dark"] .teclado :is(.cinza,.aba){background:#46464a}:root[data-theme="dark"] .teclado .aba.sel{background:#6a6a6f}:root[data-theme="dark"] .teclado .fechar{background:none;color:#4da3ff}:root[data-theme="dark"] .teclado .ok{background:#0a7aff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .teclado{background:#2b2b2e}:root:not([data-theme="light"]) .teclado button{background:#6a6a6f;color:#fff}:root:not([data-theme="light"]) .teclado :is(.cinza,.aba){background:#46464a}:root:not([data-theme="light"]) .teclado .aba.sel{background:#6a6a6f}:root:not([data-theme="light"]) .teclado :is(.fechar,.seta){background:none;color:#4da3ff}:root:not([data-theme="light"]) .teclado .ok{background:#0a7aff}}
+:root[data-theme="dark"] .teclado{background:#2b2b2e}:root[data-theme="dark"] .teclado button{background:#6a6a6f;color:#fff}:root[data-theme="dark"] .teclado :is(.cinza,.aba){background:#46464a}:root[data-theme="dark"] .teclado .aba.sel{background:#6a6a6f}:root[data-theme="dark"] .teclado :is(.fechar,.seta){background:none;color:#4da3ff}:root[data-theme="dark"] .teclado .ok{background:#0a7aff}
 /* a calculadora já tem estas teclas no teclado de baixo */
 .tk #kb,.tk .arrows button:not([data-act="clear"]){display:none}
-@media (max-height:500px){.teclado{padding-top:4px}.teclado button{min-height:30px;font-size:1rem}.teclado .aba,.teclado .fechar{min-height:28px}.teclado .topo{margin-bottom:4px}.teclado .grelha,.teclado .fila{gap:4px}.teclado .fila{margin-top:4px}}
+@media (max-height:500px){.teclado{padding-top:4px}.teclado button{min-height:30px;font-size:1rem}.teclado .seta,.teclado .fechar{min-height:28px}.teclado .topo{margin-bottom:4px}.teclado .grelha,.teclado .fila{gap:4px}.teclado .fila{margin-top:4px}}
 .teclado .aba{padding-inline:10px;white-space:nowrap}

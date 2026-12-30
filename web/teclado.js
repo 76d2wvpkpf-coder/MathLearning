@@ -19,32 +19,36 @@
   const doGrupo = (i, fora = []) => (typeof KEYS === "undefined" ? [] : KEYS[i].keys).filter(k => !fora.includes(k[0])).map(([l, ins, d]) => [l, ins ?? l, d]);
   const tecla = l => { for (let i = 0; i < KEYS.length; i++) { const k = KEYS[i].keys.find(k => k[0] === l); if (k) return [k[0], k[1] ?? k[0], k[2]]; } return [l, l]; };
   const T = (...l) => l.map(tecla);
-  const controlos = [ESQ, DIR, CIMA, BAIXO, APAGAR, FIM], vazia = ["", null];
-  /* as páginas do mesmo teclado têm a mesma altura: o que sobra fica em branco */
-  const cheia = (cols, teclas) => teclas.concat(Array(Math.max(0, cols * 4 - teclas.length)).fill(vazia));
-  const outra = (nome, cols, teclas) => ({ nome, cols, teclas: cheia(cols, teclas), extra: controlos });
-  /* a primeira página: só os algarismos e as contas de sempre */
-  const contas = (abre, fecha, vezes, dividir, menos, mais_, igual, quinta) => ({ nome: "123", cols: 5, extra: [], teclas: linha(
-    [abre, fecha, igual, ["x", "x"], APAGAR],
-    t("7 8 9"), [dividir, ESQ],
-    t("4 5 6"), [vezes, DIR],
-    t("1 2 3"), [menos, quinta],
-    [vazia, ["0", "0"], [virgula, typeof DECT === "undefined" ? virgula : DECT], mais_, FIM]) });
+  /* como no iOS: apagar sempre no canto superior direito, 1 2 3 em cima, mudar de página em baixo à esquerda,
+     confirmar em baixo à direita; todas as páginas têm quatro filas, para nada mudar de sítio */
+  const vazia = ["", null], ponto = () => [virgula, typeof DECT === "undefined" ? virgula : DECT];
+  /* a primeira fila acaba sempre no apagar; o que sobra fica em branco */
+  const pagina = (nome, cols, teclas) => {
+    const k = teclas.slice();
+    k.splice(cols - 1, 0, APAGAR);
+    return { nome, cols, teclas: k.concat(Array(Math.max(0, cols * 4 - k.length)).fill(vazia)) };
+  };
+  const contas = (dividir, vezes, menos, soma, abre, fecha, ultima) => pagina("123", 5, linha(
+    t("1 2 3"), [dividir],
+    t("4 5 6"), [vezes, abre],
+    t("7 8 9"), [menos, fecha],
+    [ponto(), ["0", "0"], ["x", "x"], soma, ultima]));
   const paginas = {
+    /* nas fórmulas a divisão escreve-se como no caderno, em fração */
     mat: () => [
-      { ...contas(tecla("("), tecla(")"), tecla("×"), tecla("÷"), tecla("−"), tecla("+"), tecla("="), tecla("a⁄b")) },
-      outra("xⁿ √", 5, T("x²", "x³", "xⁿ", "x⁻¹", "√", "∛", "ⁿ√", "|x|", "eˣ", "10ˣ", "π", "e", "i", "°", "<", ">", "≤", "≥")),
-      outra("f(x)", 3, linha(T("sin", "cos", "tan", "sin⁻¹", "cos⁻¹", "tan⁻¹", "ln", "log", "log₂", "logₙ"))),
-      outra("trig", 3, T("cot", "sec", "cosec", "sinh", "cosh", "tanh")),
-      outra("∫ Σ", 4, linha(doGrupo(4), T("n!", "Cⁿₖ")))],
-    num: () => [{ nome: "123", cols: 5, teclas: linha(t("1 2 3"), [["−", "-"], APAGAR], t("4 5 6"), [["/", "/"], ESQ], t("7 8 9"), [[virgula, virgula], DIR], [["", null], ["0", "0"], ["", null], ["", null], FIM]), extra: [] }],
-    digitos: () => [{ nome: "123", cols: 4, teclas: linha(t("1 2 3"), [APAGAR], t("4 5 6"), [ESQ], t("7 8 9"), [DIR], [["", null], ["0", "0"], ["", null], FIM]), extra: [] }],
-    dados: () => [{ nome: "123", cols: 4, teclas: linha(t("1 2 3"), [APAGAR], t("4 5 6"), [ESPACO], t("7 8 9"), [[";", ";"]], [[virgula, virgula], ["0", "0"], ["−", "-"]], [FIM]), extra: [ESQ, DIR] }],
-    poli: () => [contas(["(", "("], [")", ")"], ["×", "*"], ["÷", "/"], ["−", "-"], ["+", "+"], ["=", "="], ["^", "^"]),
-      outra("xⁿ √", 4, [["²", "²"], ["³", "³"], ["√", "√("], ["|x|", "|"], ["π", "π"], ["e", "e"], ESPACO])],
-    expr: () => [...paginas.poli(), outra("f(x)", 3, ["sin", "cos", "tan", "ln", "log", "exp", "sqrt", "cbrt", "abs"].map(f => [f, f + "("]))],
-    logica: () => [{ nome: "A∧B", cols: 6, teclas: linha(t("A B C D E F"), t("¬ ∧ ∨ ⊕ → ↔"), t("( ) 0 1"), [ESPACO, APAGAR]), extra: [ESQ, DIR, FIM] }],
-    letras: () => [{ nome: "ABC", cols: 10, teclas: linha(t("Q W E R T Y U I O P"), t("A S D F G H J K L Ç"), [["", null]], t("Z X C V B N M"), [APAGAR, ["", null]]), extra: [ESQ, DIR, FIM] }]
+      contas(tecla("a⁄b"), tecla("×"), tecla("−"), tecla("+"), tecla("("), tecla(")"), tecla("=")),
+      pagina("xⁿ √", 5, T("x²", "x³", "xⁿ", "x⁻¹", "√", "∛", "ⁿ√", "|x|", "eˣ", "10ˣ", "π", "e", "i", "°", "<", ">", "≤", "≥")),
+      pagina("f(x)", 5, linha(T("sin", "cos", "tan", "ln", "sin⁻¹", "cos⁻¹", "tan⁻¹", "log"), [vazia],
+        T("cot", "sec", "cosec", "log₂"), [vazia], T("sinh", "cosh", "tanh", "logₙ"))),
+      pagina("∫ Σ", 5, linha(doGrupo(4), T("n!", "Cⁿₖ")))],
+    num: () => [pagina("123", 4, linha(t("1 2 3"), t("4 5 6"), [["/", "/"]], t("7 8 9"), [["−", "-"]], [ponto(), ["0", "0"]]))],
+    digitos: () => [pagina("123", 4, linha(t("1 2 3"), t("4 5 6"), [vazia], t("7 8 9"), [vazia, vazia, ["0", "0"]]))],
+    dados: () => [pagina("123", 4, linha(t("1 2 3"), t("4 5 6"), [ESPACO], t("7 8 9"), [[";", ";"]], [ponto(), ["0", "0"], ["−", "-"]]))],
+    poli: () => [contas(["÷", "/"], ["×", "*"], ["−", "-"], ["+", "+"], ["(", "("], [")", ")"], ["^", "^"]),
+      pagina("xⁿ √", 5, [["²", "²"], ["³", "³"], ["√", "√("], ["|x|", "|"], ["π", "π"], ["e", "e"], ["=", "="], ESPACO])],
+    expr: () => [...paginas.poli(), pagina("f(x)", 4, ["sin", "cos", "tan", "ln", "log", "exp", "sqrt", "cbrt", "abs"].map(f => [f, f + "("]))],
+    logica: () => [pagina("A∧B", 6, linha(t("A B C D E"), t("F ¬ ∧ ∨ ⊕ →"), t("↔ ( ) 0 1"), [ESPACO]))],
+    letras: () => [pagina("ABC", 11, linha(t("Q W E R T Y U I O P"), t("A S D F G H J K L Ç"), [vazia, vazia, vazia], t("Z X C V B N M")))]
   };
 
   const painel = document.createElement("div");
@@ -69,17 +73,16 @@
     return b;
   };
   function desenhar() {
-    const p = layout[aberta], topo = document.createElement("div"), grelha = document.createElement("div");
-    topo.className = "topo"; grelha.className = "grelha"; grelha.style.setProperty("--cols", p.cols);
-    if (layout.length > 1) layout.forEach((q, i) => {
-      const b = botao([q.nome, `@pagina${i}`]); b.className = i === aberta ? "aba sel" : "aba"; topo.appendChild(b);
-    });
-    topo.appendChild(Object.assign(document.createElement("span"), { className: "folga" }));
-    const esconder = botao([L("OK", "Done", "OK"), "@esconder"]); esconder.className = "fechar"; topo.appendChild(esconder);
-    p.teclas.forEach(k => grelha.appendChild(botao(k)));
-    const fundo = document.createElement("div");
-    fundo.className = "fila"; p.extra.forEach(k => fundo.appendChild(botao(k)));
-    painel.replaceChildren(topo, grelha, ...(p.extra.length ? [fundo] : []));
+    const p = layout[aberta];
+    const fila = (classe, ...filhos) => { const d = document.createElement("div"); d.className = classe; d.append(...filhos); return d; };
+    const folga = () => Object.assign(document.createElement("span"), { className: "folga" });
+    /* por cima, como a barra do iOS: as setas e o OK */
+    const setas = (tipo === "mat" ? [ESQ, DIR, CIMA, BAIXO] : [ESQ, DIR]).map(k => { const b = botao(k); b.className = "seta"; return b; });
+    const esconder = botao([L("OK", "Done", "OK"), "@esconder"]); esconder.className = "fechar";
+    const grelha = fila("grelha", ...p.teclas.map(botao));
+    grelha.style.setProperty("--cols", p.cols);
+    const abas = layout.length > 1 ? layout.map((q, i) => { const b = botao([q.nome, `@pagina${i}`]); b.className = i === aberta ? "aba sel" : "aba"; return b; }) : [folga()];
+    painel.replaceChildren(fila("topo", ...setas, folga(), esconder), grelha, fila("fila", ...abas, botao(FIM)));
     arrumar();
   }
   /* a página ganha espaço em baixo e o campo não fica tapado */

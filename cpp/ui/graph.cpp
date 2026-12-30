@@ -393,7 +393,8 @@ void Graph::paintEvent(QPaintEvent*) {
         p.drawEllipse(at, 5, 5);
     }
     // o lápis (e a régua, enquanto traça os eixos) ficam por cima de tudo
-    if (progress_ < 1) {
+    // à espera de que a página acabe de ser escrita, o gráfico é só a quadrícula
+    if (progress_ > 0 && progress_ < 1) {
         if (ruled) {
             const bool vertical = axes >= .5;
             const QPointF at = vertical ? screen(0, y0 + (y1 - y0) * upY) : screen(x0 + (x1 - x0) * acrossX, 0);

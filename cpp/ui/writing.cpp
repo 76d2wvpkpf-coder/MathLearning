@@ -21,11 +21,11 @@
 
 namespace app {
 namespace {
-double slow = 1;
+double slow = 1.8;
 }
 
 double pencilSlow() { return slow; }
-void setPencilSpeed(int choice) { slow = choice == 0 ? 1.8 : choice == 2 ? .5 : 1; }
+void setPencilSpeed(int choice) { slow = choice == 0 ? 3.0 : choice == 2 ? 1.0 : 1.8; }
 
 void drawPencil(QPainter& p, QPointF tip) {
     p.save();
@@ -64,6 +64,38 @@ void drawMarker(QPainter& p, QPointF tip) {
     p.drawRoundedRect(QRectF(-9, -66, 18, 14), 3, 3);
     p.restore();
 }
+
+/// O lápis (ou o marcador) por cima da janela: só ele se mexe, e não fica cortado pelo rótulo.
+class Nib : public QWidget {
+public:
+    static constexpr int left = 18, up = 70;
+    explicit Nib(QWidget* window) : QWidget(window) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        resize(90, 90);
+    }
+    void at(QPointF tip, bool marker) {
+        marker_ = marker;
+        const QPoint corner(static_cast<int>(std::floor(tip.x())) - left, static_cast<int>(std::floor(tip.y())) - up);
+        part_ = tip - QPointF(corner) - QPointF(left, up);
+        move(corner);
+        raise();
+        show();
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QPointF tip = QPointF(left, up) + part_;
+        if (marker_) drawMarker(p, tip);
+        else drawPencil(p, tip);
+    }
+
+private:
+    QPointF part_;
+    bool marker_ = false;
+};
 
 /// A borracha, por cima da folha, a comer o que está em `target`.
 class Eraser : public QWidget {
@@ -178,29 +210,43 @@ Written::Written(const QPixmap& ink, QWidget* parent) : QLabel(parent), ink_(ink
     }
     // as linhas do texto são as faixas com tinta, separadas por filas em branco
     const QImage image = ink.toImage().convertToFormat(QImage::Format_ARGB32);
-    int from = -1;
+    int from = -1, first = image.width(), last = 0;
     for (int y = 0; y <= image.height(); ++y) {
         bool inked = false;
         if (y < image.height()) {
             const auto* row = reinterpret_cast<const QRgb*>(image.constScanLine(y));
-            for (int x = 0; x < image.width() && !inked; ++x) inked = qAlpha(row[x]) > 40;
+            for (int x = 0; x < image.width(); ++x)
+                if (qAlpha(row[x]) > 40) inked = true, first = std::min(first, x), last = std::max(last, x + 1);
         }
         if (inked && from < 0) from = y;
         if (!inked && from >= 0) {
             const double ratio = ink.devicePixelRatio();
-            const Line line{static_cast<int>(from / ratio), static_cast<int>(y / ratio) + 1};
+            const Line line{static_cast<int>(from / ratio), static_cast<int>(y / ratio) + 1, static_cast<int>(first / ratio),
+                            static_cast<int>(last / ratio) + 1};
+            first = image.width(), last = 0;
             // pedaços pequenos (o ponto de um i, um traço de fração) ficam com a linha anterior
-            if (!lines_.empty() && (line.top - lines_.back().bottom < 3 || line.bottom - line.top < 8)) lines_.back().bottom = line.bottom;
+            if (!lines_.empty() && (line.top - lines_.back().bottom < 3 || line.bottom - line.top < 8)) {
+                lines_.back().bottom = line.bottom;
+                lines_.back().left = std::min(lines_.back().left, line.left);
+                lines_.back().right = std::max(lines_.back().right, line.right);
+            }
             else lines_.push_back(line);
             from = -1;
         }
     }
 }
 
+// quanto de cada linha tem mesmo tinta: o lápis anda à mesma velocidade em todas
+double Written::inked() const {
+    double total = 0;
+    for (const Line& line : lines_) total += line.right - line.left;
+    return total;
+}
+
 double Written::length() const {
     double marked = 0;
     for (const QRect& mark : marks_) marked += mark.width();
-    return static_cast<double>(lines_.size()) * ink_.width() / ink_.devicePixelRatio() + marked;
+    return inked() + marked;
 }
 
 double Written::writingShare() const {
@@ -209,50 +255,98 @@ double Written::writingShare() const {
     return marked > 0 ? 1 - marked / length() : 1;
 }
 
-void Written::setProgress(double progress) {
-    progress_ = progress;
-    update();
+std::size_t Written::lineAt(double progress, double& x) const {
+    double left = std::min(1.0, progress / writingShare()) * inked();
+    std::size_t i = 0;
+    while (i + 1 < lines_.size() && left > lines_[i].right - lines_[i].left) left -= lines_[i].right - lines_[i].left, ++i;
+    x = std::min<double>(lines_[i].right, lines_[i].left + left);
+    return i;
 }
+
+double Written::inkTop() const { return (height() - ink_.height() / ink_.devicePixelRatio()) / 2; }  // o QLabel centra o desenho
+
+void Written::setProgress(double progress) {
+    const double before = progress_;
+    progress_ = progress;
+    if (progress <= 0 || progress >= 1 || lines_.empty() || !isVisible()) {
+        delete nib_;
+        update();
+        return;
+    }
+    const double top = inkTop(), share = writingShare();
+    const auto band = [&](std::size_t i) {
+        return QRect(0, static_cast<int>(top) + lines_[i].top - 1, width(), lines_[i].bottom - lines_[i].top + 2);
+    };
+    QPointF tip;
+    if (progress > share) {
+        // o marca-texto, mancha a mancha
+        double total = 0;
+        for (const QRect& mark : marks_) total += mark.width();
+        double left = (progress - share) / (1 - share) * total;
+        for (const QRect& mark : marks_) {
+            const double across = std::clamp(left, 0.0, static_cast<double>(mark.width()));
+            left -= across;
+            if (across <= 0) break;
+            tip = {mark.x() + across, top + mark.y() + mark.height() * .75};
+        }
+        update();
+    } else {
+        double x = 0, old = 0;
+        const std::size_t i = lineAt(progress, x);
+        // só se volta a pintar a linha onde o lápis anda (e a anterior, ao mudar de linha)
+        if (before > 0 && before <= share) {
+            for (std::size_t k = lineAt(before, old); k <= i; ++k) update(band(k));
+        } else {
+            update();
+        }
+        const double wave = std::abs(std::fmod(x / 9, 2.0) - 1);
+        const Line& line = lines_[i];
+        tip = {x, top + line.top + (line.bottom - line.top) * (.35 + .4 * wave)};
+    }
+    // fora da parte visível da folha, o lápis não aparece
+    const QRect seen = visibleRegion().boundingRect();
+    if (!seen.adjusted(-4, -8, 4, 8).contains(tip.toPoint())) {
+        delete nib_;
+        return;
+    }
+    if (!nib_) nib_ = new Nib(window());
+    static_cast<Nib*>(nib_.data())->at(QPointF(mapTo(window(), QPoint(0, 0))) + tip, progress > share);
+}
+
+void Written::hideEvent(QHideEvent* event) {
+    delete nib_;
+    QLabel::hideEvent(event);
+}
+
+Written::~Written() { delete nib_; }
 
 void Written::paintEvent(QPaintEvent* event) {
     if (progress_ >= 1 || lines_.empty()) return QLabel::paintEvent(event);
     if (progress_ <= 0) return;
-    const double width = ink_.width() / ink_.devicePixelRatio(), height = ink_.height() / ink_.devicePixelRatio();
-    const double top = (this->height() - height) / 2;  // o QLabel centra o desenho na vertical
-    const double share = writingShare();
+    const double width = ink_.width() / ink_.devicePixelRatio();
+    const double top = inkTop(), share = writingShare();
     QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing);
     if (progress_ > share) {
-        // já está tudo escrito: passa o marca-texto, mancha a mancha
         double total = 0;
         for (const QRect& mark : marks_) total += mark.width();
         double left = (progress_ - share) / (1 - share) * total;
-        QPointF tip;
         for (const QRect& mark : marks_) {
             const double across = std::clamp(left, 0.0, static_cast<double>(mark.width()));
             left -= across;
             if (across <= 0) break;
             p.fillRect(QRectF(mark.x(), top + mark.y(), across, mark.height()), theme().marker);
-            tip = {mark.x() + across, top + mark.y() + mark.height() * .75};
         }
         p.drawPixmap(QPointF(0, top), plain_);
-        drawMarker(p, tip);
         return;
     }
-    const double done = progress_ / share * static_cast<double>(lines_.size());
-    const std::size_t current = std::min(lines_.size() - 1, static_cast<std::size_t>(done));
-    const double across = std::min(1.0, done - static_cast<double>(current)) * width;
+    double x = 0;
+    const std::size_t current = lineAt(progress_, x);
     QRegion seen;
     for (std::size_t i = 0; i < current; ++i)
         seen += QRect(0, static_cast<int>(top) + lines_[i].top, static_cast<int>(width) + 1, lines_[i].bottom - lines_[i].top);
-    seen += QRect(0, static_cast<int>(top) + lines_[current].top, static_cast<int>(across), lines_[current].bottom - lines_[current].top);
+    seen += QRect(0, static_cast<int>(top) + lines_[current].top, static_cast<int>(x), lines_[current].bottom - lines_[current].top);
     p.setClipRegion(seen);
     p.drawPixmap(QPointF(0, top), plain_);
-    p.setClipping(false);
-    // a ponta treme um pouco para cima e para baixo, como quem faz as letras
-    const Line& line = lines_[current];
-    const double wave = std::abs(std::fmod(across / 9, 2.0) - 1);
-    drawPencil(p, {across, top + line.top + (line.bottom - line.top) * (.35 + .4 * wave)});
 }
 
 void Written::mousePressEvent(QMouseEvent*) {
@@ -275,7 +369,7 @@ void writeInOrder(QObject* owner, const QList<Written*>& labels, std::function<v
             Written* label = (*queue)[*next];
             if (!label) continue;
             if (starting) starting(label);
-            animation->setDuration(static_cast<int>(pencilSlow() * std::clamp(label->length() / 1.6, 160.0, 1100.0)));
+            animation->setDuration(static_cast<int>(pencilSlow() * std::clamp(label->length() * 6.0, 300.0, 3400.0)));
             animation->start();
             return;
         }
@@ -284,7 +378,9 @@ void writeInOrder(QObject* owner, const QList<Written*>& labels, std::function<v
     QObject::connect(animation, &QVariantAnimation::valueChanged, animation, [queue, next](const QVariant& v) {
         if (*next >= 0 && *next < queue->size() && (*queue)[*next]) (*queue)[*next]->setProgress(v.toDouble());
     });
-    QObject::connect(animation, &QVariantAnimation::finished, animation, advance);
+    QObject::connect(animation, &QVariantAnimation::finished, animation, [animation, advance] {
+        QTimer::singleShot(static_cast<int>(120 * pencilSlow()), animation, advance);
+    });
     const auto skip = [animation, queue, next, starting] {
         for (int i = std::max(0, *next); i < queue->size(); ++i)
             if (Written* label = (*queue)[i]) {
@@ -469,8 +565,9 @@ public:
         animation_.setStartValue(0.0);
         animation_.setEndValue(1.0);
         connect(&animation_, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
+            const QRect before = touched();
             progress_ = v.toDouble();
-            update();
+            update(before | touched());
         });
         connect(&animation_, &QVariantAnimation::finished, this, [this] { finish(); });
         QTimer::singleShot(delay, this, [this] { start(); });
@@ -540,6 +637,15 @@ private:
         int top, bottom, left, right;
     };
 
+    /// A linha onde o lápis anda, com o espaço que ele ocupa.
+    QRect touched() const {
+        if (!started_ || lines_.empty()) return rect();
+        const double at = progress_ * lines_.size();
+        const int i = std::min(static_cast<int>(lines_.size()) - 1, static_cast<int>(at));
+        const int top = i ? lines_[i - 1].bottom : area().top();
+        return QRect(0, std::min(top, lines_[i].top - 76), width(), lines_[i].bottom + 8 - std::min(top, lines_[i].top - 76));
+    }
+
     QRect area() const {
         if (!region_ || !sheet_->isAncestorOf(region_)) return sheet_->rect();
         return QRect(region_->mapTo(sheet_, QPoint(0, 0)), region_->size());
@@ -570,7 +676,7 @@ private:
         findLines(page.convertToFormat(QImage::Format_RGB32));
         if (lines_.empty()) return finish();
         started_ = true;
-        const double ms = std::clamp(lines_.size() * 150.0, 700.0, 3600.0) * pencilSlow();
+        const double ms = std::clamp(lines_.size() * 150.0, 700.0, 3600.0) * pencilSlow() / 1.8;
         animation_.setDuration(static_cast<int>(ms));
         animation_.start();
     }

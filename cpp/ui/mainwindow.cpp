@@ -130,7 +130,7 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     auto* sheet = new Sheet;
     paper_ = sheet;
     auto* paper = new QVBoxLayout(sheet);
-    paper->setContentsMargins(84, 18, 26, 24);
+    paper->setContentsMargins(94, 28, 36, 30);
     book_ = new QStackedWidget;
     paper->addWidget(book_);
     shell->addWidget(sheet, 1);
@@ -162,6 +162,8 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     book_->addWidget(lesson);
     intro_ = new MathText;
     theory_ = new MathText;
+    intro_->setObjectName("sheetText");
+    theory_->setObjectName("sheetText");
     introPage_ = new QWidget;
     auto* intro = new QVBoxLayout(introPage_);
     intro->setContentsMargins(0, 0, 0, 0);

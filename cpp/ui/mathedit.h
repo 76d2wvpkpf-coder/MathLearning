@@ -58,7 +58,10 @@ private:
     void type(const QString& characters);
     void edited();
     bool typing();              // ainda se está a escrever no fim, sem ter mexido a meio?
-    void render();              // mostra a conversão do que foi escrito
+    void render(const QString& pending = {});
+    void circumflex();
+    void commit(QString characters);
+    bool hat_ = false;  // o ^ já está na caixa, falta chegar o texto da tecla morta              // mostra a conversão do que foi escrito
     void flash();               // como a correção automática do iPhone
     // o que foi escrito, tecla a tecla: o apagar recua pela mesma ordem (x³ → x^ → x)
     std::optional<QString> typed_;

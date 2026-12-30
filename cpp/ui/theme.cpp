@@ -4,6 +4,7 @@
 #include <QMap>
 #include <QPainter>
 #include <QPalette>
+#include <QPushButton>
 #include <QSvgRenderer>
 
 namespace app {
@@ -27,7 +28,7 @@ QMainWindow { background: @desk; }
 QWidget#desk { background-color: @desk; background-image: url(:/texturas/madeira.png); }
 QWidget#cover { background-color: @cover; background-image: url(:/texturas/couro.png); border-bottom: 2px dashed rgba(243,220,174,128); }
 QWidget#cover QLabel { color: #fff; }
-QPushButton#burger { background: transparent; border: 1px solid rgba(255,255,255,128); border-radius: 12px; padding: 0; }
+QPushButton#burger { margin: 0; background: transparent; border: 1px solid rgba(255,255,255,128); border-radius: 12px; padding: 0; }
 QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 34px; color: #fdf3d8; }
 QLabel { color: @ink; background: transparent; }
 QLabel#lesson, QLabel#sub, QLabel#hint { color: @muted; }
@@ -36,21 +37,23 @@ QLabel#heading { font-size: 24px; font-weight: bold; color: @coral; }
 QLabel#note { background: @note; color: @ink; padding: 10px 14px; border-radius: 3px; }
 QWidget#clear, QStackedWidget, QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: 0; }
 QTextBrowser { background: transparent; border: 0; color: @ink; }
-QFrame#card { background: @card; border: 2px solid @line; border-radius: 12px; }
+QFrame#card { background: @card; border: 2px solid @line; border-radius: 12px; margin: 0 3px 3px 0; }
+QTextBrowser#sheetText { background: @card; border: 2px solid @line; border-radius: 14px; padding: 10px; }
 QTabBar { background: transparent; }
 QTabBar::tab { background: @card; color: @ink; border: 2px solid @line; border-bottom: 0;
   border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 7px 16px; margin-right: 5px; }
 QTabBar::tab:selected { background: @marker; border-color: @ink; }
 QFrame#rule { background: @line; max-height: 2px; min-height: 2px; }
-QPushButton { background: @card; color: @ink; border: 2px solid @ink; border-top-left-radius: 14px;
-  border-bottom-right-radius: 14px; border-top-right-radius: 6px; border-bottom-left-radius: 6px; padding: 6px 14px; }
+QPushButton { background: @card; color: @ink; border: 2px solid @ink; border-top-left-radius: 6px;
+  border-bottom-right-radius: 5px; border-top-right-radius: 3px; border-bottom-left-radius: 3px; padding: 6px 14px; margin: 0 2px 2px 0; }
+QPushButton:pressed { margin: 1px 1px 1px 1px; }
 QLabel#heading { font-size: 19px; color: @coral; }
 QLabel#error { color: @red; }
 QPushButton:hover { border-color: @blue; }
-QPushButton#fold { border: 0; background: transparent; text-align: left; font-size: 19px; color: @coral; padding: 2px; }
+QPushButton#fold { margin: 0; border: 0; background: transparent; text-align: left; font-size: 19px; color: @coral; padding: 2px; }
 QLineEdit#expression { font-size: 20px; }
 QPushButton#primary { background: @blue; color: @card; }
-QPushButton#sug { border: 1px solid @line; border-radius: 14px; padding: 3px 12px; min-width: 24px; }
+QPushButton#sug { margin: 0; border: 1px solid @line; border-radius: 14px; padding: 3px 12px; min-width: 24px; }
 QPushButton:disabled { color: @muted; border-color: @line; }
 QPushButton[state="ok"] { background: @greenSoft; border-color: @green; color: @ink; }
 QPushButton[state="no"] { background: @redSoft; border-color: @red; color: @ink; }
@@ -79,6 +82,32 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
     return css;
 }
 
+/// As sombras da versão em Swift (box-shadow), que as folhas de estilo do Qt não sabem fazer:
+/// desenham-se na margem deixada à volta, antes de o botão ou o cartão se pintarem.
+class Shadows : public QObject {
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* object, QEvent* event) override {
+        if (event->type() != QEvent::Paint) return false;
+        auto* widget = static_cast<QWidget*>(object->isWidgetType() ? object : nullptr);
+        if (!widget) return false;
+        const auto* button = qobject_cast<QPushButton*>(widget);
+        const QString name = widget->objectName();
+        const bool card = name == QLatin1String("card");
+        if (!card && (!button || button->isFlat() || button->isDown() || !button->isEnabled() || name == QLatin1String("sug") ||
+                      name == QLatin1String("burger") || name == QLatin1String("fold")))
+            return false;
+        QPainter p(widget);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0, 0, 0, card ? 16 : 34));
+        const int offset = card ? 3 : 2;
+        p.drawRoundedRect(QRectF(widget->rect()).adjusted(offset, offset, 0, 0), card ? 12 : 5, card ? 12 : 5);
+        return false;
+    }
+};
+
 }  // namespace
 
 const Theme& theme() { return current; }
@@ -96,6 +125,8 @@ void applyTheme(bool night) {
     palette.setColor(QPalette::Highlight, current.marker);
     palette.setColor(QPalette::HighlightedText, current.ink);
     QApplication::setPalette(palette);
+    static Shadows* shadows = nullptr;
+    if (!shadows) qApp->installEventFilter(shadows = new Shadows(qApp));
     qApp->setStyleSheet(styleSheet(current));
 }
 

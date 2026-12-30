@@ -2,6 +2,7 @@
 #pragma once
 #include <QLabel>
 #include <QList>
+#include <QPointer>
 #include <functional>
 #include <vector>
 
@@ -23,16 +24,22 @@ public:
     explicit Written(const QPixmap& ink, QWidget* parent = nullptr);
     void setProgress(double progress);  // 0 nada, 1 tudo
     double length() const;              // píxeis que o lápis percorre
+    ~Written() override;
     std::function<void()> clicked;      // um toque salta a animação
 
 protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
+    void hideEvent(QHideEvent*) override;
 
 private:
     struct Line {
-        int top, bottom;
+        int top, bottom, left, right;
     };
+    double inked() const;
+    double inkTop() const;
+    std::size_t lineAt(double progress, double& x) const;
+    QPointer<QWidget> nib_;           // o lápis, enquanto escreve
     QPixmap ink_, plain_;          // com e sem o marca-texto
     std::vector<QRect> marks_;      // o que leva marca-texto, em píxeis do ecrã
     double writingShare() const;    // a parte da animação que é escrita; o resto é sublinhar

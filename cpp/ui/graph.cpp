@@ -224,7 +224,7 @@ void Graph::showEvent(QShowEvent*) {
     // primeiro escreve-se a página; só depois o gráfico
     whenPageWritten(this, [this] {
         if (progress_ >= 1) return;
-        pencil_.setDuration(static_cast<int>((sketch_.functions.empty() ? 1800 : 3600) * pencilSlow()));
+        pencil_.setDuration(static_cast<int>((sketch_.functions.empty() ? 1600 : 3200) * pencilSlow()));
         pencil_.start();
     });
 }

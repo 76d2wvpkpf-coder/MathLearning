@@ -10,6 +10,8 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QClipboard>
+#include <QDate>
+#include <QLocale>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSettings>
@@ -412,9 +414,6 @@ QWidget* expressionPage(const Content& content) {
     const Content* texts = &content;  // vive mais do que as páginas
     const auto tr = [texts](const char* key) { return qs(texts->lang().tr(key)); };
 
-    auto* title = new QLabel(tr("Calcular expressão"));
-    title->setObjectName("title");
-    layout->addWidget(title, 0, Qt::AlignLeft);
     auto* help = new QLabel(content.text("calcHelp"));
     help->setWordWrap(true);
     help->setObjectName("note");
@@ -785,6 +784,14 @@ QWidget* makeCalculator(const Content& content) {
     }));
     const char* pictures[] = {"resolver", "explorar", "matriz", "seguinte", "perceber"};
     for (int i = 0; i < 5; ++i) tabs->setTabIcon(i, icon(pictures[i], theme().ink));
+    // como na Swift: a data e o título por cima dos separadores
+    auto* lesson = new QLabel(qs(content.lang().tr("Exercícios")) + "   ·   " +
+                              QLocale(qs(content.lang().code)).toString(QDate::currentDate(), QLocale::LongFormat));
+    lesson->setObjectName("lesson");
+    layout->addWidget(lesson);
+    auto* title = new QLabel(qs(content.lang().tr("Calcular expressão")));
+    title->setObjectName("title");
+    layout->addWidget(title, 0, Qt::AlignLeft);
     layout->addWidget(tabs, 0, Qt::AlignLeft);
     layout->addWidget(pages, 1);
     QObject::connect(tabs, &QTabBar::currentChanged, pages, [pages](int index) {

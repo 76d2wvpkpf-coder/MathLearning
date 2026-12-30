@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QHash>
 #include <QImage>
+#include <QLinearGradient>
 #include <QMimeData>
 #include <QPainter>
 #include <QTextBlock>
@@ -45,6 +46,34 @@ QString decode(QString s) {
     return s.replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&amp;", "&");
 }
 
+/// O marca-texto só na parte de baixo das letras, como na Swift.
+void underlineMarks(QTextDocument& document) {
+    const QColor marker = theme().marker;
+    QColor none = marker;
+    none.setAlpha(0);
+    QLinearGradient stripe(0, 0, 0, 1);
+    stripe.setCoordinateMode(QGradient::ObjectMode);
+    stripe.setStops({{0, none}, {.549, none}, {.55, marker}, {.92, marker}, {.921, none}, {1, none}});
+    struct Span {
+        int from, length;
+    };
+    QList<Span> spans;
+    for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const QBrush back = it.fragment().charFormat().background();
+            if (back.style() == Qt::SolidPattern && back.color().rgb() == marker.rgb())
+                spans.push_back({it.fragment().position(), it.fragment().length()});
+        }
+    for (const Span& span : spans) {
+        QTextCursor cursor(&document);
+        cursor.setPosition(span.from);
+        cursor.setPosition(span.from + span.length, QTextCursor::KeepAnchor);
+        QTextCharFormat format;
+        format.setBackground(QBrush(stripe));
+        cursor.mergeCharFormat(format);
+    }
+}
+
 /// O QTextDocument só entende um subconjunto de HTML: troca-se o que ele ignora.
 QString simplify(QString html) {
     const Theme& t = theme();
@@ -52,8 +81,10 @@ QString simplify(QString html) {
                                             QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression formula(R"(<div class="formula">(.*?)</div>)",
                                             QRegularExpression::DotMatchesEverythingOption);
-    html.replace(theorem, QStringLiteral(R"(<table width="100%" cellpadding="10" bgcolor="%1"><tr><td>\1</td></tr></table>)").arg(t.note.name()));
-    html.replace(formula, R"(<p align="center">\1</p>)");
+    // como na Swift: a definição tem a barra vermelha à esquerda, e a fórmula vai numa nota amarela
+    html.replace(theorem, QStringLiteral(R"(<table width="100%" cellspacing="0" cellpadding="0" bgcolor="%1"><tr><td width="5" bgcolor="%2"></td>)"
+                                          R"(<td style="padding: 8px 14px">\1</td></tr></table>)").arg(t.note.name(), t.coral.name()));
+    html.replace(formula, QStringLiteral(R"(<table width="100%" cellspacing="0" cellpadding="12" bgcolor="%1"><tr><td>\1</td></tr></table><p></p>)").arg(t.note.name()));
     html.replace("<table>", QStringLiteral(R"(<table border="1" cellpadding="6" cellspacing="0" bgcolor="%1">)").arg(t.card.name()));
     // o que é importante leva marca-texto
     html.replace("<b>", QStringLiteral(R"(<span style="background-color:%1">)").arg(t.marker.name()));
@@ -160,6 +191,7 @@ void MathText::setContent(const QString& source, QStringList* errors) {
     }
     out += html.mid(done);
     setHtml(out);
+    underlineMarks(*document());
 }
 
 }  // namespace app

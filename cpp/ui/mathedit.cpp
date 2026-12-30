@@ -24,7 +24,7 @@ namespace {
 using Kind = ml::MathItem::Kind;
 
 constexpr double base = 22;     // letra das expressões, em píxeis
-constexpr double margin = 6;
+constexpr double margin = 10;
 
 double smaller(double pixels) { return std::max(13.0, pixels * .72); }
 
@@ -84,9 +84,10 @@ bool MathEdit::typing() {
     return false;
 }
 
-void MathEdit::render() {
+void MathEdit::render(const QString& pending) {
     editor_.clear();
-    if (!typed_->isEmpty()) editor_.insert(ml::fromPlainText(typed_->toStdString() + "¦"));
+    const QString written = *typed_ + pending;
+    if (!written.isEmpty()) editor_.insert(ml::fromPlainText(written.toStdString() + "¦"));
     typedPath_ = editor_.path();
     typedPosition_ = editor_.position();
     all_ = false;
@@ -306,6 +307,12 @@ void MathEdit::paintEvent(QPaintEvent*) {
     carets_.clear();
     symbols_.clear();
     std::vector<ml::MathStep> path;
+    // a caixa, como na Swift
+    p.setPen(QPen(hasFocus() ? t.blue : t.line, 2));
+    p.setBrush(t.card);
+    p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 6, 6);
+    p.setBrush(Qt::NoBrush);
+    p.translate(6, 0);
     if (all_) {
         QColor mark = t.blue;
         mark.setAlpha(45);
@@ -321,7 +328,7 @@ void MathEdit::paintEvent(QPaintEvent*) {
         blue.setAlphaF(.14 * swap_);
         p.fillRect(QRectF(2, 2, size.width + 8, height() - 6), blue);
         blue.setAlphaF(swap_);
-        p.fillRect(QRectF(2, height() - 4, size.width + 8, 3), blue);
+        p.fillRect(QRectF(2, height() - 5, size.width + 8, 3), blue);
     }
     paint(p, editor_.root(), 4 - scroll_, baseline, base, path);
 
@@ -339,8 +346,6 @@ void MathEdit::paintEvent(QPaintEvent*) {
             p.drawLine(QPointF(here->x, here->top), QPointF(here->x, here->bottom));
         }
     }
-    p.setPen(QPen(hasFocus() ? t.blue : t.ink, 2));
-    p.drawLine(0, height() - 1, width(), height() - 1);
 }
 
 void MathEdit::type(const QString& characters) {
@@ -370,6 +375,8 @@ void MathEdit::keyPressEvent(QKeyEvent* event) {
         all_ = true;
         update();
     } else {
+        // as setas, o apagar e o Enter fecham o acento que estava à espera
+        if (event->key() >= Qt::Key_Escape && event->key() <= Qt::Key_PageDown) hat_ = false;
         switch (event->key()) {
             case Qt::Key_Return:
             case Qt::Key_Enter:
@@ -396,15 +403,47 @@ void MathEdit::keyPressEvent(QKeyEvent* event) {
                 else editor_.forwardDelete();
                 edited();
                 break;
+            case Qt::Key_Dead_Circumflex: circumflex(); break;
             default:
-                if (!event->text().isEmpty() && event->text().at(0).isPrint() && !(event->modifiers() & Qt::ControlModifier)) type(event->text());
+                if (!event->text().isEmpty() && event->text().at(0).isPrint() && !(event->modifiers() & Qt::ControlModifier)) commit(event->text());
                 else QWidget::keyPressEvent(event);
         }
     }
 }
 
+// O ^ dos teclados portugueses é uma tecla morta: o sistema só o entrega com a letra seguinte.
+// Aqui aparece logo, como na aplicação em Swift; quando chega o texto, não se repete.
+void MathEdit::circumflex() {
+    if (hat_) return;
+    type(QStringLiteral("^"));
+    hat_ = true;
+}
+
+void MathEdit::commit(QString characters) {
+    if (hat_ && !characters.isEmpty()) {
+        hat_ = false;
+        if (characters.front() == u'^' || characters.front() == QChar(0x02C6))
+            characters.remove(0, 1);
+        else
+            characters = characters.normalized(QString::NormalizationForm_D).remove(QChar(0x0302)).normalized(QString::NormalizationForm_C);
+    }
+    type(characters);
+}
+
 void MathEdit::inputMethodEvent(QInputMethodEvent* event) {
-    type(event->commitString());
+    const QString pending = event->preeditString(), done = event->commitString();
+    const bool hat = pending == QLatin1String("^") || pending == QString(QChar(0x02C6));
+    if (!done.isEmpty()) {
+        commit(done);
+    } else if (pending.isEmpty() && hat_) {  // desistiu do acento
+        hat_ = false;
+        if (typed_ && !typed_->isEmpty() && typing()) typed_->chop(1), render();
+        else editor_.backspace(), edited();
+    }
+    if (hat)
+        circumflex();
+    else if (typed_ && typing())  // os outros acentos veem-se enquanto esperam pela letra
+        render(pending);
     event->accept();
 }
 

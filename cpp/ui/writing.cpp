@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <memory>
 
+#include "sheet.h"
 #include "theme.h"
 
 namespace app {
@@ -336,7 +337,7 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override {
         const Theme& t = theme();
-        const QRectF page = QRectF(rect()).adjusted(14, 6, -10, -10);  // o papel, como o desenha a folha
+        const QRectF page = sheetPage(rect());  // o papel, como o desenha a folha
         const double w = page.width(), h = page.height(), e = turned_;
         const double r = std::max(1.0, std::min(90.0, std::max(28.0, w * .09)) * std::min(1.0, e * 6));
         const double tilt = std::min(150.0, w * .16) * std::sin(M_PI * e);

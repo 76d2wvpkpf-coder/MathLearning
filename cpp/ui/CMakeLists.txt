@@ -29,6 +29,11 @@ target_include_directories(mathlearning PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(mathlearning PRIVATE mlcore LaTeX Qt6::Widgets Qt6::Svg)
 set_target_properties(mathlearning PROPERTIES WIN32_EXECUTABLE ON)
 
+# as texturas do caderno são as mesmas da versão web e vão dentro do programa
+set(texturas ${PROJECT_SOURCE_DIR}/../web/texturas)
+file(GLOB desenhos ${texturas}/*.png)
+qt_add_resources(mathlearning texturas PREFIX /texturas BASE ${texturas} FILES ${desenhos})
+
 # os textos e os tipos de letra das fórmulas: ao lado do programa, ou em Resources no Mac
 if(APPLE)
   set(icon ${PROJECT_SOURCE_DIR}/app/MathLearning.icns)

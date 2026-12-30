@@ -12,19 +12,20 @@ namespace {
 Theme current;
 
 Theme day() {
-    return {false, "#c9b99b", "#fdfbf3", "#fffefa", "#1c2a6b", "#646a85", "#b9c3de", "#d3e0ef", "#1f49c7",
+    return {false, "#ad8760", "#fdfbf3", "#fffefa", "#1c2a6b", "#646a85", "#b9c3de", "#d3e0ef", "#1f49c7",
             "#e6ecff", "#d5342c", "#1b7a45", "#e3f4e4", "#c4222b", "#ffe7e4", "#ffe45c", "#fff6b8", "#b5322f", "#e8706a"};
 }
 
 Theme evening() {
-    return {true,      "#2b241b", "#d6c7a4", "#ded0ae", "#322a3f", "#5d5344", "#ab9a76", "#c2b595", "#2b468c",
-            "#cbc3b0", "#9c332b", "#2b5f3b", "#c5cba0", "#96242a", "#dcb9a0", "#e3c25c", "#dfcb8c", "#5e3329", "#b9786a"};
+    return {true,      "#34271b", "#d6c7a4", "#ded0ae", "#322a3f", "#5d5344", "#ab9a76", "#c2b595", "#2b468c",
+            "#cbc3b0", "#9c332b", "#2b5f3b", "#c5cba0", "#96242a", "#dcb9a0", "#e3c25c", "#dfcb8c", "#713b2c", "#b9786a"};
 }
 
 QString styleSheet(const Theme& t) {
     QString css = R"(
-QMainWindow, QWidget#desk { background: @desk; }
-QWidget#cover { background: @cover; }
+QMainWindow { background: @desk; }
+QWidget#desk { background-color: @desk; background-image: url(:/texturas/madeira.png); }
+QWidget#cover { background-color: @cover; background-image: url(:/texturas/couro.png); border-bottom: 2px dashed rgba(243,220,174,128); }
 QWidget#cover QLabel { color: #fff; }
 QPushButton#burger { background: transparent; border: 1px solid rgba(255,255,255,128); border-radius: 12px; padding: 0; }
 QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 34px; color: #fdf3d8; }

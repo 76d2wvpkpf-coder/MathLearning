@@ -130,8 +130,31 @@
     },
     esconder() { campo?.blur(); fechar(); }
   };
+  /* como no aparelho: a tecla tocada fica realçada e, nas que escrevem, salta um balão por cima do dedo */
+  function realcar(b) {
+    const desde = performance.now();
+    let balao = null;
+    b.classList.add("carregada");
+    const v = b.dataset.v;
+    if (!v.startsWith("@") && v !== " ") {
+      const r = b.getBoundingClientRect(), w = Math.max(r.width * 1.45, 52), x = Math.max(3, Math.min(innerWidth - w - 3, r.left + r.width / 2 - w / 2));
+      balao = document.body.appendChild(Object.assign(document.createElement("div"), { className: "balao", textContent: b.textContent }));
+      balao.classList.toggle("longo", b.textContent.length > 3);
+      balao.style.cssText = `left:${x}px;top:${r.bottom - r.height * 2.35}px;width:${w}px;height:${r.height * 2.35}px;--esq:${r.left - x}px;--dir:${x + w - r.right}px`;
+    }
+    const largar = () => {
+      removeEventListener("pointerup", largar); removeEventListener("pointercancel", largar);
+      /* um toque muito rápido também se tem de ver */
+      setTimeout(() => { b.classList.remove("carregada"); balao?.remove(); }, Math.max(0, 160 - (performance.now() - desde)));
+    };
+    addEventListener("pointerup", largar); addEventListener("pointercancel", largar);
+  }
   /* as teclas não tiram o foco ao campo */
-  painel.addEventListener("pointerdown", e => e.preventDefault());
+  painel.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    const b = e.target.closest("button");
+    if (b && !b.disabled) realcar(b);
+  });
   painel.addEventListener("mousedown", e => e.preventDefault());
   painel.addEventListener("click", e => {
     const v = e.target.closest("button")?.dataset.v;

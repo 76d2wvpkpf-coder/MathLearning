@@ -7,6 +7,7 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QSvgRenderer>
+#include <QLinearGradient>
 #include <QVariantAnimation>
 #include <QVBoxLayout>
 #include <QPainter>
@@ -127,6 +128,7 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     });
 
     auto* sheet = new Sheet;
+    paper_ = sheet;
     auto* paper = new QVBoxLayout(sheet);
     paper->setContentsMargins(84, 18, 26, 24);
     book_ = new QStackedWidget;
@@ -212,28 +214,91 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     changeLanguage(language);
 }
 
+namespace {
+
+constexpr int menuWidth = 264;
+
+/// Os marcadores a sair de trás da margem. São fotografias da folha antes e depois: nada se volta a
+/// arrumar durante o movimento, e por isso desliza sem solavancos.
+class Drawer : public QWidget {
+public:
+    Drawer(QWidget* parent, bool opening) : QWidget(parent), opening_(opening) { setAttribute(Qt::WA_OpaquePaintEvent); }
+    QPixmap menu, before, after;  // os marcadores; a folha como estava e como fica
+    double shown = 0;             // quanto dos marcadores já se vê, de 0 a 1
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        const double x = menuWidth * shown;
+        p.fillRect(rect(), palette().window());
+        // desliza a folha larga (sem buracos à direita); ao abrir, só no fim passa ao arrumo estreito
+        p.drawPixmap(QPointF(x, 0), opening_ ? before : after);
+        if (opening_ && shown > .8) {
+            p.setOpacity((shown - .8) / .2);
+            p.drawPixmap(QPointF(x, 0), after);
+            p.setOpacity(1);
+        }
+        p.drawPixmap(QPointF(x - menuWidth, 0), menu);
+        QLinearGradient shade(x, 0, x + 14, 0);
+        shade.setColorAt(0, QColor(0, 0, 0, int(70 * std::min(1.0, 4 * shown * (1 - shown) + .15))));
+        shade.setColorAt(1, QColor(0, 0, 0, 0));
+        p.fillRect(QRectF(x, 0, 14, height()), shade);
+    }
+
+private:
+    bool opening_;
+};
+
+}  // namespace
+
 /// A coluna dos marcadores abre e fecha a deslizar.
 void MainWindow::showMenu(bool shown, bool animate) {
-    const int full = 264;
     menuButton_->setChecked(shown);
-    const int from = menuScroll_->isVisible() ? menuScroll_->width() : 0, to = shown ? full : 0;
-    for (auto* running : menuScroll_->findChildren<QVariantAnimation*>(QString(), Qt::FindDirectChildrenOnly)) delete running;
-    if (!animate) {
-        menuScroll_->setFixedWidth(full);
+    menuScroll_->setFixedWidth(menuWidth);
+    QWidget* host = menuScroll_->parentWidget();
+    // se ainda ia a meio, continua de onde estava
+    double from = shown ? 0 : 1;
+    if (drawer_) {
+        from = static_cast<Drawer*>(drawer_.data())->shown;
+        delete drawer_;
+    }
+    if (!animate || !host || !paper_ || !isVisible()) {
         menuScroll_->setVisible(shown);
         return;
     }
-    auto* slide = new QVariantAnimation(menuScroll_);
+    // fotografa a folha com os marcadores e sem eles
+    const auto arrange = [this, host](bool open) {
+        menuScroll_->setVisible(open);
+        host->layout()->activate();
+    };
+    arrange(false);
+    const QRect area = paper_->geometry();
+    const QPixmap closed = host->grab(area);
+    arrange(true);
+    const QPixmap menu = host->grab(menuScroll_->geometry());
+    const QPixmap open = host->grab(paper_->geometry());
+    arrange(shown);
+
+    auto* drawer = new Drawer(host, shown);
+    drawer_ = drawer;
+    drawer->menu = menu;
+    drawer->before = shown ? closed : open;
+    drawer->after = shown ? open : closed;
+    drawer->shown = from;
+    drawer->setGeometry(area);
+    drawer->show();
+    drawer->raise();
+    auto* slide = new QVariantAnimation(drawer);
     slide->setStartValue(from);
-    slide->setEndValue(to);
-    slide->setDuration(220);
-    slide->setEasingCurve(QEasingCurve::InOutCubic);
-    connect(slide, &QVariantAnimation::valueChanged, menuScroll_,
-            [this](const QVariant& width) { menuScroll_->setFixedWidth(width.toInt()); });
-    connect(slide, &QVariantAnimation::finished, menuScroll_, [this, shown] { menuScroll_->setVisible(shown); });
-    menuScroll_->setFixedWidth(from);
-    menuScroll_->setVisible(true);
-    slide->start(QAbstractAnimation::DeleteWhenStopped);
+    slide->setEndValue(shown ? 1.0 : 0.0);
+    slide->setDuration(360);
+    slide->setEasingCurve(QEasingCurve::OutCubic);
+    connect(slide, &QVariantAnimation::valueChanged, drawer, [drawer](const QVariant& value) {
+        drawer->shown = value.toDouble();
+        drawer->update();
+    });
+    connect(slide, &QVariantAnimation::finished, drawer, &QObject::deleteLater);
+    slide->start();
 }
 
 void MainWindow::setNight(bool night) {

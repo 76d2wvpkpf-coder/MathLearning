@@ -1,4 +1,5 @@
 #pragma once
+#include <QPointer>
 #include <QComboBox>
 #include <QLabel>
 #include <QMainWindow>
@@ -34,6 +35,8 @@ private:
     std::mt19937 random_{std::random_device{}()};
     Bookmarks* menu_;
     QScrollArea* menuScroll_;
+    QWidget* paper_ = nullptr;          // a folha, ao lado dos marcadores
+    QPointer<QWidget> drawer_;          // o que se vê enquanto os marcadores deslizam
     QComboBox *language_, *speed_;
     QPushButton* menuButton_;
     QString letterFamily_;

@@ -106,6 +106,9 @@ const COPIAR = (() => {
       b.type = "button"; b.textContent = label;
       b.onclick = () => { copy(value); b.textContent = L("Copiado ✓", "Copied ✓", "Copiado ✓"); setTimeout(drop, 700); };
     }
+    const speak = chip.appendChild(document.createElement("button"));
+    speak.type = "button"; speak.textContent = L("Falar", "Speak", "Hablar");
+    speak.onclick = () => { FALA.say(FALA.math(tex_, document.documentElement.lang || "pt-PT"), k); drop(); };
     const r = k.getBoundingClientRect();
     chip.style.left = `${Math.max(6, Math.min(innerWidth - chip.offsetWidth - 6, r.left + r.width / 2 - chip.offsetWidth / 2))}px`;
     chip.style.top = `${scrollY + (r.top > 100 ? r.top - chip.offsetHeight - 6 : r.bottom + 6)}px`;

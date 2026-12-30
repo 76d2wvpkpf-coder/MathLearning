@@ -85,6 +85,15 @@ main .katex{cursor:copy}button .katex,a .katex,summary .katex{cursor:inherit}
 .copiar{position:absolute;z-index:45;display:flex;gap:2px;padding:3px;border-radius:10px;background:#1c1c1e;box-shadow:0 4px 14px #0005}
 .copiar button{border:0;border-radius:7px;background:none;color:#fff;box-shadow:none;font:500 .95rem -apple-system,system-ui,sans-serif;padding:6px 14px;transform:none}
 .copiar button+button{border-left:1px solid #fff3}
+/* falar: um altifalante pequeno ao lado de cada texto e fórmula */
+button.falar{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:26px;height:26px;min-width:0;min-height:0;margin:0 0 0 6px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--blue);box-shadow:none;transform:none;-webkit-user-select:none;user-select:none;flex:none;letter-spacing:0}
+button.falar:hover{transform:none;border-color:var(--blue)}
+button.falar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.falar.on{background:var(--blue);border-color:var(--blue);color:var(--card);animation:a-falar 1.1s ease-in-out infinite}
+.a-ler{background-color:var(--blue-soft);border-radius:8px}
+@keyframes a-falar{50%{box-shadow:0 0 0 5px #1f49c733}}
+.copiar button.falar{width:auto}
+@media (pointer:coarse){button.falar{width:34px;height:34px;min-height:0}}
 .hist ul{list-style:none;padding:0;margin:10px 0}.hist li{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .hist .usar{flex:1;min-width:0;overflow-x:auto;text-align:left;box-shadow:none;border-color:var(--line);transform:none}
 .hist li button:not(.usar){flex:none;font-size:.85rem;padding:4px 10px}

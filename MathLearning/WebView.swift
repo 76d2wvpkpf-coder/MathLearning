@@ -130,6 +130,8 @@ private final class VoiceBridge: NSObject, WKScriptMessageHandler {
         request = nil
         #if os(iOS)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        // volta a deixar ouvir: depois de ditar, o botão «Falar» tem de se ouvir pelo altifalante
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
         #endif
     }
 

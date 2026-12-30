@@ -1,6 +1,6 @@
 "use strict";
 const main = document.getElementById("main"), nav = document.getElementById("nav"), menuBtn = document.getElementById("menuBtn");
-const GROUPS = [ tr("Funções"), tr("Sucessões"),  tr("Trigonometria e números"),  tr("Cálculo"), tr("Álgebra linear"), G_COMB, G_EST, G_BOOL, G_PROG];
+const GROUPS = [G_NUM, G_ALG, G_GEO, tr("Funções"), tr("Sucessões"),  tr("Trigonometria e números"),  tr("Cálculo"), tr("Álgebra linear"), G_COMB, G_EST, G_BOOL, G_PROG];
 let best = {};
 try { best = JSON.parse(localStorage.getItem("mathlearning.best") || "{}") || {}; } catch (e) {}
 function saveBest(id, pct) { if (!(best[id] >= pct)) { best[id] = pct; try { localStorage.setItem("mathlearning.best", JSON.stringify(best)); } catch (e) {} drawNav(); } }

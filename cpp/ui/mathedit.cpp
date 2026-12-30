@@ -63,6 +63,11 @@ void MathEdit::setTyped(const QString& written) {
     render();
 }
 
+QString MathEdit::written() const {
+    if (typed_ && editor_.path() == typedPath_ && editor_.position() == typedPosition_) return *typed_;
+    return text();
+}
+
 bool MathEdit::typing() {
     if (all_ || editor_.empty()) {
         if (all_) editor_.clear();

@@ -81,7 +81,7 @@ const VOZ = (() => {
   function start(text, done) {
     if (listening) { stop(); return false; }
     listening = { text, done };
-    quiet = setTimeout(stop, 8000);
+    quiet = setTimeout(stop, bridge() ? 30000 : 8000); /* a primeira vez, há que responder aos pedidos de permissão */
     if (bridge()) bridge().postMessage({ cmd: "start", lang: locale() });
     else {
       recognition = new Web();

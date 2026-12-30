@@ -283,6 +283,11 @@ int main() {
     CHECK(ml::fromPlainText("abs(2x-3) <= 1") == "|2x-3| ≤ 1");
     CHECK(ml::fromPlainText("sen(2pi*x)") == "sen(2π×x)");
     CHECK(ml::fromPlainText("C(5; 2)") == "C(5; 2)");
+    CHECK(ml::suggest("ra").front().next == "raiz(");
+    CHECK(ml::suggest("2x+se").front().next == "2x+sen(");
+    CHECK(ml::suggest("x").front().label == "x²");
+    CHECK(ml::suggest("sen(x").front().next == "sen(x)");
+    CHECK(ml::suggest("x^2", {"x² - 4 = 0"}).front().next == "x² - 4 = 0");
     CHECK(ml::latexToPlain("x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}") == "x=(-b±√(Δ))/(2a)" ||
           ml::latexToPlain("x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}") == "x=(-b±√(Δ))/2a");
     CHECK(ml::latexToPlain("f:\\mathbb{R}\\to\\mathbb{R},\\ x\\ne 0") == "f:ℝ→ℝ, x ≠ 0");

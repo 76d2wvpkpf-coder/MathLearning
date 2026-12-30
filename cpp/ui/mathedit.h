@@ -19,6 +19,8 @@ public:
     void insert(const QString& piece);  // «¦» marca onde fica o cursor
     /// Mostra um texto como se tivesse sido escrito na caixa (o glossário e o histórico usam-no).
     void setTyped(const QString& written);
+    /// O que está na caixa, em texto: o que se escreveu ou, se se mexeu a meio, a fórmula.
+    QString written() const;
 
     std::function<void()> changed, returned, focused;
     /// O nome do símbolo, para a legenda que aparece ao passar o rato ou ao tocar.

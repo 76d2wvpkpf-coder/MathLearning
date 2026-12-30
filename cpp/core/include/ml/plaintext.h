@@ -15,6 +15,13 @@ std::string latexToPlain(const std::string& latex);
 /// Um texto da aplicação (HTML com fórmulas entre $…$) tal como se copia.
 std::string readableText(const std::string& html);
 
+/// Uma sugestão enquanto se escreve: o que o botão mostra e como o texto fica.
+struct Suggestion {
+    std::string label, next;
+};
+/// Completa o nome que vai a meio, propõe o que costuma vir a seguir e vai buscar ao histórico.
+std::vector<Suggestion> suggest(const std::string& written, const std::vector<std::string>& history = {});
+
 /// Um exemplo do glossário: o que se escreve e o que é, em português, inglês e espanhol.
 struct GlossaryEntry {
     const char* source;

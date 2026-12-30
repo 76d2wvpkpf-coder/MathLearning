@@ -422,6 +422,38 @@ QWidget* expressionPage(const Content& content) {
 
     auto* inputs = new QVBoxLayout;
     layout->addLayout(inputs);
+    // as sugestões, por baixo das caixas
+    auto* offers = new QWidget;
+    auto* offered = new QHBoxLayout(offers);
+    offered->setContentsMargins(44, 0, 0, 0);
+    offered->setSpacing(6);
+    offered->addStretch();
+    layout->addWidget(offers);
+    const auto suggest = [offers, offered, state = state.get()] {
+        MathEdit* input = state->active ? state->active : state->rows.isEmpty() ? nullptr : state->rows.first().input;
+        if (!input) return;
+        while (offered->count() > 1) {
+            auto* item = offered->takeAt(0);
+            item->widget()->deleteLater();
+            delete item;
+        }
+        std::vector<std::string> history;
+        for (const QString& entry : QSettings().value("history").toStringList())
+            if (!entry.contains('\n')) history.push_back(entry.toStdString());
+        int at = 0;
+        for (const ml::Suggestion& s : ml::suggest(input->written().toStdString(), history)) {
+            auto* button = new QPushButton(QString::fromStdString(s.label));
+            button->setFocusPolicy(Qt::NoFocus);
+            button->setCursor(Qt::PointingHandCursor);
+            button->setObjectName("sug");
+            offered->insertWidget(at++, button);
+            QObject::connect(button, &QPushButton::clicked, offers, [input = QPointer<MathEdit>(input), next = QString::fromStdString(s.next)] {
+                if (!input) return;
+                input->setTyped(next);
+                input->setFocus();
+            });
+        }
+    };
     auto* solve = new QPushButton(content.text("solve"));
     solve->setObjectName("primary");
     auto* more = new QPushButton(content.text("compare"));
@@ -594,12 +626,17 @@ QWidget* expressionPage(const Content& content) {
         box->addWidget(row.preview);
         inputs->addWidget(row.box);
         state->rows.push_back(row);
-        row.input->changed = [preview, row] {
+        row.input->changed = [preview, suggest, row, state] {
             preview(row);
+            state->active = row.input;
+            suggest();
         };
         row.input->describe = [texts](const ml::MathRow& symbols, std::size_t at) { return qs(ml::symbolName(symbols, at, texts->lang())); };
         row.input->returned = solveNow;
-        row.input->focused = [state, input = row.input] { state->active = input; };
+        row.input->focused = [state, suggest, input = row.input] {
+            state->active = input;
+            suggest();
+        };
         preview(row);
         more->setEnabled(state->rows.size() < 3);
     };
@@ -717,6 +754,8 @@ QWidget* expressionPage(const Content& content) {
     const QStringList saved = QSettings().value("calc", QStringList{"x² − 2x − 3"}).toStringList();
     for (int i = 0; i < saved.size() && i < 3; ++i) addRow(saved[i]);
     if (state->rows.isEmpty()) addRow("");
+    state->active = state->rows.first().input;
+    suggest();
     // o estado vive enquanto a página viver
     QObject::connect(page, &QObject::destroyed, [state, run, draw, reuse] {});
     if (!state->rows.first().input->text().isEmpty()) (*run)();

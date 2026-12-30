@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <utility>
 #include <map>
 #include "ml/plaintext.h"
@@ -311,6 +312,83 @@ std::string readableText(const std::string& html) {
         if (!entity) out += html[i++];
     }
     return tidy(out);
+}
+
+std::vector<Suggestion> suggest(const std::string& src, const std::vector<std::string>& history) {  // o mesmo que web/sugestoes.js
+    static const struct { std::vector<const char*> names; const char* text; const char* label; } words[] = {
+        {{"raiz", "sqrt"}, "raiz(", "√"}, {{"cbrt"}, "cbrt(", "∛"}, {{"sen", "sin", "seno"}, "sen(", "sen"}, {{"cos", "cosseno"}, "cos(", "cos"},
+        {{"tan", "tg", "tangente"}, "tan(", "tan"}, {{"ln"}, "ln(", "ln"}, {{"log", "logaritmo"}, "log(", "log"}, {{"asin", "arcsen", "arcsin"}, "asin(", "arcsen"},
+        {{"acos", "arccos"}, "acos(", "arccos"}, {{"atan", "arctan", "arctg"}, "atan(", "arctg"}, {{"abs", "modulo", "módulo"}, "abs(", "|x|"},
+        {{"exp"}, "exp(", "eˣ"}, {{"derivada"}, "derivada(", "d⁄dx"}, {{"int", "integral", "primitiva"}, "int(", "∫"}, {{"lim", "limite"}, "lim(", "lim"},
+        {{"sum", "somatorio", "somatório"}, "sum(", "Σ"}, {{"pi"}, "pi", "π"}, {{"infinito", "inf"}, "inf", "∞"}, {{"fatorial"}, "fatorial(", "n!"}};
+    std::vector<Suggestion> out;
+    const auto add = [&](const std::string& label, const std::string& next) {
+        if (next == src) return;
+        for (const Suggestion& s : out)
+            if (s.next == next) return;
+        out.push_back({label, next});
+    };
+    std::size_t from = src.size();
+    while (from > 0 && (std::isalpha(static_cast<unsigned char>(src[from - 1])) || static_cast<unsigned char>(src[from - 1]) == 0xC3 ||
+                        (from > 1 && static_cast<unsigned char>(src[from - 2]) == 0xC3)))
+        --from;
+    std::string word = src.substr(from), head = src.substr(0, from);
+    for (char& c : word) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (!word.empty())
+        for (const auto& w : words)
+            for (const char* name : w.names)
+                if (std::string(name).rfind(word, 0) == 0) {
+                    add(w.label, head + w.text);
+                    break;
+                }
+    const bool completing = !out.empty();
+    const auto ends = [&](const char* tail) {
+        const std::string t = tail;
+        return src.size() >= t.size() && src.compare(src.size() - t.size(), t.size(), t) == 0;
+    };
+    const auto then = [&](const char* label, const char* text) { add(label, src + text); };
+    if (!completing) {
+        const auto open = std::count(src.begin(), src.end(), '(') - std::count(src.begin(), src.end(), ')');
+        bool operand = !src.empty() && std::isdigit(static_cast<unsigned char>(src.back()));
+        for (const char* t : {"x", "π", ")", "²", "³", "|", "!", "∞", "e"}) operand = operand || ends(t);
+        if (src.empty()) {
+            then("x", "x"), then("x²", "x^2"), then("√", "raiz("), then("(", "("), then("sen", "sen(");
+            then("ln", "ln("), then("∫", "int("), then("lim", "lim("), then("d⁄dx", "derivada(");
+        } else if (operand) {
+            if (open > 0) then(")", ")");
+            if (open > 0 && (src.find("int(") != std::string::npos || src.find("lim(") != std::string::npos ||
+                             src.find("sum(") != std::string::npos || src.find("C(") != std::string::npos))
+                then(";", "; ");
+            std::string bare = src;
+            while (!bare.empty() && bare.back() == ')') bare.pop_back();
+            if (!bare.empty() && bare.back() == 'x') then("x²", "²"), then("x³", "³");
+            then("xⁿ", "^"), then("a⁄b", "/"), then("+", "+"), then("−", "-");
+            bool relation = false;
+            for (const char* r : {"=", "<", ">", "≤", "≥"}) relation = relation || src.find(r) != std::string::npos;
+            if (open == 0 && !relation) then("= 0", "=0");
+        } else {
+            then("x", "x"), then("(", "("), then("√", "raiz("), then("π", "pi"), then("sen", "sen("), then("cos", "cos("), then("ln", "ln(");
+        }
+    }
+    std::vector<Suggestion> result;
+    if (!src.empty()) {
+        // «x^2», «x^(2)» e «x²» são o mesmo começo, com ou sem espaços
+        const auto same = [](const std::string& text) {
+            std::string t = fromPlainText(text);
+            t.erase(std::remove(t.begin(), t.end(), ' '), t.end());
+            for (const auto& [from, to] : {std::pair{"^(2)", "²"}, {"^(3)", "³"}, {"^2", "²"}, {"^3", "³"}})
+                for (std::size_t at = t.find(from); at != std::string::npos; at = t.find(from)) t.replace(at, std::string(from).size(), to);
+            return t;
+        };
+        const std::string start = same(src);
+        for (const std::string& past : history) {
+            const std::string other = same(past);
+            if (result.size() < 2 && other.size() > start.size() && other.rfind(start, 0) == 0) result.push_back({"↺ " + past, past});
+        }
+    }
+    result.insert(result.end(), out.begin(), out.end());
+    if (result.size() > 8) result.resize(8);
+    return result;
 }
 
 }  // namespace ml

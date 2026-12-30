@@ -1,3 +1,5 @@
+#include <utility>
+#include <map>
 #include "ml/plaintext.h"
 
 #include <cctype>
@@ -131,6 +133,184 @@ const std::vector<GlossaryGroup>& glossary() {
          {{"5!", {"fatorial (também fatorial(5))", "factorial", "factorial"}},
           {"C(5; 2)", {"combinações de 5, 2 a 2", "5 choose 2", "combinaciones de 5 sobre 2"}}}}};
     return all;
+}
+
+namespace {
+
+// O mesmo que web/copiar.js
+class Unlatex {
+public:
+    explicit Unlatex(const std::string& s) {
+        for (std::size_t i = 0; i < s.size();) {
+            std::size_t n = 1;
+            if (s[i] == '\\' && i + 1 < s.size()) {
+                n = 2;
+                if (std::isalpha(static_cast<unsigned char>(s[i + 1])))
+                    while (i + n < s.size() && std::isalpha(static_cast<unsigned char>(s[i + n]))) ++n;
+            } else {
+                while (i + n < s.size() && (static_cast<unsigned char>(s[i + n]) & 0xC0) == 0x80) ++n;  // um carácter UTF-8 inteiro
+            }
+            tk_.push_back(s.substr(i, n));
+            i += n;
+        }
+    }
+    std::string run() { return list(""); }
+
+private:
+    std::vector<std::string> tk_;
+    std::size_t i_ = 0;
+
+    std::string peek() const { return i_ < tk_.size() ? tk_[i_] : std::string(); }
+    static bool space(const std::string& t) { return t == " " || t == "\n" || t == "\t"; }
+    std::string list(const std::string& end) {
+        std::string out;
+        while (i_ < tk_.size() && (end.empty() || tk_[i_] != end)) out += atom();
+        return out;
+    }
+    std::string closed(const std::string& end) {
+        std::string out = list(end);
+        ++i_;
+        return out;
+    }
+    std::string group() {
+        while (space(peek())) ++i_;
+        if (peek() != "{") return atom();
+        ++i_;
+        return closed("}");
+    }
+    static std::string wrap(const std::string& s) {
+        bool simple = !s.empty();
+        for (std::size_t i = 0; i < s.size(); ++i) {
+            const unsigned char c = s[i];
+            simple = simple && (std::isalnum(c) || c >= 0x80 || c == '.' || c == ',' || (c == '-' && i == 0));
+        }
+        return simple || (s.size() > 1 && s.front() == '(' && s.back() == ')') ? s : "(" + s + ")";
+    }
+    std::string atom() {
+        if (i_ >= tk_.size()) return {};
+        const std::string t = tk_[i_++];
+        if (t == "{") return closed("}");
+        if (t == "^") {
+            const std::string e = group();
+            return e == "°" ? "°" : e == "2" ? "²" : e == "3" ? "³" : "^" + wrap(e);
+        }
+        if (t == "_") return "_" + wrap(group());
+        if (t == "&") return ", ";
+        if (t == "~") return " ";
+        if (t.size() < 2 || t[0] != '\\') return t;
+        const std::string c = t.substr(1);
+        static const std::map<std::string, std::string> signs = {
+            {"cdot", "·"}, {"times", "×"}, {"div", "÷"}, {"pm", "±"}, {"mp", "∓"}, {"le", " ≤ "}, {"leq", " ≤ "}, {"ge", " ≥ "},
+            {"geq", " ≥ "}, {"lt", "<"}, {"gt", ">"}, {"ne", " ≠ "}, {"neq", " ≠ "}, {"approx", " ≈ "}, {"equiv", "≡"}, {"to", "→"},
+            {"rightarrow", "→"}, {"Rightarrow", "⇒"}, {"Leftrightarrow", "⇔"}, {"leftrightarrow", "↔"}, {"infty", "∞"}, {"pi", "π"},
+            {"Delta", "Δ"}, {"delta", "δ"}, {"theta", "θ"}, {"alpha", "α"}, {"beta", "β"}, {"lambda", "λ"}, {"mu", "μ"},
+            {"sigma", "σ"}, {"Sigma", "Σ"}, {"epsilon", "ε"}, {"varphi", "φ"}, {"phi", "φ"}, {"sum", "Σ"}, {"int", "∫"},
+            {"prod", "∏"}, {"partial", "∂"}, {"circ", "°"}, {"degree", "°"}, {"in", "∈"}, {"notin", "∉"}, {"subset", "⊂"},
+            {"cup", "∪"}, {"cap", "∩"}, {"emptyset", "∅"}, {"varnothing", "∅"}, {"setminus", " ∖ "}, {"forall", "∀"},
+            {"exists", "∃"}, {"land", "∧"}, {"wedge", "∧"}, {"lor", "∨"}, {"vee", "∨"}, {"neg", "¬"}, {"lnot", "¬"},
+            {"oplus", "⊕"}, {"ldots", "…"}, {"dots", "…"}, {"cdots", "…"}, {"angle", "∠"}, {"prime", "′"}, {"lvert", "|"},
+            {"rvert", "|"}, {"vert", "|"}, {"mid", "|"}, {"langle", "⟨"}, {"rangle", "⟩"}, {"{", "{"}, {"}", "}"}, {"|", "‖"},
+            {"%", "%"}, {"\\", "; "}, {"nearrow", "↗"}, {"searrow", "↘"}, {"sqcup", "⊔"}};
+        if (c == "frac" || c == "dfrac" || c == "tfrac") {
+            const std::string a = group(), b = group();
+            return wrap(a) + "/" + wrap(b);
+        }
+        if (c == "binom") {
+            const std::string a = group(), b = group();
+            return "C(" + a + "; " + b + ")";
+        }
+        if (c == "sqrt") {
+            std::string n;
+            if (peek() == "[") {
+                ++i_;
+                n = closed("]");
+            }
+            const std::string a = group();
+            return n.empty() ? "√(" + a + ")" : n == "3" ? "∛(" + a + ")" : "(" + a + ")^(1/" + wrap(n) + ")";
+        }
+        if (c == "mathbb") {
+            const std::string a = group();
+            return a == "R" ? "ℝ" : a == "N" ? "ℕ" : a == "Z" ? "ℤ" : a == "Q" ? "ℚ" : a == "C" ? "ℂ" : a;
+        }
+        if (c == "begin") {
+            group();
+            if (peek() == "{") group();
+            return "[";
+        }
+        if (c == "end") {
+            group();
+            return "]";
+        }
+        if (c == "left" || c == "right" || c == "big" || c == "Big" || c == "bigl" || c == "bigr" || c == "displaystyle" ||
+            c == "limits" || c == "nolimits" || c == "textstyle") {
+            if (peek() == ".") ++i_;
+            return {};
+        }
+        if (c == "mathrm" || c == "text" || c == "textbf" || c == "mathbf" || c == "mathit" || c == "operatorname" ||
+            c == "boldsymbol" || c == "vec" || c == "overline" || c == "hat" || c == "bar" || c == "boxed" || c == "underline")
+            return group();
+        if (const auto it = signs.find(c); it != signs.end()) return it->second;
+        if (c == "," || c == ";" || c == ":" || c == "!" || c == " " || c == "quad" || c == "qquad") return " ";
+        std::string next = peek();
+        return c + (next == "(" || next == "{" || next == "\\left" ? "" : " ");
+    }
+};
+
+std::string tidy(const std::string& s) {  // um só espaço seguido, sem espaços nas pontas das linhas
+    std::string out;
+    bool space = false, line = false;
+    for (const char c : s) {
+        if (c == '\n') line = true;
+        else if (c == ' ' || c == '\t') space = true;
+        else {
+            if (!out.empty() && (line || space)) out += line ? '\n' : ' ';
+            space = line = false;
+            out += c;
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+std::string latexToPlain(const std::string& latex) { return tidy(Unlatex(latex).run()); }
+
+std::string readableText(const std::string& html) {
+    std::string out;
+    for (std::size_t i = 0; i < html.size();) {
+        if (html[i] == '$') {
+            const std::size_t end = html.find('$', i + 1);
+            if (end != std::string::npos && end > i + 1) {
+                std::string formula = html.substr(i + 1, end - i - 1);
+                for (const auto& [from, to] : {std::pair{"&lt;", "<"}, {"&gt;", ">"}, {"&amp;", "&"}})
+                    for (std::size_t at = formula.find(from); at != std::string::npos; at = formula.find(from, at + 1))
+                        formula.replace(at, std::string(from).size(), to);
+                out += Unlatex(formula).run();
+                i = end + 1;
+                continue;
+            }
+        }
+        if (html[i] == '<' && i + 1 < html.size() && (std::isalpha(static_cast<unsigned char>(html[i + 1])) || html[i + 1] == '/')) {
+            const std::size_t end = html.find('>', i);
+            if (end != std::string::npos) {
+                const std::string tag = html.substr(i + 1, end - i - 1);
+                if (tag == "/p" || tag == "/li" || tag == "/h3" || tag == "/div" || tag == "/tr" || tag == "br" || tag == "br/") out += '\n';
+                if (tag == "/td" || tag == "/th") out += ' ';
+                i = end + 1;
+                continue;
+            }
+        }
+        bool entity = false;
+        for (const auto& [from, to] : {std::pair{"&lt;", "<"}, {"&gt;", ">"}, {"&nbsp;", " "}, {"&amp;", "&"}})
+            if (html.compare(i, std::string(from).size(), from) == 0) {
+                out += to;
+                i += std::string(from).size();
+                entity = true;
+                break;
+            }
+        if (!entity) out += html[i++];
+    }
+    return tidy(out);
 }
 
 }  // namespace ml

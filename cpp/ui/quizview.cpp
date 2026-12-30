@@ -106,6 +106,7 @@ QWidget* makeQuiz(const Content& content, const QString& topic, std::mt19937& ra
             if (!buttons[i]->isVisibleTo(page)) continue;
             const QPixmap picture = MathText::picture(html(q.options[i]), 600);
             buttons[i]->setIcon(QIcon(picture));
+            buttons[i]->setProperty("copiar", html(q.options[i]));
             buttons[i]->setIconSize(picture.deviceIndependentSize().toSize());
             buttons[i]->setMinimumSize(std::max(220, buttons[i]->iconSize().width() + 40), buttons[i]->iconSize().height() + 18);
             mark(buttons[i], "");

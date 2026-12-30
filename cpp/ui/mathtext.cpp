@@ -2,7 +2,9 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
+#include <QHash>
 #include <QImage>
+#include <QMimeData>
 #include <QPainter>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -14,11 +16,17 @@
 #include <memory>
 
 #include "latex.h"
+#include "ml/plaintext.h"
 #include "platform/qt/graphic_qt.h"
 #include "theme.h"
 
 namespace app {
 namespace {
+
+QHash<qint64, QString>& sources() {
+    static QHash<qint64, QString> map;
+    return map;
+}
 
 QImage draw(const QString& formula, qreal ratio) {
     std::unique_ptr<tex::TeXRender> render(
@@ -82,7 +90,33 @@ QPixmap MathText::picture(const QString& html, int width, QStringList* errors) {
     QAbstractTextDocumentLayout::PaintContext context;
     context.palette.setColor(QPalette::Text, theme().ink);
     document->documentLayout()->draw(&painter, context);
+    painter.end();
+    if (sources().size() > 4000) sources().clear();
+    sources().insert(out.cacheKey(), html);
     return out;
+}
+
+QString MathText::sourceOf(const QPixmap& picture) { return sources().value(picture.cacheKey()); }
+
+QMimeData* MathText::createMimeDataFromSelection() const {
+    const int from = textCursor().selectionStart(), to = textCursor().selectionEnd();
+    QString out;
+    for (QTextBlock block = document()->findBlock(from); block.isValid() && block.position() <= to; block = block.next()) {
+        if (!out.isEmpty()) out += '\n';
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const QTextFragment piece = it.fragment();
+            const int a = std::max(from, piece.position()), b = std::min(to, piece.position() + piece.length());
+            if (a >= b) continue;
+            const QString name = piece.charFormat().isImageFormat() ? piece.charFormat().toImageFormat().name() : QString();
+            if (name.startsWith("formula:"))
+                out += QString::fromStdString(ml::latexToPlain(formulas_.value(name.mid(8).toInt()).toStdString()));
+            else
+                out += piece.text().mid(a - piece.position(), b - a);
+        }
+    }
+    auto* data = new QMimeData;
+    data->setText(out.replace(QChar(0x2028), '\n').replace(QChar(0xA0), ' '));
+    return data;
 }
 
 void MathText::redraw() {
@@ -93,6 +127,7 @@ void MathText::redraw() {
 void MathText::setContent(const QString& source, QStringList* errors) {
     static const QRegularExpression dollars(R"(\$([^$]+)\$)");
     source_ = source;
+    formulas_.clear();
     document()->clear();
     QFont body = QApplication::font();
     body.setPixelSize(18);  // ao tamanho das fórmulas
@@ -113,6 +148,7 @@ void MathText::setContent(const QString& source, QStringList* errors) {
         try {
             const QImage image = draw(formula, devicePixelRatioF());
             const QString name = QStringLiteral("formula:%1").arg(number++);
+            formulas_ << formula;
             document()->addResource(QTextDocument::ImageResource, QUrl(name), image);
             const QSizeF size = image.deviceIndependentSize();
             out += QStringLiteral(R"(<img src="%1" width="%2" height="%3" style="vertical-align: middle">)")

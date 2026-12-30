@@ -9,6 +9,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QClipboard>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSettings>
@@ -453,7 +454,7 @@ QWidget* expressionPage(const Content& content) {
         }
     };
 
-    auto run = std::make_shared<std::function<void()>>();
+    auto run = std::make_shared<std::function<bool()>>();
     *run = [=, state = state.get()] {
         save();
         delete state->results;
@@ -461,13 +462,15 @@ QWidget* expressionPage(const Content& content) {
         auto* out = new QVBoxLayout(state->results);
         out->setContentsMargins(0, 0, 0, 0);
         out->setSpacing(12);
-        layout->insertWidget(layout->count() - 1, state->results);
+        layout->insertWidget(layout->count() - 2, state->results);  // antes do histórico
         std::vector<std::string> expressions;
         for (const Row& row : state->rows) expressions.push_back(row.input->text().toStdString());
         try {
             showCalculation(out, ml::calculate(expressions, texts->lang()), texts->lang());
+            return true;
         } catch (const std::exception& problem) {
             showError(out, problem.what());
+            return false;
         }
     };
 
@@ -476,10 +479,102 @@ QWidget* expressionPage(const Content& content) {
             if (state->results) scroll->verticalScrollBar()->setValue(state->results->y() - 10);
         });
     };
+    // o histórico: o que se resolveu sem erros, do mais recente para o mais antigo (fica depois do resultado)
+    auto* past = new QWidget;
+    auto* pastLayout = new QVBoxLayout(past);
+    pastLayout->setContentsMargins(0, 0, 0, 0);
+    auto open = std::make_shared<bool>(false);
+    auto draw = std::make_shared<std::function<void()>>();
+    auto reuse = std::make_shared<std::function<void(const QString&)>>();
+    const auto say = [texts](const char* pt, const char* en, const char* es) { return qs(texts->lang().L(pt, en, es)); };
+    const auto keep = [draw](const QStringList& list) {
+        QSettings().setValue("history", list);
+        // só depois de o botão que o pediu ter acabado, porque desaparece com a lista
+        QTimer::singleShot(0, qApp, [draw] { if (*draw) (*draw)(); });
+    };
+    *draw = [=, guard = QPointer<QWidget>(past)] {
+        if (!guard) return;
+        while (auto* item = pastLayout->takeAt(0)) {
+            if (item->widget()) item->widget()->deleteLater();
+            delete item;
+        }
+        const QStringList list = QSettings().value("history").toStringList();
+        if (list.isEmpty()) return;
+        auto* head = new QPushButton((*open ? "▼ " : "▶ ") + say("Histórico", "History", "Historial") + QString(" (%1)").arg(list.size()));
+        head->setCursor(Qt::PointingHandCursor);
+        pastLayout->addWidget(head, 0, Qt::AlignLeft);
+        QObject::connect(head, &QPushButton::clicked, past, [open, keep, list] {
+            *open = !*open;
+            keep(list);
+        });
+        if (!*open) return;
+        for (int i = 0; i < list.size(); ++i) {
+            const QString entry = list[i];
+            auto* line = new QWidget;
+            auto* across = new QHBoxLayout(line);
+            across->setContentsMargins(0, 0, 0, 0);
+            QStringList shown;
+            for (const QString& part : entry.split('\n')) {
+                try {
+                    shown << "$" + qs(ml::previewLatex(part.toStdString(), texts->lang())) + "$";
+                } catch (const std::exception&) {
+                    shown << part;
+                }
+            }
+            auto* use = new QPushButton;
+            const QString source = shown.join("  ;  ");
+            const QPixmap ink = MathText::picture(source, textWidth - 220);
+            use->setIcon(QIcon(ink));
+            use->setIconSize(ink.deviceIndependentSize().toSize());
+            use->setMinimumHeight(use->iconSize().height() + 14);
+            use->setStyleSheet("text-align: left");
+            use->setProperty("copiar", source);
+            use->setCursor(Qt::PointingHandCursor);
+            auto* copy = new QPushButton(say("Copiar", "Copy", "Copiar"));
+            auto* drop = new QPushButton("✕");
+            drop->setToolTip(say("Apagar do histórico", "Remove from history", "Borrar del historial"));
+            across->addWidget(use, 1);
+            across->addWidget(copy);
+            across->addWidget(drop);
+            pastLayout->addWidget(line);
+            QObject::connect(use, &QPushButton::clicked, past, [reuse, entry] {
+                QTimer::singleShot(0, qApp, [reuse, entry] { if (*reuse) (*reuse)(entry); });
+            });
+            QObject::connect(copy, &QPushButton::clicked, past, [copy, entry, done = say("Copiado ✓", "Copied ✓", "Copiado ✓")] {
+                QApplication::clipboard()->setText(entry);
+                copy->setText(done);
+            });
+            QObject::connect(drop, &QPushButton::clicked, past, [keep, list, i] {
+                QStringList left = list;
+                left.removeAt(i);
+                keep(left);
+            });
+        }
+        // dois toques, para não se perder tudo sem querer
+        auto* wipeAll = new QPushButton(say("Limpar histórico", "Clear history", "Borrar historial"));
+        pastLayout->addWidget(wipeAll, 0, Qt::AlignLeft);
+        const QString sure = say("Tocar outra vez para apagar tudo", "Click again to clear everything", "Pulsa otra vez para borrar todo");
+        QObject::connect(wipeAll, &QPushButton::clicked, past, [wipeAll, keep, sure, ask = wipeAll->text()] {
+            if (wipeAll->text() == sure) return keep({});
+            wipeAll->setText(sure);
+            QTimer::singleShot(3000, wipeAll, [wipeAll, ask] { wipeAll->setText(ask); });
+        });
+    };
+    const auto record = [keep, state = state.get()] {
+        QStringList parts;
+        for (const Row& row : state->rows)
+            if (!row.input->text().trimmed().isEmpty()) parts << row.input->text();
+        if (parts.isEmpty()) return;
+        QStringList list = QSettings().value("history").toStringList();
+        list.removeAll(parts.join('\n'));
+        list.prepend(parts.join('\n'));
+        keep(list.mid(0, 40));
+    };
+
     // a resolução anterior apaga-se com a borracha antes de vir a nova
-    const auto solveNow = [run, reveal, scroll, state = state.get()] {
-        erase(scroll, {state->results}, [run, reveal] {
-            (*run)();
+    const auto solveNow = [run, reveal, record, scroll, state = state.get()] {
+        erase(scroll, {state->results}, [run, reveal, record] {
+            if ((*run)()) record();
             reveal();
         });
     };
@@ -574,7 +669,32 @@ QWidget* expressionPage(const Content& content) {
         samples << button;
     }
     layout->addWidget(rows(samples, 6));
+    layout->addWidget(past);
     layout->addStretch();
+
+    *reuse = [=, state = state.get()](const QString& entry) {
+        const QStringList parts = entry.split('\n');
+        while (state->rows.size() > 1) delete state->rows.takeLast().box;
+        state->active = state->rows.first().input;
+        state->rows.first().input->setText(parts.first());
+        for (int i = 1; i < parts.size() && i < 3; ++i) addRow(parts[i]);
+        more->setEnabled(state->rows.size() < 3);
+        scroll->verticalScrollBar()->setValue(0);
+        solveNow();
+    };
+    (*draw)();
+
+    auto* copyAll = new QPushButton(say("Copiar", "Copy", "Copiar"));
+    actions->insertWidget(2, copyAll);
+    QObject::connect(copyAll, &QPushButton::clicked, page, [copyAll, state = state.get(), say] {
+        QStringList parts;
+        for (const Row& row : state->rows)
+            if (!row.input->text().isEmpty()) parts << row.input->text();
+        if (parts.isEmpty()) return;
+        QApplication::clipboard()->setText(parts.join('\n'));
+        copyAll->setText(say("Copiado ✓", "Copied ✓", "Copiado ✓"));
+        QTimer::singleShot(1200, copyAll, [copyAll, say] { copyAll->setText(say("Copiar", "Copy", "Copiar")); });
+    });
 
     QObject::connect(solve, &QPushButton::clicked, page, solveNow);
     QObject::connect(more, &QPushButton::clicked, page, [=, state = state.get()] {
@@ -598,7 +718,7 @@ QWidget* expressionPage(const Content& content) {
     for (int i = 0; i < saved.size() && i < 3; ++i) addRow(saved[i]);
     if (state->rows.isEmpty()) addRow("");
     // o estado vive enquanto a página viver
-    QObject::connect(page, &QObject::destroyed, [state, run] {});
+    QObject::connect(page, &QObject::destroyed, [state, run, draw, reuse] {});
     if (!state->rows.first().input->text().isEmpty()) (*run)();
     return scroll;
 }

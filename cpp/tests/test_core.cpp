@@ -283,6 +283,11 @@ int main() {
     CHECK(ml::fromPlainText("abs(2x-3) <= 1") == "|2x-3| ≤ 1");
     CHECK(ml::fromPlainText("sen(2pi*x)") == "sen(2π×x)");
     CHECK(ml::fromPlainText("C(5; 2)") == "C(5; 2)");
+    CHECK(ml::latexToPlain("x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}") == "x=(-b±√(Δ))/(2a)" ||
+          ml::latexToPlain("x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}") == "x=(-b±√(Δ))/2a");
+    CHECK(ml::latexToPlain("f:\\mathbb{R}\\to\\mathbb{R},\\ x\\ne 0") == "f:ℝ→ℝ, x ≠ 0");
+    CHECK(ml::latexToPlain("x^{2}-4=0") == "x²-4=0");
+    CHECK(ml::readableText("<p>Seja $x^{2}$ &lt; 4.</p><p><b>Fim</b></p>") == "Seja x² < 4.\nFim");
     for (const auto& group : ml::glossary())
         for (const auto& entry : group.entries) {
             try {

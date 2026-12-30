@@ -16,6 +16,7 @@ add_executable(mathlearning
   ../app/main.cpp
   content.cpp
   mathtext.cpp
+  copying.cpp
   theme.cpp
   sheet.cpp
   bookmarks.cpp

@@ -9,6 +9,12 @@ namespace ml {
 
 std::string fromPlainText(const std::string& text);
 
+/// Uma fórmula em LaTeX escrita numa linha, para copiar: \frac{x+1}{2} → (x+1)/2.
+std::string latexToPlain(const std::string& latex);
+
+/// Um texto da aplicação (HTML com fórmulas entre $…$) tal como se copia.
+std::string readableText(const std::string& html);
+
 /// Um exemplo do glossário: o que se escreve e o que é, em português, inglês e espanhol.
 struct GlossaryEntry {
     const char* source;

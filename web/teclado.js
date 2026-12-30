@@ -19,25 +19,30 @@
   const doGrupo = (i, fora = []) => (typeof KEYS === "undefined" ? [] : KEYS[i].keys).filter(k => !fora.includes(k[0])).map(([l, ins, d]) => [l, ins ?? l, d]);
   const tecla = l => { for (let i = 0; i < KEYS.length; i++) { const k = KEYS[i].keys.find(k => k[0] === l); if (k) return [k[0], k[1] ?? k[0], k[2]]; } return [l, l]; };
   const T = (...l) => l.map(tecla);
-  const controlos = [ESQ, DIR, CIMA, BAIXO, APAGAR, FIM];
+  const controlos = [ESQ, DIR, CIMA, BAIXO, APAGAR, FIM], vazia = ["", null];
+  /* as páginas do mesmo teclado têm a mesma altura: o que sobra fica em branco */
+  const cheia = (cols, teclas) => teclas.concat(Array(Math.max(0, cols * 4 - teclas.length)).fill(vazia));
+  const outra = (nome, cols, teclas) => ({ nome, cols, teclas: cheia(cols, teclas), extra: controlos });
+  /* a primeira página: só os algarismos e as contas de sempre */
+  const contas = (abre, fecha, vezes, dividir, menos, mais_, igual, quinta) => ({ nome: "123", cols: 5, extra: [], teclas: linha(
+    [abre, fecha, igual, ["x", "x"], APAGAR],
+    t("7 8 9"), [dividir, ESQ],
+    t("4 5 6"), [vezes, DIR],
+    t("1 2 3"), [menos, quinta],
+    [vazia, ["0", "0"], [virgula, typeof DECT === "undefined" ? virgula : DECT], mais_, FIM]) });
   const paginas = {
     mat: () => [
-      { nome: "123", cols: 8, teclas: linha(
-        T("x", "^", "x²", "7", "8", "9", "÷"), [APAGAR],
-        T("(", ")", "√", "4", "5", "6", "×"), [ESQ],
-        T("a⁄b", "|x|", "π", "1", "2", "3", "−"), [DIR],
-        T("e", "i", "<", ">", "0"), T(DEC), T("=", "+")) , extra: [CIMA, BAIXO, FIM] },
-      { nome: "f(x)", cols: 6, teclas: linha(doGrupo(2), doGrupo(3), T("x³", "xⁿ", "x⁻¹", "∛", "eˣ", "10ˣ", "°", "≤", "≥")), extra: controlos },
-      { nome: "∫ Σ", cols: 6, teclas: linha(doGrupo(4), doGrupo(5), T("x", "=")), extra: controlos }],
+      { ...contas(tecla("("), tecla(")"), tecla("×"), tecla("÷"), tecla("−"), tecla("+"), tecla("="), tecla("a⁄b")) },
+      outra("xⁿ √", 5, T("x²", "x³", "xⁿ", "x⁻¹", "√", "∛", "ⁿ√", "|x|", "eˣ", "10ˣ", "π", "e", "i", "°", "<", ">", "≤", "≥")),
+      outra("f(x)", 3, linha(T("sin", "cos", "tan", "sin⁻¹", "cos⁻¹", "tan⁻¹", "ln", "log", "log₂", "logₙ"))),
+      outra("trig", 3, T("cot", "sec", "cosec", "sinh", "cosh", "tanh")),
+      outra("∫ Σ", 4, linha(doGrupo(4), T("n!", "Cⁿₖ")))],
     num: () => [{ nome: "123", cols: 5, teclas: linha(t("1 2 3"), [["−", "-"], APAGAR], t("4 5 6"), [["/", "/"], ESQ], t("7 8 9"), [[virgula, virgula], DIR], [["", null], ["0", "0"], ["", null], ["", null], FIM]), extra: [] }],
     digitos: () => [{ nome: "123", cols: 4, teclas: linha(t("1 2 3"), [APAGAR], t("4 5 6"), [ESQ], t("7 8 9"), [DIR], [["", null], ["0", "0"], ["", null], FIM]), extra: [] }],
     dados: () => [{ nome: "123", cols: 4, teclas: linha(t("1 2 3"), [APAGAR], t("4 5 6"), [ESPACO], t("7 8 9"), [[";", ";"]], [[virgula, virgula], ["0", "0"], ["−", "-"]], [FIM]), extra: [ESQ, DIR] }],
-    poli: () => [{ nome: "123", cols: 8, teclas: linha(
-      t("x ^ ²"), t("7 8 9"), [["÷", "/"], APAGAR],
-      t("( )"), [["³", "³"]], t("4 5 6"), [["×", "*"], ESQ],
-      t("π e"), [["√", "√("]], t("1 2 3"), [["−", "-"], DIR],
-      [["", null], ["", null], ["", null], [virgula, virgula], ["0", "0"], ESPACO, ["+", "+"], FIM]), extra: [] }],
-    expr: () => [paginas.poli()[0], { nome: "f(x)", cols: 6, teclas: ["sin", "cos", "tan", "ln", "log", "sqrt", "abs", "cbrt", "exp"].map(f => [f, f + "("]).concat([["|", "|"], ["=", "="], ["x", "x"]]), extra: [ESQ, DIR, APAGAR, FIM] }],
+    poli: () => [contas(["(", "("], [")", ")"], ["×", "*"], ["÷", "/"], ["−", "-"], ["+", "+"], ["=", "="], ["^", "^"]),
+      outra("xⁿ √", 4, [["²", "²"], ["³", "³"], ["√", "√("], ["|x|", "|"], ["π", "π"], ["e", "e"], ESPACO])],
+    expr: () => [...paginas.poli(), outra("f(x)", 3, ["sin", "cos", "tan", "ln", "log", "exp", "sqrt", "cbrt", "abs"].map(f => [f, f + "("]))],
     logica: () => [{ nome: "A∧B", cols: 6, teclas: linha(t("A B C D E F"), t("¬ ∧ ∨ ⊕ → ↔"), t("( ) 0 1"), [ESPACO, APAGAR]), extra: [ESQ, DIR, FIM] }],
     letras: () => [{ nome: "ABC", cols: 10, teclas: linha(t("Q W E R T Y U I O P"), t("A S D F G H J K L Ç"), [["", null]], t("Z X C V B N M"), [APAGAR, ["", null]]), extra: [ESQ, DIR, FIM] }]
   };

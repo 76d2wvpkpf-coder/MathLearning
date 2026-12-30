@@ -431,3 +431,4 @@ header.top #menuBtn:focus-visible{outline:3px solid var(--gold)}
 /* a calculadora já tem estas teclas no teclado de baixo */
 .tk #kb,.tk .arrows button:not([data-act="clear"]){display:none}
 @media (max-height:500px){.teclado{padding-top:4px}.teclado button{min-height:30px;font-size:1rem}.teclado .aba,.teclado .fechar{min-height:28px}.teclado .topo{margin-bottom:4px}.teclado .grelha,.teclado .fila{gap:4px}.teclado .fila{margin-top:4px}}
+.teclado .aba{padding-inline:10px;white-space:nowrap}

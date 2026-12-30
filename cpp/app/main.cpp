@@ -11,8 +11,10 @@
 #include <QTimer>
 
 #include "content.h"
+#include "calculatorview.h"
 #include "mainwindow.h"
 #include "mathtext.h"
+#include "ml/cas.h"
 #include "ml/example.h"
 #include "ml/quiz.h"
 #include "theme.h"
@@ -83,6 +85,40 @@ int checkFormulas(app::Content& content) {
                 }
             }
         }
+        // «Calcular expressão»: cada tipo de entrada, com todos os passos desenhados
+        for (const std::vector<std::string>& input : std::vector<std::vector<std::string>>{
+                 {"x² − 2x − 3"}, {"x² − 2x + 5 = 0"}, {"x³ − 2x² − 5x + 6"}, {"(x + 1)/(x − 2)"}, {"(x² − 1)/(x − 1)"},
+                 {"(x² + 1)/(x − 1)"}, {"|2x − 3| = 5"}, {"|x − 1|"}, {"3·2^(x) − 1 = 23"}, {"ln(x − 1) = 2"}, {"√(x + 4)"},
+                 {"sin(x) = 1/2"}, {"tan(x)"}, {"e^x"}, {"ln(x)"}, {"sinh(x)"}, {"x^x"}, {"sin(x^2)/x"}, {"x^4 − 5x² + 4 = 0"},
+                 {"x^3 − x − 1 = 0"}, {"cos(x) = x"}, {"(x − 1)(x + 2) = 0"}, {"x = x"}, {"1 = 2"}, {"sin(x) = 2"},
+                 {"x² − 4 ≤ 0"}, {"(x − 2)/(x + 1) > 0"}, {"sin(x) > 0"}, {"(2 + 3)² × 4 − √(81)"}, {"C(5; 2) + 4!"},
+                 {"d/dx(x³ − 3x)"}, {"d/dx(x·sin(x)/(x² + 1))"}, {"d/dx(x^x + √(x) + cot(x) + acos(x))"}, {"int(x·e^x)"},
+                 {"int(sin(x)² + 1/x + √(x))"}, {"int(x²; 0; 2)"}, {"int(e^(−x²); 0; 1)"}, {"lim(sin(x)/x; 0)"}, {"lim(1/x; 0)"},
+                 {"lim(1/x²; 0)"}, {"lim((2x² + 1)/(x² − 3); ∞)"}, {"lim((1 + 1/x)^x; ∞)"}, {"lim(sin(x); ∞)"},
+                 {"lim(√(x); 0-)"}, {"sum(n²; 1; 5)"}, {"sum(n; 1; 100)"}, {"sum(1/2^n; 1; ∞)"}, {"sum(2^n; 1; ∞)"},
+                 {"sum(1/n; 1; ∞)"}, {"sum(1/n²; 1; ∞)"}, {"sum(n; 1; ∞)"}, {"sum(n; 5; 1)"}, {"(2 + 3i)·(1 − i)"},
+                 {"x² + 2x + i = 0"}, {"i·x = 1"}, {"sin(x)", "x/2"}, {"x²", "x + 2", "x = 1"}}) {
+            try {
+                const ml::Calculation r = ml::calculate(input, content.lang());
+                QString all = QString::fromStdString(r.answer + " " + r.note);
+                for (const ml::Section& s : r.sections)
+                    for (const std::string& step : s.steps) all += " " + QString::fromStdString(s.title + " " + step);
+                page.setContent(all, &errors);
+                if (all.contains(QChar(0x27E8))) errors << "por preencher: " + all;
+                page.setContent("$" + QString::fromStdString(ml::previewLatex(input[0], content.lang())) + "$", &errors);
+            } catch (const std::exception& complaint) {
+                errors << QString::fromStdString(input[0]) + ": " + complaint.what();
+            }
+        }
+        // as queixas também têm de estar traduzidas
+        for (const char* wrong : {"", "2+", "y + 1", "x = = 2", "= 2", "int(x; 0)", "lim(x)", "sum(n)", "d/dx()", "log_1(x)", "sin", "C(5)",
+                                  "int(x; x; 2)", "sum(n; 0,5; 2)", "1/0", "x! + 1", "d/dx(x!)", "int(x^x)", "x + int(x)", "abc", "(x",
+                                  "sin(i)", "i > 1", "i·x³ = 1", "int(1/x; −1; 1)", "sum(1/(n − 3); 1; 5)"})
+            try {
+                ml::calculate({wrong}, content.lang());
+            } catch (const std::invalid_argument&) {
+            }
+        delete app::makeCalculator(content);  // os textos do ecrã
         for (const std::string& key : content.lang().missing) errors << language + " sem tradução: " + QString::fromStdString(key);
     }
     errors.removeDuplicates();
@@ -126,6 +162,7 @@ int main(int argc, char* argv[]) {
     app::applyTheme(options.isSet("night") || QSettings().value("night", darkSystem).toBool());
     app::MainWindow window(content, language);
     window.show();
+    if (qEnvironmentVariableIsSet("TALL")) window.resize(1240, 2400);
     if (options.isSet("topic")) window.open(options.value("topic"), options.value("tab").toInt());
     if (options.isSet("screenshot"))
         QTimer::singleShot(2800, &window, [&] {

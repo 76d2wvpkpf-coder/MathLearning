@@ -1061,5 +1061,20 @@
 "Seja $x=⟨0⟩$.": "Let $x=⟨0⟩$.",
 "Simplificando: $x=\\dfrac{⟨0⟩}{⟨1⟩}$.": "Simplifying: $x=\\dfrac{⟨0⟩}{⟨1⟩}$.",
 "Soma: $z+w=⟨0⟩$.": "Sum: $z+w=⟨0⟩$.",
-"Zero: $⟨0⟩=0 \\iff x=⟨1⟩$.": "Zero: $⟨0⟩=0 \\iff x=⟨1⟩$."
+"Zero: $⟨0⟩=0 \\iff x=⟨1⟩$.": "Zero: $⟨0⟩=0 \\iff x=⟨1⟩$.",
+"Depois vemos o sinal de $⟨0⟩$ em cada intervalo:": "Then we look at the sign of $⟨0⟩$ on each interval:",
+"Derivamos $f(x)=⟨0⟩$.": "We differentiate $f(x)=⟨0⟩$.",
+"Desenvolvendo: $f'(x)=\\dfrac{⟨0⟩}{⟨1⟩}$.": "Expanding: $f'(x)=\\dfrac{⟨0⟩}{⟨1⟩}$.",
+"Discriminante: $\\Delta=b^2-4ac=⟨0⟩^2-4\\cdot ⟨1⟩\\cdot ⟨2⟩=⟨3⟩$.": "Discriminant: $\\Delta=b^2-4ac=⟨0⟩^2-4\\cdot ⟨1⟩\\cdot ⟨2⟩=⟨3⟩$.",
+"Escreve o integral como int(f) ou int(f; a; b).": "Write the integral as int(f) or int(f; a; b).",
+"Escreve o limite como lim(f; a).": "Write the limit as lim(f; a).",
+"Escreve o somatório como sum(termo; primeiro; último).": "Write the sum as sum(term; first; last).",
+"Intervalo": "Interval",
+"e": "and",
+"exponencial": "exponential",
+"ou": "or",
+"Exemplos:": "Examples:",
+"Integral": "Integral",
+"pi": "pi",
+"Δ negativo": "Δ negative"
 }

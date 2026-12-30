@@ -1,5 +1,6 @@
 #include "graph.h"
 
+#include <QLocale>
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
 #include <QPainter>
@@ -20,7 +21,7 @@ double niceStep(double span, double pixels) {
 
 QString number(double v) {
     if (std::fabs(v) < 1e-9) v = 0;
-    return QString::number(std::round(v * 100) / 100).replace('-', QChar(0x2212));
+    return QString::number(std::round(v * 100) / 100).replace('.', QLocale().decimalPoint()).replace('-', QChar(0x2212));
 }
 
 /// Texto sobre um fundo de papel, para se ler por cima da grelha.
@@ -86,7 +87,9 @@ void Graph::plot(const ml::Expression& function, const ml::Variables& parameters
 
 void Graph::draw(const ml::Sketch& sketch) {
     sketch_ = sketch;
-    marks_ = false;
+    marks_ = sketch.marks;
+    vertex_.reset();
+    if (sketch.vertex) vertex_ = QPointF(sketch.vertex->first, sketch.vertex->second);
     // o «span» é a largura visível pedida
     home_ = span_ = sketch.span / 2 * std::min(width(), height()) / std::max(1, width());
     centre_ = start_ = {sketch.cx, sketch.cy};
@@ -240,7 +243,7 @@ void Graph::paintEvent(QPaintEvent*) {
             previous = y;
             if (rect().contains(at.toPoint())) tip = at;
         }
-        p.setPen(QPen(colours[curve % 4], 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setPen(QPen(colours[curve % 4], 2.6, curve >= sketch_.dashFrom ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p.setBrush(Qt::NoBrush);
         p.drawPath(path);
         }
@@ -293,6 +296,12 @@ void Graph::paintEvent(QPaintEvent*) {
             p.setPen(QPen(t.card, 1.5));
             p.setBrush(t.blue);
             p.drawEllipse(screen(x, y), 5.5, 5.5);
+        }
+    if (progress_ >= 1)
+        for (const auto& [x, y] : sketch_.holes) {
+            p.setPen(QPen(t.coral, 2));
+            p.setBrush(t.card);
+            p.drawEllipse(screen(x, y), 5, 5);
         }
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(t.line, 2));

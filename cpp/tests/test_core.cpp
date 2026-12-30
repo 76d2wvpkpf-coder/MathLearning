@@ -7,6 +7,7 @@
 #include <set>
 
 #include "ml/boolean.h"
+#include "ml/cas.h"
 #include "ml/combinatorics.h"
 #include "ml/expr.h"
 #include "ml/quiz.h"
@@ -34,7 +35,30 @@ static int failures = 0;
 static bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
 static double value(const char* text, double x = 0) { return ml::Expression::parse(text).evaluate({{"x", x}}); }
 
+// «Calcular expressão»: respostas de cada tipo de entrada
+static bool answers(const std::string& input, const std::string& part) {
+    const std::string answer = ml::calculate({input}, ml::Lang{}).answer;
+    if (answer.find(part) == std::string::npos) std::cerr << input << " -> " << answer << '\n';
+    return answer.find(part) != std::string::npos;
+}
+
+static void testCalculator() {
+    CHECK(answers("x² − 5x + 6 = 0", "2"));
+    CHECK(answers("(2 + 3)² × 4 − √(81)", "91"));
+    CHECK(answers("C(5; 2) + 4!", "34"));
+    CHECK(answers("d/dx(x³ − 3x)", "3x^{2}"));
+    CHECK(answers("sum(n; 1; 100)", "5050"));
+    CHECK(answers("int(x²; 0; 2)", "8"));
+    CHECK(answers("lim(sin(x)/x; 0)", "1"));
+    CHECK(answers("(2 + 3i)·(1 − i)", "5"));
+    const ml::Calculation parabola = ml::calculate({"x² − 2x − 3"}, ml::Lang{});
+    CHECK(parabola.graph && parabola.graph->vertex && near(parabola.graph->vertex->second, -4));
+    CHECK(!parabola.sections.empty());
+    for (const char* wrong : {"", "2+", "x = = 2", "lim(x)", "C(5)"}) CHECK_THROWS(ml::calculate({wrong}, ml::Lang{}));
+}
+
 int main() {
+    testCalculator();
     CHECK(near(value("2+3*4"), 14));
     CHECK(near(value("-x^2", 3), -9));
     CHECK(near(value("2x^2+7x+8", -2), 2));

@@ -45,6 +45,8 @@ QPushButton { background: @card; color: @ink; border: 2px solid @ink; border-top
 QLabel#heading { font-size: 19px; color: @coral; }
 QLabel#error { color: @red; }
 QPushButton:hover { border-color: @blue; }
+QPushButton#fold { border: 0; background: transparent; text-align: left; font-size: 19px; color: @coral; padding: 2px; }
+QLineEdit#expression { font-size: 20px; }
 QPushButton#primary { background: @blue; color: @card; }
 QPushButton:disabled { color: @muted; border-color: @line; }
 QPushButton[state="ok"] { background: @greenSoft; border-color: @green; color: @ink; }

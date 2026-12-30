@@ -33,7 +33,10 @@
   "solve": "Resolver",
   "random": "Gerar ao acaso",
   "resolution": "Resolução",
-  "noExample": "Este tema não tem exemplo."
+  "noExample": "Este tema não tem exemplo.",
+  "calcHelp": "Escreve uma função, uma equação, uma inequação ou uma conta e carrega em «Resolver». Cálculo: d/dx(f), int(f), int(f; a; b), lim(f; a) e sum(termo; primeiro; último). Os argumentos separam-se com «;» e a vírgula é a decimal.",
+  "compare": "+ Comparar outra função",
+  "clear": "Limpar"
  },
  "en": {
   "intro": "Introduction",
@@ -69,7 +72,10 @@
   "solve": "Solve",
   "random": "Random",
   "resolution": "Solution",
-  "noExample": "This topic has no example."
+  "noExample": "This topic has no example.",
+  "calcHelp": "Type a function, an equation, an inequality or a calculation and press “Solve”. Calculus: d/dx(f), int(f), int(f; a; b), lim(f; a) and sum(term; first; last). Separate the arguments with “;”.",
+  "compare": "+ Compare another function",
+  "clear": "Clear"
  },
  "es": {
   "intro": "Introducción",
@@ -105,7 +111,10 @@
   "solve": "Resolver",
   "random": "Generar al azar",
   "resolution": "Resolución",
-  "noExample": "Este tema no tiene ejemplo."
+  "noExample": "Este tema no tiene ejemplo.",
+  "calcHelp": "Escribe una función, una ecuación, una inecuación o una cuenta y pulsa «Resolver». Cálculo: d/dx(f), int(f), int(f; a; b), lim(f; a) y sum(término; primero; último). Los argumentos se separan con «;» y la coma es la decimal.",
+  "compare": "+ Comparar otra función",
+  "clear": "Borrar"
  },
  "pt-BR": {
   "intro": "Introdução",
@@ -141,6 +150,9 @@
   "solve": "Resolver",
   "random": "Gerar ao acaso",
   "resolution": "Resolução",
-  "noExample": "Este tema não tem exemplo."
+  "noExample": "Este tema não tem exemplo.",
+  "calcHelp": "Escreva uma função, uma equação, uma inequação ou uma conta e toque em «Resolver». Cálculo: d/dx(f), int(f), int(f; a; b), lim(f; a) e sum(termo; primeiro; último). Os argumentos se separam com «;» e a vírgula é a decimal.",
+  "compare": "+ Comparar outra função",
+  "clear": "Limpar"
  }
 }

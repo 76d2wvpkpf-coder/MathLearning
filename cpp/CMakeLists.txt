@@ -29,7 +29,15 @@ add_library(mlcore STATIC
   core/src/example/numbers.cpp
   core/src/example/algebra.cpp
   core/src/example/discrete.cpp
-  core/src/example/programming.cpp)
+  core/src/example/programming.cpp
+  core/src/cas/algebra.cpp
+  core/src/cas/parse.cpp
+  core/src/cas/write.cpp
+  core/src/cas/derive.cpp
+  core/src/cas/solve.cpp
+  core/src/cas/ops.cpp
+  core/src/cas/complex.cpp
+  core/src/cas/calculate.cpp)
 target_include_directories(mlcore PUBLIC core/include)
 
 enable_testing()

@@ -28,6 +28,10 @@ struct Sketch {
     std::vector<std::function<double(double)>> dashed{};  // retas de apoio
     std::vector<Segment> segments{};
     double spanY = 0;  // altura visível; 0 = a mesma escala nos dois eixos
+    bool marks = false;  // assinala onde a primeira curva toca nos eixos
+    std::optional<std::pair<double, double>> vertex{};
+    std::vector<std::pair<double, double>> holes{};      // pontos em branco (buracos)
+    std::size_t dashFrom = static_cast<std::size_t>(-1);  // as curvas a partir desta vão tracejadas
 };
 
 /// Uma pergunta já escrita no idioma pedido; as fórmulas vêm entre $…$.

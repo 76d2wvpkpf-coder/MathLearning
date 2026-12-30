@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QPainter>
 
+#include "calculatorview.h"
 #include "exampleview.h"
 #include "explore.h"
 #include "home.h"
@@ -182,6 +183,7 @@ void MainWindow::changeLetter(const QString& family) {
 void MainWindow::changeLanguage(const QString& language) {
     if (!content_.load(language)) return;
     QSettings().setValue("language", language);
+    QLocale::setDefault(QLocale(language));  // a vírgula ou o ponto dos gráficos
     rebuild();
 }
 
@@ -189,7 +191,7 @@ void MainWindow::changeLanguage(const QString& language) {
 void MainWindow::rebuild() {
     if (content_.topics().isEmpty()) return;
     static const int hues[] = {215, 188, 145, 270, 22, 100, 315, 55, 240};
-    QVector<Bookmarks::Item> items{{"inicio", content_.text("home"), 4}};
+    QVector<Bookmarks::Item> items{{"inicio", content_.text("home"), 4}, {"laboratorio", QString::fromStdString(content_.lang().tr("Calcular expressão")), 36}};
     QString group;
     int number = -1;
     for (const Topic& topic : content_.topics()) {
@@ -215,6 +217,12 @@ void MainWindow::rebuild() {
         old->deleteLater();
     }
     book_->addWidget(makeHome(content_, [this](const QString& id) { open(id, 0); }));
+    if (book_->count() > 2) {
+        QWidget* old = book_->widget(2);
+        book_->removeWidget(old);
+        old->deleteLater();
+    }
+    book_->addWidget(makeCalculator(content_));
     open(current_, tabs_->currentIndex());
 }
 
@@ -224,6 +232,8 @@ void MainWindow::open(const QString& topic, int tab) {
     menuScroll_->ensureVisible(0, menu_->currentTop() + 15, 0, 60);
     if (topic == "inicio") {
         book_->setCurrentIndex(1);
+    } else if (topic == "laboratorio") {
+        book_->setCurrentIndex(2);
     } else {
         showTopic(topic, tab);
         book_->setCurrentIndex(0);

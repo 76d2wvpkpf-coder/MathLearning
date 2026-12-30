@@ -755,6 +755,8 @@ QWidget* expressionPage(const Content& content) {
     for (int i = 0; i < saved.size() && i < 3; ++i) addRow(saved[i]);
     if (state->rows.isEmpty()) addRow("");
     state->active = state->rows.first().input;
+    // a caixa fica logo pronta a escrever, com o cursor a piscar no fim
+    QTimer::singleShot(0, state->rows.first().input, [input = state->rows.first().input] { input->setFocus(); });
     suggest();
     // o estado vive enquanto a página viver
     QObject::connect(page, &QObject::destroyed, [state, run, draw, reuse] {});

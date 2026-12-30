@@ -1,12 +1,3502 @@
 {
  "topics": [
   {
+   "id": "operacoes",
+   "group": "Numbers and operations",
+   "title": "Order of operations",
+   "sub": "Integers, signs and brackets",
+   "intro": "<p>A calculation with several operations follows an agreed order, so that everyone gets the same result: brackets first, then powers, then multiplication and division and, last, addition and subtraction.</p><div class=\"formula\">$2+3\\cdot 4=14 \\qquad (2+3)\\cdot 4=20$</div>",
+   "theory": "<h3>Order of operations</h3><ol><li>Brackets, from the inside out.</li><li>Powers and roots.</li><li>Multiplication and division, left to right.</li><li>Addition and subtraction, left to right.</li></ol><div class=\"teorema\"><h3>Sign rules</h3><p>When multiplying or dividing, like signs give a positive result and unlike signs a negative one.</p><p>$(-3)\\cdot(-2)=6 \\qquad (-3)\\cdot 2=-6$</p></div><p>Subtracting a number is adding its opposite: $5-(-2)=5+2=7$.</p>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      7,
+      -20,
+      20
+     ],
+     [
+      "b",
+      "b",
+      3,
+      -20,
+      20
+     ],
+     [
+      "c",
+      "c",
+      -4,
+      -20,
+      20
+     ]
+    ],
+    "def": [
+     [
+      "p",
+      "b*c"
+     ],
+     [
+      "r",
+      "a+p"
+     ]
+    ],
+    "eq": "⟨a⟩ + (⟨b⟩) \\cdot (⟨c⟩) = ⟨r⟩",
+    "steps": [
+     "Multiplication first: $(⟨b⟩)\\cdot(⟨c⟩)=⟨p⟩$.",
+     "Then the addition: $⟨a⟩+(⟨p⟩)=⟨r⟩$.",
+     "With brackets around the sum you would get something else: $(⟨a⟩+(⟨b⟩))\\cdot(⟨c⟩)=⟨(a+b)*c⟩$."
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        2,
+        12
+       ],
+       [
+        "b",
+        2,
+        9
+       ],
+       [
+        "c",
+        2,
+        9
+       ]
+      ],
+      "q": "What is $⟨a⟩+⟨b⟩\\cdot⟨c⟩$?",
+      "a": "$⟨a+b*c⟩$",
+      "w": [
+       "$⟨(a+b)*c⟩$",
+       "$⟨a+b+c⟩$",
+       "$⟨a*b+c⟩$",
+       "$⟨a+b*c+b⟩$",
+       "$⟨a+b*c-1⟩$"
+      ],
+      "why": "Multiplication comes before addition: $⟨a⟩+⟨b*c⟩$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ],
+       [
+        "b",
+        2,
+        9
+       ]
+      ],
+      "q": "What is $(-⟨a⟩)\\cdot(-⟨b⟩)$?",
+      "a": "$⟨a*b⟩$",
+      "w": [
+       "$⟨-a*b⟩$",
+       "$⟨-a-b⟩$",
+       "$⟨a+b⟩$",
+       "$⟨a*b+a⟩$"
+      ],
+      "why": "Like signs give a positive product."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        15
+       ],
+       [
+        "b",
+        16,
+        30
+       ]
+      ],
+      "q": "What is $⟨a⟩-⟨b⟩$?",
+      "a": "$⟨a-b⟩$",
+      "w": [
+       "$⟨b-a⟩$",
+       "$⟨-a-b⟩$",
+       "$⟨a+b⟩$",
+       "$⟨a-b-1⟩$"
+      ],
+      "why": "You take away more than you have, so the result is negative: $-(⟨b⟩-⟨a⟩)$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        6
+       ],
+       [
+        "b",
+        2,
+        6
+       ],
+       [
+        "c",
+        2,
+        5
+       ]
+      ],
+      "q": "What is $(⟨a⟩+⟨b⟩)^2-⟨c⟩$?",
+      "a": "$⟨(a+b)^2-c⟩$",
+      "w": [
+       "$⟨a^2+b^2-c⟩$",
+       "$⟨(a+b)*2-c⟩$",
+       "$⟨(a+b-c)^2⟩$",
+       "$⟨(a+b)^2+c⟩$"
+      ],
+      "why": "Brackets first ($⟨a+b⟩$), then the power and the subtraction last."
+     }
+    ]
+   },
+   "sym": "( )",
+   "thumb": []
+  },
+  {
+   "id": "divisibilidade",
+   "group": "Numbers and operations",
+   "title": "Multiples, factors and primes",
+   "sub": "GCD and LCM",
+   "intro": "<p>A number is a factor of another when the division leaves no remainder. Prime numbers, such as 2, 3, 5 and 7, have exactly two factors and are the building blocks of all the others.</p><div class=\"formula\">$60=2^2\\cdot 3\\cdot 5$</div>",
+   "theory": "<div class=\"teorema\"><h3>Fundamental theorem of arithmetic</h3><p>Every natural number greater than 1 can be written as a product of primes in exactly one way (apart from order).</p></div><h3>Divisibility tests</h3><ul><li>by 2: ends in 0, 2, 4, 6 or 8;</li><li>by 3: the sum of its digits is a multiple of 3;</li><li>by 5: ends in 0 or 5;</li><li>by 10: ends in 0.</li></ul><h3>GCD and LCM</h3><ol><li>Write both numbers as products of primes.</li><li>GCD: the common factors, with the smallest exponent.</li><li>LCM: all the factors, with the largest exponent.</li></ol>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      24,
+      2,
+      500
+     ],
+     [
+      "b",
+      "b",
+      36,
+      2,
+      500
+     ]
+    ],
+    "def": [
+     [
+      "d",
+      "gcd(a,b)"
+     ],
+     [
+      "m",
+      "lcm(a,b)"
+     ]
+    ],
+    "eq": "\\text{MDC}=⟨d⟩ \\qquad \\text{MMC}=⟨m⟩",
+    "steps": [
+     "Prime factors: $⟨a⟩=⟨primes(a)⟩$ and $⟨b⟩=⟨primes(b)⟩$.",
+     "Greatest common divisor: $⟨primes(d)⟩=⟨d⟩$.",
+     "Least common multiple: $⟨primes(m)⟩=⟨m⟩$.",
+     "Check: GCD × LCM = $⟨d⟩\\cdot⟨m⟩=⟨a⟩\\cdot⟨b⟩$."
+    ],
+    "facts": [
+     [
+      "Factors of a",
+      "$⟨divs(a)⟩$"
+     ],
+     [
+      "Factors of b",
+      "$⟨divs(b)⟩$"
+     ]
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "g",
+        2,
+        9
+       ],
+       [
+        "p",
+        2,
+        7
+       ],
+       [
+        "r",
+        2,
+        7
+       ]
+      ],
+      "if": "gcd(p,r)==1",
+      "def": [
+       [
+        "a",
+        "g*p"
+       ],
+       [
+        "b",
+        "g*r"
+       ]
+      ],
+      "q": "What is the greatest common divisor of $⟨a⟩$ and $⟨b⟩$?",
+      "a": "$⟨g⟩$",
+      "w": [
+       "$⟨lcm(a,b)⟩$",
+       "$⟨1⟩$",
+       "$⟨g*2⟩$",
+       "$⟨min(a,b)⟩$",
+       "$⟨g+1⟩$"
+      ],
+      "why": "$⟨a⟩=⟨g⟩\\cdot⟨p⟩$ and $⟨b⟩=⟨g⟩\\cdot⟨r⟩$, and $⟨p⟩$ and $⟨r⟩$ share no factors."
+     },
+     {
+      "v": [
+       [
+        "a",
+        4,
+        18
+       ],
+       [
+        "b",
+        4,
+        18
+       ]
+      ],
+      "if": "a!=b && gcd(a,b)>1",
+      "q": "What is the least common multiple of $⟨a⟩$ and $⟨b⟩$?",
+      "a": "$⟨lcm(a,b)⟩$",
+      "w": [
+       "$⟨a*b⟩$",
+       "$⟨gcd(a,b)⟩$",
+       "$⟨a+b⟩$",
+       "$⟨lcm(a,b)*2⟩$",
+       "$⟨max(a,b)⟩$"
+      ],
+      "why": "It is the first multiple the two have in common."
+     },
+     {
+      "v": [
+       [
+        "a",
+        11,
+        47
+       ],
+       [
+        "b",
+        3,
+        8
+       ],
+       [
+        "c",
+        3,
+        8
+       ],
+       [
+        "d",
+        5,
+        12
+       ]
+      ],
+      "if": "isprime(a) && !isprime(b*c) && !isprime(d*3)",
+      "q": "Which of these numbers is prime?",
+      "a": "$⟨a⟩$",
+      "w": [
+       "$⟨b*c⟩$",
+       "$⟨d*3⟩$",
+       "$⟨b*b⟩$",
+       "$⟨c*c+c⟩$",
+       "$⟨b*2+b*2⟩$"
+      ],
+      "why": "$⟨a⟩$ is only divisible by 1 and itself."
+     }
+    ]
+   },
+   "sym": "÷",
+   "thumb": []
+  },
+  {
+   "id": "fracoes",
+   "group": "Numbers and operations",
+   "title": "Fractions and decimals",
+   "sub": "Parts of a whole",
+   "intro": "<p>A fraction $\\frac{a}{b}$ says the whole was split into $b$ equal parts and $a$ of them are taken. The same amount has several names: a half, $\\frac{2}{4}$ or $0.5$.</p>",
+   "theory": "<div class=\"teorema\"><h3>Equivalent fractions</h3><p>Multiplying or dividing the numerator and denominator by the same non-zero number does not change the value. Simplifying means dividing both by their GCD.</p></div><h3>Operations</h3><ul><li>Add and subtract: first a common denominator (the LCM).</li><li>Multiply: numerators together and denominators together.</li><li>Divide: multiply by the reciprocal of the second.</li></ul><div class=\"formula\">$\\frac{a}{b}+\\frac{c}{d}=\\frac{ad+cb}{bd} \\qquad \\frac{a}{b}:\\frac{c}{d}=\\frac{a}{b}\\cdot\\frac{d}{c}$</div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      1,
+      0,
+      30
+     ],
+     [
+      "b",
+      "b",
+      2,
+      1,
+      30
+     ],
+     [
+      "c",
+      "c",
+      1,
+      1,
+      30
+     ],
+     [
+      "d",
+      "d",
+      3,
+      1,
+      30
+     ]
+    ],
+    "def": [
+     [
+      "m",
+      "lcm(b,d)"
+     ],
+     [
+      "x",
+      "a*m/b"
+     ],
+     [
+      "y",
+      "c*m/d"
+     ]
+    ],
+    "eq": "\\frac{⟨a⟩}{⟨b⟩}+\\frac{⟨c⟩}{⟨d⟩}=⟨fr(x+y,m)⟩",
+    "steps": [
+     "Common denominator: the LCM of $⟨b⟩$ and $⟨d⟩$ is $⟨m⟩$.",
+     "Sum: $\\frac{⟨x⟩}{⟨m⟩}+\\frac{⟨y⟩}{⟨m⟩}=\\frac{⟨x+y⟩}{⟨m⟩}⟨gcd(x+y,m)>1 ? '=' : ''⟩⟨gcd(x+y,m)>1 ? fr(x+y,m) : ''⟩$.",
+     "Product: $\\frac{⟨a⟩}{⟨b⟩}\\cdot\\frac{⟨c⟩}{⟨d⟩}=⟨fr(a*c,b*d)⟩$.",
+     "Quotient: $\\frac{⟨a⟩}{⟨b⟩}:\\frac{⟨c⟩}{⟨d⟩}=⟨fr(a*d,b*c)⟩$."
+    ],
+    "facts": [
+     [
+      "$\\frac{a}{b}$",
+      "⟨a/b⟩"
+     ],
+     [
+      "$\\frac{c}{d}$",
+      "⟨c/d⟩"
+     ]
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        1,
+        5
+       ],
+       [
+        "b",
+        2,
+        8
+       ],
+       [
+        "c",
+        1,
+        5
+       ],
+       [
+        "d",
+        2,
+        8
+       ]
+      ],
+      "if": "b!=d && a<b && c<d",
+      "q": "What is $\\frac{⟨a⟩}{⟨b⟩}+\\frac{⟨c⟩}{⟨d⟩}$?",
+      "a": "$⟨fr(a*d+c*b,b*d)⟩$",
+      "w": [
+       "$⟨fr(a+c,b+d)⟩$",
+       "$⟨fr(a*c,b*d)⟩$",
+       "$⟨fr(a+c,b*d)⟩$",
+       "$⟨fr(a*d+c*b+1,b*d)⟩$",
+       "$⟨fr(a+c,lcm(b,d))⟩$"
+      ],
+      "why": "Use a common denominator before adding; never add the denominators."
+     },
+     {
+      "v": [
+       [
+        "a",
+        1,
+        9
+       ],
+       [
+        "b",
+        2,
+        9
+       ],
+       [
+        "c",
+        1,
+        9
+       ],
+       [
+        "d",
+        2,
+        9
+       ]
+      ],
+      "if": "a!=b && c!=d && a*d!=b*c",
+      "q": "What is $\\frac{⟨a⟩}{⟨b⟩}:\\frac{⟨c⟩}{⟨d⟩}$?",
+      "a": "$⟨fr(a*d,b*c)⟩$",
+      "w": [
+       "$⟨fr(a*c,b*d)⟩$",
+       "$⟨fr(b*c,a*d)⟩$",
+       "$⟨fr(a+d,b+c)⟩$",
+       "$⟨fr(a*d+1,b*c)⟩$",
+       "$⟨fr(a*d,b*c+1)⟩$"
+      ],
+      "why": "To divide, multiply by the reciprocal: $\\frac{⟨a⟩}{⟨b⟩}\\cdot\\frac{⟨d⟩}{⟨c⟩}$."
+     },
+     {
+      "v": [
+       [
+        "p",
+        1,
+        6
+       ],
+       [
+        "q",
+        2,
+        9
+       ],
+       [
+        "k",
+        2,
+        9
+       ]
+      ],
+      "if": "p<q && gcd(p,q)==1",
+      "q": "What is the simplest form of $\\frac{⟨p*k⟩}{⟨q*k⟩}$?",
+      "a": "$⟨fr(p,q)⟩$",
+      "w": [
+       "$⟨fr(p+1,q)⟩$",
+       "$⟨fr(p,q+1)⟩$",
+       "$⟨fr(q,p)⟩$",
+       "$⟨fr(p+1,q+1)⟩$",
+       "$⟨fr(p*k,q)⟩$"
+      ],
+      "why": "Divide top and bottom by $⟨k⟩$."
+     }
+    ]
+   },
+   "sym": "½",
+   "thumb": []
+  },
+  {
+   "id": "percentagens",
+   "group": "Numbers and operations",
+   "title": "Percentages",
+   "sub": "Discounts and increases",
+   "intro": "<p>“Per cent” means “out of a hundred”: 25% is 25 out of every 100, that is, a quarter. Percentages compare amounts of different sizes on the same scale.</p>",
+   "theory": "<div class=\"formula\">$p\\,\\%\\text{ de }V=\\frac{p}{100}\\cdot V$</div><h3>Changes</h3><ul><li>Increase by $p$%: multiply by $1+\\frac{p}{100}$.</li><li>Discount by $p$%: multiply by $1-\\frac{p}{100}$.</li></ul><p>An increase followed by an equal discount does not get you back: $100 \\to 120 \\to 96$ with 20%.</p>",
+   "materia": {
+    "in": [
+     [
+      "v",
+      "Amount",
+      80,
+      1,
+      10000
+     ],
+     [
+      "p",
+      "Percentage",
+      25,
+      0,
+      100
+     ]
+    ],
+    "def": [
+     [
+      "parte",
+      "v*p/100"
+     ]
+    ],
+    "eq": "⟨p⟩\\,\\% \\cdot ⟨v⟩=⟨parte⟩",
+    "steps": [
+     "The percentage as a fraction: $⟨p⟩\\,\\%=\\frac{⟨p⟩}{100}=⟨p/100⟩$.",
+     "The part: $⟨p/100⟩\\cdot⟨v⟩=⟨parte⟩$.",
+     "After a $⟨p⟩\\,\\%$ discount it is $⟨v-parte⟩$; after a $⟨p⟩\\,\\%$ increase it is $⟨v+parte⟩$."
+    ],
+    "draw": {
+     "seg": [
+      [
+       "0",
+       "0",
+       "100",
+       "0",
+       3
+      ],
+      [
+       "0",
+       "0.0",
+       "p",
+       "0",
+       0
+      ],
+      [
+       "0",
+       "-1",
+       "0",
+       "1",
+       3
+      ],
+      [
+       "100",
+       "-1",
+       "100",
+       "1",
+       3
+      ],
+      [
+       "p",
+       "-1",
+       "p",
+       "1",
+       0
+      ]
+     ],
+     "pt": [
+      [
+       "p",
+       "0",
+       "⟨p⟩ %"
+      ]
+     ],
+     "view": [
+      "-8",
+      "108",
+      "-10",
+      "10"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "p",
+        1,
+        9
+       ],
+       [
+        "k",
+        2,
+        30
+       ]
+      ],
+      "def": [
+       [
+        "pc",
+        "p*10"
+       ],
+       [
+        "v",
+        "k*10"
+       ]
+      ],
+      "q": "What is $⟨pc⟩\\,\\%$ of $⟨v⟩$?",
+      "a": "$⟨v*pc/100⟩$",
+      "w": [
+       "$⟨v-pc⟩$",
+       "$⟨v*pc/10⟩$",
+       "$⟨pc+k⟩$",
+       "$⟨v-v*pc/100⟩$",
+       "$⟨v*pc/100+10⟩$"
+      ],
+      "why": "$\\frac{⟨pc⟩}{100}\\cdot⟨v⟩=⟨v*pc/100⟩$."
+     },
+     {
+      "v": [
+       [
+        "p",
+        1,
+        7
+       ],
+       [
+        "k",
+        2,
+        20
+       ]
+      ],
+      "def": [
+       [
+        "pc",
+        "p*10"
+       ],
+       [
+        "v",
+        "k*20"
+       ]
+      ],
+      "q": "An item costing €$⟨v⟩$ has $⟨pc⟩\\,\\%$ off. How much do you pay?",
+      "a": "$⟨v-v*pc/100⟩$ €",
+      "w": [
+       "$⟨v*pc/100⟩$ €",
+       "$⟨v-pc⟩$ €",
+       "$⟨v+v*pc/100⟩$ €",
+       "$⟨v-v*pc/100+10⟩$ €"
+      ],
+      "why": "You pay $⟨100-pc⟩\\,\\%$ of the price."
+     },
+     {
+      "v": [
+       [
+        "p",
+        1,
+        9
+       ],
+       [
+        "k",
+        2,
+        12
+       ]
+      ],
+      "def": [
+       [
+        "total",
+        "k*20"
+       ],
+       [
+        "parte",
+        "total*p*5/100"
+       ]
+      ],
+      "q": "In a group of $⟨total⟩$ students, $⟨parte⟩$ wear glasses. What percentage is that?",
+      "a": "$⟨p*5⟩\\,\\%$",
+      "w": [
+       "$⟨parte⟩\\,\\%$",
+       "$⟨100-p*5⟩\\,\\%$",
+       "$⟨p*10⟩\\,\\%$",
+       "$⟨p*5+5⟩\\,\\%$"
+      ],
+      "why": "$\\frac{⟨parte⟩}{⟨total⟩}\\cdot 100=⟨p*5⟩$."
+     }
+    ]
+   },
+   "sym": "%",
+   "thumb": []
+  },
+  {
+   "id": "proporcoes",
+   "group": "Numbers and operations",
+   "title": "Ratios and proportions",
+   "sub": "Rule of three",
+   "intro": "<p>A ratio compares two amounts: 3 glasses of water to 1 of juice. A proportion says two ratios are equal: twice the people need twice the ingredients.</p>",
+   "theory": "<div class=\"teorema\"><h3>Cross-multiplication</h3><p>In a proportion, the cross products are equal.</p><p>$\\frac{a}{b}=\\frac{c}{d} \\iff a\\cdot d=b\\cdot c$</p></div><h3>Direct and inverse</h3><ul><li>Direct: $y=kx$; if one doubles, so does the other.</li><li>Inverse: $x\\cdot y=k$; if one doubles, the other halves.</li></ul>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      3,
+      1,
+      100
+     ],
+     [
+      "b",
+      "b",
+      12,
+      1,
+      1000
+     ],
+     [
+      "c",
+      "c",
+      5,
+      1,
+      100
+     ]
+    ],
+    "def": [
+     [
+      "x",
+      "b*c/a"
+     ]
+    ],
+    "eq": "\\frac{⟨a⟩}{⟨b⟩}=\\frac{⟨c⟩}{x} \\;\\Rightarrow\\; x=⟨x⟩",
+    "steps": [
+     "If $⟨a⟩$ correspond to $⟨b⟩$, what do $⟨c⟩$ correspond to?",
+     "Cross-multiply: $⟨a⟩\\cdot x=⟨b⟩\\cdot⟨c⟩=⟨b*c⟩$.",
+     "So $x=\\frac{⟨b*c⟩}{⟨a⟩}=⟨x⟩$ (direct proportion).",
+     "If it were inverse: $x=\\frac{⟨a⟩\\cdot⟨b⟩}{⟨c⟩}=⟨a*b/c⟩$."
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "n",
+        2,
+        6
+       ],
+       [
+        "p",
+        2,
+        9
+       ],
+       [
+        "m",
+        7,
+        12
+       ]
+      ],
+      "def": [
+       [
+        "b",
+        "n*p"
+       ]
+      ],
+      "q": "$⟨n⟩$ notebooks cost €$⟨b⟩$. How much do $⟨m⟩$ cost?",
+      "a": "$⟨m*p⟩$ €",
+      "w": [
+       "$⟨b+m-n⟩$ €",
+       "$⟨m*b⟩$ €",
+       "$⟨m*p+p⟩$ €",
+       "$⟨m*p-n⟩$ €"
+      ],
+      "why": "Each costs €$⟨p⟩$, so $⟨m⟩\\cdot⟨p⟩$."
+     },
+     {
+      "v": [
+       [
+        "t",
+        2,
+        6
+       ],
+       [
+        "d",
+        3,
+        8
+       ],
+       [
+        "k",
+        2,
+        4
+       ]
+      ],
+      "def": [
+       [
+        "total",
+        "t*d*k"
+       ],
+       [
+        "novo",
+        "t*k"
+       ]
+      ],
+      "q": "$⟨t⟩$ painters paint a wall in $⟨d*k⟩$ hours. How long would $⟨novo⟩$ painters take at the same rate?",
+      "a": "$⟨d⟩$ h",
+      "w": [
+       "$⟨d*k*k⟩$ h",
+       "$⟨d*k⟩$ h",
+       "$⟨d*k-k⟩$ h",
+       "$⟨d+1⟩$ h",
+       "$⟨d*2⟩$ h"
+      ],
+      "why": "Inverse proportion: the job is $⟨total⟩$ painter-hours, divided by $⟨novo⟩$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        7
+       ],
+       [
+        "b",
+        2,
+        7
+       ],
+       [
+        "k",
+        2,
+        9
+       ]
+      ],
+      "if": "a!=b",
+      "q": "If $\\frac{⟨a⟩}{⟨b⟩}=\\frac{⟨a*k⟩}{x}$, what is $x$?",
+      "a": "$⟨b*k⟩$",
+      "w": [
+       "$⟨a*k⟩$",
+       "$⟨b+k⟩$",
+       "$⟨b*k+a⟩$",
+       "$⟨a*b⟩$",
+       "$⟨b*k-b⟩$"
+      ],
+      "why": "The numerator was multiplied by $⟨k⟩$; so is the denominator."
+     }
+    ]
+   },
+   "sym": "∝",
+   "thumb": []
+  },
+  {
+   "id": "potencias",
+   "group": "Numbers and operations",
+   "title": "Powers and roots",
+   "sub": "Rules and scientific notation",
+   "intro": "<p>A power is repeated multiplication: $2^5=2\\cdot2\\cdot2\\cdot2\\cdot2=32$. The square root goes the other way: $\\sqrt{49}=7$ because $7^2=49$.</p>",
+   "theory": "<h3>Rules of powers</h3><ul><li>$a^m\\cdot a^n=a^{m+n}$</li><li>$a^m : a^n=a^{m-n}\\quad(a\\ne0)$</li><li>$(a^m)^n=a^{mn}$</li><li>$(a\\cdot b)^n=a^n\\cdot b^n$</li><li>$a^0=1,\\quad a^{-n}=\\frac{1}{a^n}\\quad(a\\ne0)$</li></ul><div class=\"teorema\"><h3>Roots</h3><p>For $a,b\\ge0$, the root of a product is the product of the roots; the root of a sum is not the sum of the roots.</p><p>$\\sqrt{ab}=\\sqrt a\\,\\sqrt b \\qquad \\sqrt{9+16}=5\\ne 3+4$</p></div><p>Scientific notation: $45\\,000=4.5\\cdot10^4$.</p>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      3,
+      -10,
+      10
+     ],
+     [
+      "m",
+      "m",
+      4,
+      0,
+      6
+     ],
+     [
+      "n",
+      "n",
+      2,
+      0,
+      6
+     ]
+    ],
+    "check": [
+     [
+      "a!=0 || m>0",
+      "$0^0$ is undefined."
+     ],
+     [
+      "a!=0 || n>0",
+      "$0^0$ is undefined."
+     ]
+    ],
+    "eq": "(⟨a⟩)^{⟨m⟩}=⟨a^m⟩",
+    "steps": [
+     "$(⟨a⟩)^{⟨m⟩}=⟨a^m⟩$ and $(⟨a⟩)^{⟨n⟩}=⟨a^n⟩$.",
+     "Product: add the exponents, $(⟨a⟩)^{⟨m+n⟩}=⟨a^(m+n)⟩$.",
+     "Power of a power: multiply them, $(⟨a⟩)^{⟨m*n⟩}$.",
+     "Root: $\\sqrt{(⟨a⟩)^2}=⟨abs(a)⟩$, the absolute value."
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ],
+       [
+        "m",
+        2,
+        7
+       ],
+       [
+        "n",
+        2,
+        7
+       ]
+      ],
+      "q": "$⟨a⟩^{⟨m⟩}\\cdot ⟨a⟩^{⟨n⟩}$ equals…",
+      "a": "$⟨a⟩^{⟨m+n⟩}$",
+      "w": [
+       "$⟨a⟩^{⟨m*n⟩}$",
+       "$⟨a*a⟩^{⟨m+n⟩}$",
+       "$⟨a*a⟩^{⟨m*n⟩}$",
+       "$⟨a⟩^{⟨m+n+1⟩}$"
+      ],
+      "why": "With the same base, add the exponents."
+     },
+     {
+      "v": [
+       [
+        "a",
+        4,
+        15
+       ]
+      ],
+      "q": "What is $\\sqrt{⟨a*a⟩}$?",
+      "a": "$⟨a⟩$",
+      "w": [
+       "$⟨a*a/2⟩$",
+       "$⟨a+1⟩$",
+       "$⟨a-1⟩$",
+       "$⟨a*2⟩$"
+      ],
+      "why": "$⟨a⟩^2=⟨a*a⟩$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ],
+       [
+        "n",
+        2,
+        3
+       ]
+      ],
+      "q": "What is $⟨a⟩^{-⟨n⟩}$?",
+      "a": "$⟨fr(1,a^n)⟩$",
+      "w": [
+       "$⟨-a^n⟩$",
+       "$⟨-a*n⟩$",
+       "$⟨fr(1,a*n)⟩$",
+       "$⟨fr(-1,a^n)⟩$",
+       "$⟨a^n⟩$"
+      ],
+      "why": "A negative exponent inverts: $\\frac{1}{⟨a⟩^{⟨n⟩}}$."
+     },
+     {
+      "v": [
+       [
+        "d",
+        11,
+        99
+       ],
+       [
+        "k",
+        3,
+        6
+       ]
+      ],
+      "if": "d%10!=0",
+      "q": "In scientific notation, $⟨d*10^(k-1)⟩$ is…",
+      "a": "$⟨d/10⟩\\cdot 10^{⟨k⟩}$",
+      "w": [
+       "$⟨d/10⟩\\cdot 10^{⟨k-1⟩}$",
+       "$⟨d/10⟩\\cdot 10^{⟨k+1⟩}$",
+       "$⟨d⟩\\cdot 10^{⟨k⟩}$",
+       "$⟨d/100⟩\\cdot 10^{⟨k⟩}$"
+      ],
+      "why": "The decimal point moves $⟨k⟩$ places."
+     }
+    ]
+   },
+   "sym": "aⁿ",
+   "thumb": []
+  },
+  {
+   "id": "equacoes",
+   "group": "Equations and algebra",
+   "title": "Linear equations",
+   "sub": "Finding the hidden number",
+   "intro": "<p>An equation is a balanced scale with an unknown weight, $x$. Whatever you do to one side you must do to the other, until $x$ is left alone.</p><div class=\"formula\">$3x+5=17 \\;\\Rightarrow\\; 3x=12 \\;\\Rightarrow\\; x=4$</div>",
+   "theory": "<h3>Solving</h3><ol><li>Remove brackets and denominators.</li><li>Move the terms with $x$ to one side and the numbers to the other, changing their sign.</li><li>Collect like terms.</li><li>Divide by the coefficient of $x$.</li></ol><div class=\"teorema\"><h3>Number of solutions</h3><p>$ax=b$ has one solution if $a\\ne0$. If $a=0$, there is none when $b\\ne0$ and infinitely many when $b=0$.</p></div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      3,
+      -12,
+      12
+     ],
+     [
+      "b",
+      "b",
+      5,
+      -30,
+      30
+     ],
+     [
+      "c",
+      "c",
+      1,
+      -12,
+      12
+     ],
+     [
+      "d",
+      "d",
+      17,
+      -30,
+      30
+     ]
+    ],
+    "def": [
+     [
+      "k",
+      "a-c"
+     ],
+     [
+      "n",
+      "d-b"
+     ]
+    ],
+    "check": [
+     [
+      "a!=c",
+      "With $a=c$ the $x$ disappears: there is no solution or infinitely many."
+     ]
+    ],
+    "eq": "(⟨a⟩)x+(⟨b⟩)=(⟨c⟩)x+(⟨d⟩)",
+    "steps": [
+     "Terms with $x$ on the left, numbers on the right: $(⟨a⟩)x-(⟨c⟩)x=⟨d⟩-(⟨b⟩)$.",
+     "Collect: $(⟨k⟩)x=⟨n⟩$.",
+     "Divide by $⟨k⟩$: $x=⟨fr(n,k)⟩$.",
+     "On the graph, it is where the two lines cross."
+    ],
+    "draw": {
+     "fn": [
+      "a*x+b",
+      "c*x+d"
+     ],
+     "pt": [
+      [
+       "n/k",
+       "a*n/k+b",
+       "x = ⟨n/k⟩"
+      ]
+     ],
+     "view": [
+      "n/k-12",
+      "n/k+12",
+      "a*n/k+b-12",
+      "a*n/k+b+12"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ],
+       [
+        "x",
+        -9,
+        9
+       ],
+       [
+        "b",
+        1,
+        20
+       ]
+      ],
+      "def": [
+       [
+        "c",
+        "a*x+b"
+       ]
+      ],
+      "q": "Solve $⟨a⟩x+⟨b⟩=⟨c⟩$.",
+      "a": "$x=⟨x⟩$",
+      "w": [
+       "$x=⟨-x⟩$",
+       "$x=⟨fr(c+b,a)⟩$",
+       "$x=⟨c-b⟩$",
+       "$x=⟨x+1⟩$",
+       "$x=⟨x-2⟩$"
+      ],
+      "why": "$⟨a⟩x=⟨c-b⟩$, so $x=⟨x⟩$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        6
+       ],
+       [
+        "x",
+        1,
+        9
+       ],
+       [
+        "b",
+        1,
+        9
+       ]
+      ],
+      "def": [
+       [
+        "c",
+        "a*(x+b)"
+       ]
+      ],
+      "q": "Solve $⟨a⟩(x+⟨b⟩)=⟨c⟩$.",
+      "a": "$x=⟨x⟩$",
+      "w": [
+       "$x=⟨fr(c-b,a)⟩$",
+       "$x=⟨x+b⟩$",
+       "$x=⟨c-a-b⟩$",
+       "$x=⟨x+2⟩$",
+       "$x=⟨-x⟩$"
+      ],
+      "why": "First $x+⟨b⟩=⟨c/a⟩$."
+     },
+     {
+      "v": [
+       [
+        "x",
+        5,
+        30
+       ],
+       [
+        "k",
+        3,
+        15
+       ]
+      ],
+      "def": [
+       [
+        "t",
+        "2*x+k"
+       ]
+      ],
+      "q": "Twice a number plus $⟨k⟩$ is $⟨t⟩$. What is the number?",
+      "a": "$⟨x⟩$",
+      "w": [
+       "$⟨t-k⟩$",
+       "$⟨fr(t+k,2)⟩$",
+       "$⟨x+k⟩$",
+       "$⟨x+1⟩$"
+      ],
+      "why": "$2x+⟨k⟩=⟨t⟩$."
+     }
+    ]
+   },
+   "sym": "x=",
+   "thumb": []
+  },
+  {
+   "id": "sistemas",
+   "group": "Equations and algebra",
+   "title": "Simultaneous equations",
+   "sub": "Two conditions, two unknowns",
+   "intro": "<p>With two unknowns, one equation is not enough. A system joins two conditions and looks for the pair $(x,y)$ that satisfies both: on the graph, where the lines cross.</p>",
+   "theory": "<h3>Methods</h3><ul><li>Substitution: solve one equation for one unknown and substitute into the other.</li><li>Elimination: add the equations, after multiplying them, to remove one unknown.</li></ul><div class=\"teorema\"><h3>Types</h3><p>Crossing lines: one solution. Parallel: none. Coincident: infinitely many.</p></div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      1,
+      -10,
+      10
+     ],
+     [
+      "b",
+      "b",
+      1,
+      -10,
+      10
+     ],
+     [
+      "e",
+      "e",
+      10,
+      -40,
+      40
+     ],
+     [
+      "c",
+      "c",
+      1,
+      -10,
+      10
+     ],
+     [
+      "d",
+      "d",
+      -1,
+      -10,
+      10
+     ],
+     [
+      "f",
+      "f",
+      2,
+      -40,
+      40
+     ]
+    ],
+    "def": [
+     [
+      "det",
+      "a*d-b*c"
+     ],
+     [
+      "x",
+      "det!=0 ? (e*d-b*f)/det : 0"
+     ],
+     [
+      "y",
+      "det!=0 ? (a*f-e*c)/det : 0"
+     ]
+    ],
+    "check": [
+     [
+      "det!=0",
+      "The lines are parallel or coincide: there is no single solution."
+     ],
+     [
+      "b!=0 && d!=0",
+      "To draw the lines, $b$ and $d$ cannot be zero."
+     ]
+    ],
+    "eq": "\\begin{cases}(⟨a⟩)x+(⟨b⟩)y=⟨e⟩\\\\(⟨c⟩)x+(⟨d⟩)y=⟨f⟩\\end{cases}",
+    "steps": [
+     "To remove $y$, multiply the first by $⟨d⟩$ and the second by $⟨b⟩$ and subtract.",
+     "This gives $(⟨det⟩)x=⟨e*d-b*f⟩$, so $x=⟨fr(e*d-b*f,det)⟩$.",
+     "Substituting, $y=⟨fr(a*f-e*c,det)⟩$."
+    ],
+    "draw": {
+     "fn": [
+      "(e-a*x)/b",
+      "(f-c*x)/d"
+     ],
+     "pt": [
+      [
+       "x",
+       "y",
+       "(⟨x⟩; ⟨y⟩)"
+      ]
+     ],
+     "view": [
+      "x-12",
+      "x+12",
+      "y-12",
+      "y+12"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "x",
+        1,
+        12
+       ],
+       [
+        "y",
+        1,
+        12
+       ]
+      ],
+      "if": "x>y",
+      "def": [
+       [
+        "s",
+        "x+y"
+       ],
+       [
+        "t",
+        "x-y"
+       ]
+      ],
+      "q": "Two numbers add up to $⟨s⟩$ and differ by $⟨t⟩$. What are they?",
+      "a": "$⟨x⟩,\\ ⟨y⟩$",
+      "w": [
+       "$⟨s⟩,\\ ⟨t⟩$",
+       "$⟨x+1⟩,\\ ⟨y-1⟩$",
+       "$⟨x+1⟩,\\ ⟨y+1⟩$",
+       "$⟨x-1⟩,\\ ⟨y+1⟩$"
+      ],
+      "why": "Adding: $2x=⟨s+t⟩$."
+     },
+     {
+      "v": [
+       [
+        "x",
+        2,
+        9
+       ],
+       [
+        "y",
+        1,
+        9
+       ],
+       [
+        "k",
+        2,
+        5
+       ]
+      ],
+      "def": [
+       [
+        "s",
+        "k*x+y"
+       ],
+       [
+        "t",
+        "x+y"
+       ]
+      ],
+      "q": "In the system $⟨k⟩x+y=⟨s⟩$ and $x+y=⟨t⟩$, what is $x$?",
+      "a": "$⟨x⟩$",
+      "w": [
+       "$⟨y⟩$",
+       "$⟨s-t⟩$",
+       "$⟨t⟩$",
+       "$⟨x+1⟩$",
+       "$⟨x-1⟩$"
+      ],
+      "why": "Subtracting the equations: $⟨k-1⟩x=⟨s-t⟩$."
+     },
+     {
+      "v": [
+       [
+        "g",
+        3,
+        12
+       ],
+       [
+        "c",
+        3,
+        12
+       ]
+      ],
+      "def": [
+       [
+        "n",
+        "g+c"
+       ],
+       [
+        "p",
+        "2*g+4*c"
+       ]
+      ],
+      "q": "A farm has $⟨n⟩$ animals, hens and rabbits, with $⟨p⟩$ legs. How many rabbits are there?",
+      "a": "$⟨c⟩$",
+      "w": [
+       "$⟨g+c-c⟩$",
+       "$⟨c+1⟩$",
+       "$⟨c-1⟩$",
+       "$⟨c+2⟩$",
+       "$⟨fr(p,4)⟩$"
+      ],
+      "why": "$g+c=⟨n⟩$ and $2g+4c=⟨p⟩$."
+     }
+    ]
+   },
+   "sym": "{ }",
+   "thumb": []
+  },
+  {
+   "id": "inequacoes",
+   "group": "Equations and algebra",
+   "title": "Inequalities",
+   "sub": "Solutions as intervals",
+   "intro": "<p>An inequality does not ask “when is it equal?” but “when is it greater?” or “smaller?”. The answer is usually a whole interval of numbers.</p>",
+   "theory": "<div class=\"teorema\"><h3>Key rule</h3><p>When you multiply or divide both sides by a negative number, the inequality sign flips.</p><p>$-2x<6 \\iff x>-3$</p></div><p>An open interval $(a,b)$ leaves out the endpoints; a closed one $[a,b]$ includes them.</p>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      -2,
+      -12,
+      12
+     ],
+     [
+      "b",
+      "b",
+      4,
+      -30,
+      30
+     ],
+     [
+      "c",
+      "c",
+      10,
+      -30,
+      30
+     ]
+    ],
+    "def": [
+     [
+      "r",
+      "a!=0 ? (c-b)/a : 0"
+     ],
+     [
+      "s",
+      "a>0 ? '<' : '>'"
+     ]
+    ],
+    "check": [
+     [
+      "a!=0",
+      "With $a=0$ there is no $x$ to isolate."
+     ]
+    ],
+    "eq": "(⟨a⟩)x+(⟨b⟩)<⟨c⟩",
+    "steps": [
+     "Move $⟨b⟩$ across: $(⟨a⟩)x<⟨c-b⟩$.",
+     "Divide by $⟨a⟩$ (if negative, the sign flips): $x⟨s⟩⟨fr(c-b,a)⟩$.",
+     "On the graph: where the line is below the horizontal one."
+    ],
+    "draw": {
+     "fn": [
+      "a*x+b",
+      "c"
+     ],
+     "pt": [
+      [
+       "r",
+       "c",
+       "x = ⟨r⟩"
+      ]
+     ],
+     "view": [
+      "r-12",
+      "r+12",
+      "c-12",
+      "c+12"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ],
+       [
+        "x",
+        -8,
+        8
+       ],
+       [
+        "b",
+        1,
+        12
+       ]
+      ],
+      "def": [
+       [
+        "c",
+        "b-a*x"
+       ]
+      ],
+      "q": "Solve $-⟨a⟩x+⟨b⟩<⟨c⟩$.",
+      "a": "$x>⟨x⟩$",
+      "w": [
+       "$x<⟨x⟩$",
+       "$x>⟨-x⟩$",
+       "$x<⟨-x⟩$",
+       "$x>⟨x+1⟩$"
+      ],
+      "why": "Dividing by $-⟨a⟩$ flips the sign."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ],
+       [
+        "x",
+        -8,
+        8
+       ],
+       [
+        "b",
+        1,
+        12
+       ]
+      ],
+      "def": [
+       [
+        "c",
+        "a*x+b"
+       ]
+      ],
+      "q": "Solve $⟨a⟩x+⟨b⟩\\ge ⟨c⟩$.",
+      "a": "$x\\ge ⟨x⟩$",
+      "w": [
+       "$x\\le ⟨x⟩$",
+       "$x\\ge ⟨-x⟩$",
+       "$x> ⟨c-b⟩$",
+       "$x\\ge ⟨x+1⟩$"
+      ],
+      "why": "$⟨a⟩x\\ge ⟨c-b⟩$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        -9,
+        3
+       ],
+       [
+        "n",
+        3,
+        8
+       ]
+      ],
+      "def": [
+       [
+        "b",
+        "a+n"
+       ]
+      ],
+      "q": "How many integers are in the interval $[⟨a⟩,\\,⟨b⟩)$?",
+      "a": "$⟨n⟩$",
+      "w": [
+       "$⟨n+1⟩$",
+       "$⟨n-1⟩$",
+       "$⟨n+2⟩$",
+       "$⟨b⟩$"
+      ],
+      "why": "$⟨a⟩$ counts but $⟨b⟩$ does not."
+     }
+    ]
+   },
+   "sym": "≤",
+   "thumb": []
+  },
+  {
+   "id": "notaveis",
+   "group": "Equations and algebra",
+   "title": "Special products and factorising",
+   "sub": "Expanding and going back",
+   "intro": "<p>Three products come up so often that it pays to know them by heart. Read backwards, they let you factorise, that is, write a sum as a product.</p>",
+   "theory": "<div class=\"formula\">$(a+b)^2=a^2+2ab+b^2$</div><div class=\"formula\">$(a-b)^2=a^2-2ab+b^2$</div><div class=\"formula\">$(a+b)(a-b)=a^2-b^2$</div><div class=\"teorema\"><h3>Factorising</h3><p>Look for a common factor first; then check for a special product. A product is zero when one of its factors is zero.</p></div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      3,
+      1,
+      20
+     ],
+     [
+      "b",
+      "b",
+      2,
+      1,
+      20
+     ]
+    ],
+    "def": [],
+    "eq": "(x+⟨b⟩)^2=x^2+⟨2*b⟩x+⟨b*b⟩",
+    "steps": [
+     "Square of a sum: $(⟨a⟩x+⟨b⟩)^2=⟨a*a⟩x^2+⟨2*a*b⟩x+⟨b*b⟩$.",
+     "Square of a difference: $(⟨a⟩x-⟨b⟩)^2=⟨a*a⟩x^2-⟨2*a*b⟩x+⟨b*b⟩$.",
+     "Difference of squares: $(⟨a⟩x+⟨b⟩)(⟨a⟩x-⟨b⟩)=⟨a*a⟩x^2-⟨b*b⟩$."
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "b",
+        2,
+        12
+       ]
+      ],
+      "q": "$(x+⟨b⟩)^2$ equals…",
+      "a": "$x^2+⟨2*b⟩x+⟨b*b⟩$",
+      "w": [
+       "$x^2+⟨b*b⟩$",
+       "$x^2+⟨b⟩x+⟨b*b⟩$",
+       "$x^2+⟨2*b⟩x+⟨2*b⟩$",
+       "$x^2-⟨2*b⟩x+⟨b*b⟩$"
+      ],
+      "why": "Do not forget the double product, $2\\cdot x\\cdot ⟨b⟩$."
+     },
+     {
+      "v": [
+       [
+        "b",
+        2,
+        12
+       ]
+      ],
+      "q": "Factorise $x^2-⟨b*b⟩$.",
+      "a": "$(x+⟨b⟩)(x-⟨b⟩)$",
+      "w": [
+       "$(x-⟨b⟩)^2$",
+       "$(x+⟨b⟩)^2$",
+       "$x(x-⟨b*b⟩)$",
+       "$(x+⟨b*b⟩)(x-1)$"
+      ],
+      "why": "It is a difference of squares."
+     },
+     {
+      "v": [
+       [
+        "p",
+        1,
+        8
+       ],
+       [
+        "q",
+        1,
+        8
+       ]
+      ],
+      "if": "p<q",
+      "q": "What are the solutions of $(x-⟨p⟩)(x-⟨q⟩)=0$?",
+      "a": "$x=⟨p⟩ \\lor x=⟨q⟩$",
+      "w": [
+       "$x=-⟨p⟩ \\lor x=-⟨q⟩$",
+       "$x=⟨p*q⟩$",
+       "$x=⟨p+q⟩$",
+       "$x=-⟨p⟩ \\lor x=⟨q⟩$"
+      ],
+      "why": "Either factor can be zero."
+     }
+    ]
+   },
+   "sym": "(a+b)²",
+   "thumb": []
+  },
+  {
+   "id": "conjuntos",
+   "group": "Equations and algebra",
+   "title": "Sets and intervals",
+   "sub": "Union, intersection and kinds of number",
+   "intro": "<p>A set is a collection of elements. Numbers are organised into larger and larger sets: natural, integer, rational and real.</p><div class=\"formula\">$\\mathbb{N}\\subset\\mathbb{Z}\\subset\\mathbb{Q}\\subset\\mathbb{R}$</div>",
+   "theory": "<h3>Operations</h3><ul><li>$A\\cup B$ (union): in $A$ or in $B$.</li><li>$A\\cap B$ (intersection): in both.</li><li>$A\\setminus B$ (difference): in $A$ but not in $B$.</li></ul><div class=\"formula\">$\\#(A\\cup B)=\\#A+\\#B-\\#(A\\cap B)$</div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      1,
+      -20,
+      20
+     ],
+     [
+      "b",
+      "b",
+      7,
+      -20,
+      20
+     ],
+     [
+      "c",
+      "c",
+      4,
+      -20,
+      20
+     ],
+     [
+      "d",
+      "d",
+      10,
+      -20,
+      20
+     ]
+    ],
+    "def": [
+     [
+      "l",
+      "max(a,c)"
+     ],
+     [
+      "r",
+      "min(b,d)"
+     ]
+    ],
+    "check": [
+     [
+      "a<b && c<d",
+      "In each interval the first endpoint must be smaller."
+     ]
+    ],
+    "eq": "A=[⟨a⟩;\\,⟨b⟩] \\qquad B=[⟨c⟩;\\,⟨d⟩]",
+    "steps": [
+     "Intersection: ⟨l<=r ? 'what both share goes from ' : 'the intervals do not meet. '⟩⟨l<=r ? l : ''⟩⟨l<=r ? ' to ' : ''⟩⟨l<=r ? r : ''⟩.",
+     "Union: everything in one or the other; the extremes are $⟨min(a,c)⟩$ and $⟨max(b,d)⟩$.",
+     "Lengths: $A$ is $⟨b-a⟩$ long, $B$ is $⟨d-c⟩$ and the common part $⟨max(0,r-l)⟩$."
+    ],
+    "draw": {
+     "seg": [
+      [
+       "a",
+       "2",
+       "b",
+       "2",
+       0
+      ],
+      [
+       "a",
+       "1.5",
+       "a",
+       "2.5",
+       0
+      ],
+      [
+       "b",
+       "1.5",
+       "b",
+       "2.5",
+       0
+      ],
+      [
+       "c",
+       "-1",
+       "d",
+       "-1",
+       1
+      ],
+      [
+       "c",
+       "-1.5",
+       "c",
+       "-0.5",
+       1
+      ],
+      [
+       "d",
+       "-1.5",
+       "d",
+       "-0.5",
+       1
+      ]
+     ],
+     "pt": [
+      [
+       "a",
+       "2",
+       "A"
+      ],
+      [
+       "c",
+       "-1",
+       "B"
+      ]
+     ],
+     "view": [
+      "min(a,c)-3",
+      "max(b,d)+3",
+      "-6",
+      "6"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        -8,
+        0
+       ],
+       [
+        "c",
+        1,
+        4
+       ],
+       [
+        "b",
+        5,
+        8
+       ],
+       [
+        "d",
+        9,
+        12
+       ]
+      ],
+      "q": "What is $[⟨a⟩,⟨b⟩]\\cap[⟨c⟩,⟨d⟩]$?",
+      "a": "$[⟨c⟩;\\,⟨b⟩]$",
+      "w": [
+       "$[⟨a⟩;\\,⟨d⟩]$",
+       "$[⟨a⟩;\\,⟨c⟩]$",
+       "$[⟨b⟩;\\,⟨d⟩]$",
+       "$\\emptyset$"
+      ],
+      "why": "Only what is in both intervals."
+     },
+     {
+      "v": [
+       [
+        "a",
+        8,
+        30
+       ],
+       [
+        "b",
+        8,
+        30
+       ],
+       [
+        "c",
+        2,
+        7
+       ]
+      ],
+      "def": [
+       [
+        "u",
+        "a+b-c"
+       ]
+      ],
+      "q": "In a class, $⟨a⟩$ play football, $⟨b⟩$ play basketball and $⟨c⟩$ play both. How many play at least one?",
+      "a": "$⟨u⟩$",
+      "w": [
+       "$⟨a+b⟩$",
+       "$⟨a+b+c⟩$",
+       "$⟨u-c⟩$",
+       "$⟨c⟩$"
+      ],
+      "why": "Those who play both were counted twice: $⟨a⟩+⟨b⟩-⟨c⟩$."
+     },
+     {
+      "v": [
+       [
+        "n",
+        2,
+        30
+       ]
+      ],
+      "def": [
+       [
+        "k",
+        "n*n+1"
+       ]
+      ],
+      "q": "Which is the smallest of these sets containing $-⟨n⟩$?",
+      "a": "$\\mathbb{Z}$",
+      "w": [
+       "$\\mathbb{N}$",
+       "$\\mathbb{Q}$",
+       "$\\mathbb{R}$"
+      ],
+      "why": "It is a negative integer: not natural."
+     }
+    ]
+   },
+   "sym": "A∪B",
+   "thumb": []
+  },
+  {
+   "id": "juros",
+   "group": "Equations and algebra",
+   "title": "Simple and compound interest",
+   "sub": "How money grows",
+   "intro": "<p>Interest is the price of using money for a time. Simple interest is always worked out on the starting amount; compound interest also on the interest already earned.</p>",
+   "theory": "<div class=\"teorema\"><h3>Formulas</h3><p>$C$ is the starting amount, $i$ the rate per period as a decimal and $n$ the number of periods.</p><p>$M_{s}=C(1+in) \\qquad M_{c}=C(1+i)^n$</p></div><p>Simple interest grows like a linear function; compound interest like an exponential one.</p>",
+   "materia": {
+    "in": [
+     [
+      "c",
+      "C",
+      1000,
+      100,
+      10000,
+      100
+     ],
+     [
+      "t",
+      "Rate (%)",
+      5,
+      1,
+      20
+     ],
+     [
+      "n",
+      "n",
+      10,
+      1,
+      30
+     ]
+    ],
+    "def": [
+     [
+      "i",
+      "t/100"
+     ],
+     [
+      "s",
+      "c*(1+i*n)"
+     ],
+     [
+      "m",
+      "c*(1+i)^n"
+     ]
+    ],
+    "eq": "M_s=⟨s⟩ \\qquad M_c=⟨round(m*100)/100⟩",
+    "steps": [
+     "Simple interest: $⟨c⟩\\cdot(1+⟨i⟩\\cdot⟨n⟩)=⟨s⟩$.",
+     "Compound interest: $⟨c⟩\\cdot(1+⟨i⟩)^{⟨n⟩}=⟨round(m*100)/100⟩$.",
+     "The difference, $⟨round((m-s)*100)/100⟩$, is interest on interest."
+    ],
+    "draw": {
+     "fn": [
+      "c*(1+i*x)",
+      "c*(1+i)^x"
+     ],
+     "pt": [
+      [
+       "n",
+       "s",
+       ""
+      ],
+      [
+       "n",
+       "m",
+       ""
+      ]
+     ],
+     "view": [
+      "-n*0.1",
+      "n*1.15",
+      "0-m*0.08",
+      "m*1.15"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "k",
+        1,
+        20
+       ],
+       [
+        "t",
+        2,
+        9
+       ],
+       [
+        "n",
+        2,
+        6
+       ]
+      ],
+      "def": [
+       [
+        "c",
+        "k*100"
+       ]
+      ],
+      "q": "How much simple interest do €$⟨c⟩$ earn at $⟨t⟩\\,\\%$ a year over $⟨n⟩$ years?",
+      "a": "$⟨k*t*n⟩$ €",
+      "w": [
+       "$⟨k*t⟩$ €",
+       "$⟨c+k*t*n⟩$ €",
+       "$⟨k*t*n*10⟩$ €",
+       "$⟨k*t*(n+1)⟩$ €"
+      ],
+      "why": "$⟨c⟩\\cdot⟨t/100⟩\\cdot⟨n⟩$."
+     },
+     {
+      "v": [
+       [
+        "k",
+        1,
+        9
+       ],
+       [
+        "p",
+        1,
+        3
+       ]
+      ],
+      "def": [
+       [
+        "c",
+        "k*1000"
+       ],
+       [
+        "t",
+        "p*10"
+       ],
+       [
+        "m",
+        "k*(10+p)*(10+p)*10"
+       ]
+      ],
+      "q": "€$⟨c⟩$ at $⟨t⟩\\,\\%$ compound interest a year are worth, after 2 years…",
+      "a": "$⟨m⟩$ €",
+      "w": [
+       "$⟨c+c*t*2/100⟩$ €",
+       "$⟨c+c*t/100⟩$ €",
+       "$⟨m+c*t/100⟩$ €",
+       "$⟨c*2⟩$ €"
+      ],
+      "why": "$⟨c⟩\\cdot ⟨1+t/100⟩^2$."
+     },
+     {
+      "v": [
+       [
+        "k",
+        2,
+        20
+       ],
+       [
+        "t",
+        2,
+        8
+       ]
+      ],
+      "def": [
+       [
+        "c",
+        "k*100"
+       ],
+       [
+        "j",
+        "k*t*3"
+       ]
+      ],
+      "q": "€$⟨c⟩$ earned €$⟨j⟩$ of simple interest in 3 years. What was the yearly rate?",
+      "a": "$⟨t⟩\\,\\%$",
+      "w": [
+       "$⟨t*3⟩\\,\\%$",
+       "$⟨t+1⟩\\,\\%$",
+       "$⟨t*2⟩\\,\\%$",
+       "$⟨t-1⟩\\,\\%$"
+      ],
+      "why": "$⟨j⟩ : 3 = ⟨k*t⟩$ a year, which is $⟨t⟩\\,\\%$ of $⟨c⟩$."
+     }
+    ]
+   },
+   "sym": "€",
+   "thumb": []
+  },
+  {
+   "id": "angulos",
+   "group": "Geometry and measurement",
+   "title": "Angles and triangles",
+   "sub": "Sums that never change",
+   "intro": "<p>An angle measures an opening, in degrees: a full turn is 360°, a half turn 180° and a square corner 90°. In any triangle the three angles together make a half turn.</p><div class=\"formula\">$\\hat A+\\hat B+\\hat C=180^\\circ$</div>",
+   "theory": "<h3>Angle pairs</h3><ul><li>Complementary: add up to 90°.</li><li>Supplementary: add up to 180°.</li><li>Vertically opposite: are equal.</li></ul><div class=\"teorema\"><h3>Kinds of triangle</h3><p>By sides: equilateral, isosceles or scalene. By angles: acute, right or obtuse. Each side is shorter than the sum of the other two.</p></div><p>A convex polygon with $n$ sides has interior angles adding up to $(n-2)\\cdot180^\\circ$.</p>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "A (°)",
+      50,
+      5,
+      170
+     ],
+     [
+      "b",
+      "B (°)",
+      60,
+      5,
+      170
+     ]
+    ],
+    "def": [
+     [
+      "c",
+      "180-a-b"
+     ],
+     [
+      "ac",
+      "c>0 ? 10*sin(b)/sin(c) : 0"
+     ],
+     [
+      "x",
+      "ac*cos(a)"
+     ],
+     [
+      "y",
+      "ac*sin(a)"
+     ]
+    ],
+    "check": [
+     [
+      "a+b<180",
+      "$A+B$ must be less than 180°."
+     ]
+    ],
+    "eq": "\\hat C=180^\\circ-⟨a⟩^\\circ-⟨b⟩^\\circ=⟨c⟩^\\circ",
+    "steps": [
+     "The third angle: $180-⟨a⟩-⟨b⟩=⟨c⟩$ degrees.",
+     "By its angles the triangle is ⟨max(a,max(b,c))>90 ? 'obtuse' : max(a,max(b,c))==90 ? 'right' : 'acute'⟩.",
+     "The exterior angle at C is $⟨a⟩+⟨b⟩=⟨a+b⟩$ degrees."
+    ],
+    "draw": {
+     "square": 1,
+     "seg": [
+      [
+       "0",
+       "0",
+       "10",
+       "0",
+       1
+      ],
+      [
+       "10",
+       "0",
+       "x",
+       "y",
+       1
+      ],
+      [
+       "x",
+       "y",
+       "0",
+       "0",
+       1
+      ]
+     ],
+     "pt": [
+      [
+       "0",
+       "0",
+       "A = ⟨a⟩°"
+      ],
+      [
+       "10",
+       "0",
+       "B = ⟨b⟩°"
+      ],
+      [
+       "x",
+       "y",
+       "C = ⟨c⟩°"
+      ]
+     ],
+     "view": [
+      "min(0,x)-2",
+      "max(10,x)+2",
+      "0-1.5",
+      "y+1.5"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        20,
+        80
+       ],
+       [
+        "b",
+        20,
+        80
+       ]
+      ],
+      "q": "Two angles of a triangle are $⟨a⟩^\\circ$ and $⟨b⟩^\\circ$. What is the third?",
+      "a": "$⟨180-a-b⟩^\\circ$",
+      "w": [
+       "$⟨a+b⟩^\\circ$",
+       "$⟨360-a-b⟩^\\circ$",
+       "$⟨180-a-b+10⟩^\\circ$",
+       "$⟨180-a-b-10⟩^\\circ$"
+      ],
+      "why": "The three add up to 180°."
+     },
+     {
+      "v": [
+       [
+        "a",
+        11,
+        79
+       ]
+      ],
+      "q": "What is the supplement of $⟨a⟩^\\circ$?",
+      "a": "$⟨180-a⟩^\\circ$",
+      "w": [
+       "$⟨90-a⟩^\\circ$",
+       "$⟨360-a⟩^\\circ$",
+       "$⟨a⟩^\\circ$",
+       "$⟨180+a⟩^\\circ$"
+      ],
+      "why": "Supplementary angles add up to 180°."
+     },
+     {
+      "v": [
+       [
+        "n",
+        4,
+        12
+       ]
+      ],
+      "q": "What do the interior angles of a convex polygon with $⟨n⟩$ sides add up to?",
+      "a": "$⟨(n-2)*180⟩^\\circ$",
+      "w": [
+       "$⟨n*180⟩^\\circ$",
+       "$⟨(n-1)*180⟩^\\circ$",
+       "$360^\\circ$",
+       "$⟨n*90⟩^\\circ$",
+       "$⟨(n-3)*180⟩^\\circ$"
+      ],
+      "why": "It splits into $⟨n-2⟩$ triangles."
+     }
+    ]
+   },
+   "sym": "∠",
+   "thumb": []
+  },
+  {
+   "id": "areas",
+   "group": "Geometry and measurement",
+   "title": "Perimeters and areas",
+   "sub": "Outline and surface",
+   "intro": "<p>The perimeter is the length of the outline, like a fence. The area is the surface inside, like floor tiles, and is measured in squares.</p>",
+   "theory": "<div class=\"formula\">$A_{\\text{ret}}=b\\,h \\qquad A_{\\triangle}=\\frac{b\\,h}{2}$</div><div class=\"formula\">$A_{\\text{trap}}=\\frac{(B+b)\\,h}{2} \\qquad A_{\\text{par}}=b\\,h \\qquad A_{\\text{los}}=\\frac{D\\,d}{2}$</div><p>If every length doubles, the perimeter doubles but the area becomes four times as large.</p>",
+   "materia": {
+    "in": [
+     [
+      "b",
+      "Base",
+      8,
+      1,
+      30
+     ],
+     [
+      "h",
+      "Height",
+      5,
+      1,
+      30
+     ],
+     [
+      "c",
+      "Top base",
+      4,
+      1,
+      30
+     ]
+    ],
+    "def": [],
+    "eq": "A_{\\text{ret}}=⟨b*h⟩ \\qquad A_{\\triangle}=⟨b*h/2⟩ \\qquad A_{\\text{trap}}=⟨(b+c)*h/2⟩",
+    "steps": [
+     "Rectangle $⟨b⟩\\times⟨h⟩$: area $⟨b*h⟩$, perimeter $2\\cdot(⟨b⟩+⟨h⟩)=⟨2*(b+h)⟩$.",
+     "Triangle with the same base and height: half of it, $⟨b*h/2⟩$.",
+     "Trapezium (drawn): $\\frac{(⟨b⟩+⟨c⟩)\\cdot⟨h⟩}{2}=⟨(b+c)*h/2⟩$."
+    ],
+    "draw": {
+     "square": 1,
+     "seg": [
+      [
+       "0",
+       "0",
+       "b",
+       "0",
+       1
+      ],
+      [
+       "b",
+       "0",
+       "(b+c)/2",
+       "h",
+       1
+      ],
+      [
+       "(b+c)/2",
+       "h",
+       "(b-c)/2",
+       "h",
+       1
+      ],
+      [
+       "(b-c)/2",
+       "h",
+       "0",
+       "0",
+       1
+      ],
+      [
+       "b/2",
+       "0",
+       "b/2",
+       "h",
+       0
+      ]
+     ],
+     "pt": [
+      [
+       "b/2",
+       "0",
+       "⟨b⟩"
+      ],
+      [
+       "b/2",
+       "h",
+       "⟨c⟩"
+      ],
+      [
+       "b/2",
+       "h/2",
+       "h = ⟨h⟩"
+      ]
+     ],
+     "view": [
+      "min(0,(b-c)/2)-2",
+      "max(b,(b+c)/2)+2",
+      "0-2",
+      "h+2"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "b",
+        3,
+        15
+       ],
+       [
+        "h",
+        3,
+        15
+       ]
+      ],
+      "q": "What is the area of a triangle with base $⟨2*b⟩$ and height $⟨h⟩$?",
+      "a": "$⟨b*h⟩$",
+      "w": [
+       "$⟨2*b*h⟩$",
+       "$⟨2*b+h⟩$",
+       "$⟨b*h/2⟩$",
+       "$⟨b*h+h⟩$"
+      ],
+      "why": "$\\frac{⟨2*b⟩\\cdot⟨h⟩}{2}$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        3,
+        20
+       ],
+       [
+        "b",
+        3,
+        20
+       ]
+      ],
+      "if": "a!=b && (a-2)*(b-2)!=4",
+      "q": "A rectangle measures $⟨a⟩$ by $⟨b⟩$. What is its perimeter?",
+      "a": "$⟨2*(a+b)⟩$",
+      "w": [
+       "$⟨a*b⟩$",
+       "$⟨a+b⟩$",
+       "$⟨2*a+b⟩$",
+       "$⟨4*a⟩$",
+       "$⟨2*(a+b)+2⟩$"
+      ],
+      "why": "All four sides: $2\\cdot(⟨a⟩+⟨b⟩)$."
+     },
+     {
+      "v": [
+       [
+        "l",
+        3,
+        15
+       ]
+      ],
+      "q": "If the side of a square of side $⟨l⟩$ is tripled, the new area is…",
+      "a": "$⟨9*l*l⟩$",
+      "w": [
+       "$⟨3*l*l⟩$",
+       "$⟨12*l⟩$",
+       "$⟨6*l*l⟩$",
+       "$⟨l*l⟩$"
+      ],
+      "why": "$(3\\cdot⟨l⟩)^2=9\\cdot⟨l*l⟩$."
+     }
+    ]
+   },
+   "sym": "▱",
+   "thumb": []
+  },
+  {
+   "id": "pitagoras",
+   "group": "Geometry and measurement",
+   "title": "Pythagoras' theorem",
+   "sub": "The sides of a right triangle",
+   "intro": "<p>In a triangle with a right angle, the square built on the longest side, the hypotenuse, has the same area as the squares on the other two sides together.</p><div class=\"formula\">$c^2=a^2+b^2$</div>",
+   "theory": "<h3>Using the theorem</h3><ol><li>Find the hypotenuse: the side opposite the right angle.</li><li>To find it, add the squares of the legs and take the root.</li><li>For a leg, subtract: $a=\\sqrt{c^2-b^2}$.</li></ol><div class=\"teorema\"><h3>Converse</h3><p>If the sides satisfy $c^2=a^2+b^2$, the triangle is right-angled. Well-known triples: 3-4-5, 5-12-13, 8-15-17.</p></div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      3,
+      1,
+      30
+     ],
+     [
+      "b",
+      "b",
+      4,
+      1,
+      30
+     ]
+    ],
+    "def": [
+     [
+      "q",
+      "a*a+b*b"
+     ],
+     [
+      "c",
+      "sqrt(q)"
+     ]
+    ],
+    "eq": "c=\\sqrt{⟨a⟩^2+⟨b⟩^2}=\\sqrt{⟨q⟩}",
+    "steps": [
+     "Squares of the legs: $⟨a⟩^2=⟨a*a⟩$ and $⟨b⟩^2=⟨b*b⟩$.",
+     "Sum: $⟨a*a⟩+⟨b*b⟩=⟨q⟩$.",
+     "Hypotenuse: $c=\\sqrt{⟨q⟩}⟨floor(c)==c ? '=' : '\\approx '⟩⟨c⟩$."
+    ],
+    "draw": {
+     "square": 1,
+     "seg": [
+      [
+       "0",
+       "0",
+       "a",
+       "0",
+       1
+      ],
+      [
+       "a",
+       "0",
+       "0",
+       "b",
+       0
+      ],
+      [
+       "0",
+       "b",
+       "0",
+       "0",
+       2
+      ]
+     ],
+     "pt": [
+      [
+       "a/2",
+       "0",
+       "a = ⟨a⟩"
+      ],
+      [
+       "0",
+       "b/2",
+       "b = ⟨b⟩"
+      ],
+      [
+       "a/2",
+       "b/2",
+       "c = ⟨round(c*100)/100⟩"
+      ]
+     ],
+     "view": [
+      "0-a*0.3-1",
+      "a*1.3+1",
+      "0-b*0.15-1",
+      "b*1.15+1"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "k",
+        1,
+        6
+       ],
+       [
+        "t",
+        0,
+        2
+       ]
+      ],
+      "def": [
+       [
+        "a",
+        "k*(t==0?3:t==1?5:8)"
+       ],
+       [
+        "b",
+        "k*(t==0?4:t==1?12:15)"
+       ],
+       [
+        "c",
+        "k*(t==0?5:t==1?13:17)"
+       ]
+      ],
+      "q": "The legs are $⟨a⟩$ and $⟨b⟩$. How long is the hypotenuse?",
+      "a": "$⟨c⟩$",
+      "w": [
+       "$⟨a+b⟩$",
+       "$⟨c+k⟩$",
+       "$⟨c-k⟩$",
+       "$⟨c+1+k⟩$",
+       "$⟨b+1⟩$"
+      ],
+      "why": "$\\sqrt{⟨a*a⟩+⟨b*b⟩}=\\sqrt{⟨c*c⟩}=⟨c⟩$."
+     },
+     {
+      "v": [
+       [
+        "k",
+        1,
+        6
+       ],
+       [
+        "t",
+        0,
+        2
+       ]
+      ],
+      "def": [
+       [
+        "a",
+        "k*(t==0?3:t==1?5:8)"
+       ],
+       [
+        "b",
+        "k*(t==0?4:t==1?12:15)"
+       ],
+       [
+        "c",
+        "k*(t==0?5:t==1?13:17)"
+       ]
+      ],
+      "q": "The hypotenuse is $⟨c⟩$ and one leg is $⟨a⟩$. How long is the other?",
+      "a": "$⟨b⟩$",
+      "w": [
+       "$⟨c-a⟩$",
+       "$⟨c+a⟩$",
+       "$⟨b+k⟩$",
+       "$⟨b-k⟩$"
+      ],
+      "why": "$\\sqrt{⟨c*c⟩-⟨a*a⟩}=⟨b⟩$."
+     }
+    ]
+   },
+   "sym": "△",
+   "thumb": []
+  },
+  {
+   "id": "semelhanca",
+   "group": "Geometry and measurement",
+   "title": "Similarity and the intercept theorem",
+   "sub": "Same shape, another size",
+   "intro": "<p>Two figures are similar when one is an enlargement of the other: the angles stay and every side grows by the same factor. That is how you measure a tree by its shadow.</p>",
+   "theory": "<div class=\"teorema\"><h3>Intercept theorem</h3><p>Parallel lines cut proportional segments on two transversals.</p><p>$\\frac{a}{b}=\\frac{a'}{b'}$</p></div><h3>Tests for similar triangles</h3><ul><li>Two equal angles.</li><li>Three proportional sides.</li><li>Two proportional sides and the equal angle between them.</li></ul><p>With scale factor $k$, perimeters are multiplied by $k$, areas by $k^2$ and volumes by $k^3$.</p>",
+   "materia": {
+    "in": [
+     [
+      "h",
+      "Person's height (m)",
+      2,
+      1,
+      3
+     ],
+     [
+      "s",
+      "Person's shadow (m)",
+      3,
+      1,
+      10
+     ],
+     [
+      "t",
+      "Tree's shadow (m)",
+      12,
+      2,
+      60
+     ]
+    ],
+    "def": [
+     [
+      "k",
+      "t/s"
+     ],
+     [
+      "H",
+      "h*t/s"
+     ]
+    ],
+    "eq": "\\frac{H}{⟨t⟩}=\\frac{⟨h⟩}{⟨s⟩} \\;\\Rightarrow\\; H=⟨H⟩",
+    "steps": [
+     "The sun makes the same angle with both, so the triangles are similar.",
+     "Scale factor: $k=\\frac{⟨t⟩}{⟨s⟩}=⟨k⟩$.",
+     "Height of the tree: $⟨h⟩\\cdot⟨k⟩=⟨H⟩$ m.",
+     "The big triangle's area is $k^2=⟨k*k⟩$ times the small one's."
+    ],
+    "draw": {
+     "square": 1,
+     "seg": [
+      [
+       "0",
+       "0",
+       "t",
+       "0",
+       3
+      ],
+      [
+       "t",
+       "0",
+       "t",
+       "H",
+       2
+      ],
+      [
+       "0",
+       "0",
+       "t",
+       "H",
+       0
+      ],
+      [
+       "s",
+       "0",
+       "s",
+       "h",
+       1
+      ]
+     ],
+     "pt": [
+      [
+       "t",
+       "H",
+       "H = ⟨round(H*100)/100⟩"
+      ],
+      [
+       "s",
+       "h",
+       "⟨h⟩"
+      ]
+     ],
+     "view": [
+      "0-t*0.1-1",
+      "t*1.2+1",
+      "0-1",
+      "H*1.2+1"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "h",
+        2,
+        6
+       ],
+       [
+        "k",
+        2,
+        9
+       ],
+       [
+        "s",
+        2,
+        6
+       ]
+      ],
+      "def": [
+       [
+        "t",
+        "s*k"
+       ]
+      ],
+      "q": "A $⟨h⟩$ m post casts a $⟨s⟩$ m shadow. A building casts a $⟨t⟩$ m shadow. How tall is it?",
+      "a": "$⟨h*k⟩$ m",
+      "w": [
+       "$⟨t+h-s⟩$ m",
+       "$⟨h*k+h⟩$ m",
+       "$⟨h*k-k⟩$ m",
+       "$⟨t*h⟩$ m"
+      ],
+      "why": "The shadow is $⟨k⟩$ times longer; so is the height."
+     },
+     {
+      "v": [
+       [
+        "k",
+        2,
+        6
+       ],
+       [
+        "a",
+        3,
+        20
+       ]
+      ],
+      "q": "Two similar triangles have scale factor $⟨k⟩$. The small one has area $⟨a⟩$. What is the area of the large one?",
+      "a": "$⟨a*k*k⟩$",
+      "w": [
+       "$⟨a*k⟩$",
+       "$⟨a+k*k⟩$",
+       "$⟨a*k*k*k⟩$",
+       "$⟨a*2*k⟩$",
+       "$⟨a*k*k+a⟩$"
+      ],
+      "why": "Areas are multiplied by $k^2$."
+     }
+    ]
+   },
+   "sym": "∼",
+   "thumb": []
+  },
+  {
+   "id": "circulo",
+   "group": "Geometry and measurement",
+   "title": "Circles",
+   "sub": "Radius, circumference, area and sectors",
+   "intro": "<p>A circle is made of the points at the same distance from the centre; the disc is that line plus the inside. The circumference divided by the diameter is always the same number: $\\pi\\approx3.14159$.</p>",
+   "theory": "<div class=\"formula\">$P=2\\pi r \\qquad A=\\pi r^2$</div><div class=\"formula\">$\\text{arco}=\\frac{\\alpha}{360^\\circ}\\cdot 2\\pi r \\qquad A_{\\text{setor}}=\\frac{\\alpha}{360^\\circ}\\cdot\\pi r^2$</div><div class=\"teorema\"><h3>Equation of a circle</h3><p>With centre $(a,b)$ and radius $r$:</p><p>$(x-a)^2+(y-b)^2=r^2$</p></div><p>An inscribed angle is half the arc it spans.</p>",
+   "materia": {
+    "in": [
+     [
+      "r",
+      "Radius",
+      5,
+      1,
+      30
+     ],
+     [
+      "a",
+      "Angle (°)",
+      90,
+      0,
+      360,
+      5
+     ]
+    ],
+    "def": [
+     [
+      "P",
+      "2*pi*r"
+     ],
+     [
+      "A",
+      "pi*r*r"
+     ]
+    ],
+    "eq": "P\\approx ⟨round(P*100)/100⟩ \\qquad A\\approx ⟨round(A*100)/100⟩",
+    "steps": [
+     "Diameter: $2\\cdot⟨r⟩=⟨2*r⟩$.",
+     "Circumference: $2\\pi\\cdot⟨r⟩=⟨2*r⟩\\pi\\approx⟨round(P*100)/100⟩$.",
+     "Area: $\\pi\\cdot⟨r⟩^2=⟨r*r⟩\\pi\\approx⟨round(A*100)/100⟩$.",
+     "Sector of $⟨a⟩^\\circ$: arc $⟨round(P*a/360*100)/100⟩$ and area $⟨round(A*a/360*100)/100⟩$."
+    ],
+    "draw": {
+     "square": 1,
+     "fn": [
+      "sqrt(r*r-x*x)",
+      "-sqrt(r*r-x*x)"
+     ],
+     "seg": [
+      [
+       "0",
+       "0",
+       "r",
+       "0",
+       2
+      ],
+      [
+       "0",
+       "0",
+       "r*cos(a)",
+       "r*sin(a)",
+       2
+      ]
+     ],
+     "pt": [
+      [
+       "0",
+       "0",
+       ""
+      ],
+      [
+       "r*cos(a)",
+       "r*sin(a)",
+       "⟨a⟩°"
+      ]
+     ],
+     "view": [
+      "0-r*1.3",
+      "r*1.3",
+      "0-r*1.2",
+      "r*1.2"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "r",
+        2,
+        20
+       ]
+      ],
+      "q": "What is the circumference of a circle of radius $⟨r⟩$?",
+      "a": "$⟨2*r⟩\\pi$",
+      "w": [
+       "$⟨r⟩\\pi$",
+       "$⟨r*r⟩\\pi$",
+       "$⟨4*r⟩\\pi$",
+       "$⟨2*r+1⟩\\pi$",
+       "$⟨r*r+1⟩\\pi$"
+      ],
+      "why": "$P=2\\pi r$."
+     },
+     {
+      "v": [
+       [
+        "r",
+        3,
+        15
+       ]
+      ],
+      "q": "What is the area of a disc of diameter $⟨2*r⟩$?",
+      "a": "$⟨r*r⟩\\pi$",
+      "w": [
+       "$⟨4*r*r⟩\\pi$",
+       "$⟨2*r⟩\\pi$",
+       "$⟨2*r*r⟩\\pi$",
+       "$⟨r⟩\\pi$"
+      ],
+      "why": "The radius is $⟨r⟩$, so $A=\\pi\\cdot⟨r⟩^2$."
+     },
+     {
+      "v": [
+       [
+        "k",
+        1,
+        7
+       ]
+      ],
+      "def": [
+       [
+        "a",
+        "k*40"
+       ]
+      ],
+      "q": "What fraction of the disc is a $⟨a⟩^\\circ$ sector?",
+      "a": "$⟨fr(a,360)⟩$",
+      "w": [
+       "$⟨fr(a,180)⟩$",
+       "$⟨fr(a,100)⟩$",
+       "$⟨fr(360-a,360)⟩$",
+       "$⟨fr(a,720)⟩$"
+      ],
+      "why": "$\\frac{⟨a⟩}{360}$."
+     }
+    ]
+   },
+   "sym": "○",
+   "thumb": []
+  },
+  {
+   "id": "volumes",
+   "group": "Geometry and measurement",
+   "title": "Solids and volumes",
+   "sub": "Prisms, cylinders, cones and spheres",
+   "intro": "<p>Volume is the space a solid takes up and is measured in cubes. For prisms and cylinders, multiply the base area by the height; pyramids and cones hold a third of that.</p>",
+   "theory": "<div class=\"formula\">$V_{\\text{prisma}}=V_{\\text{cil}}=A_b\\,h \\qquad V_{\\text{pir}}=V_{\\text{cone}}=\\frac{A_b\\,h}{3}$</div><div class=\"formula\">$V_{\\text{esfera}}=\\frac{4}{3}\\pi r^3 \\qquad A_{\\text{esfera}}=4\\pi r^2$</div><p>A litre is one cubic decimetre; a cubic metre is 1000 litres. Euler's formula for convex polyhedra is $V-E+F=2$.</p>",
+   "materia": {
+    "in": [
+     [
+      "r",
+      "Radius / edge",
+      3,
+      1,
+      15
+     ],
+     [
+      "h",
+      "Height",
+      7,
+      1,
+      30
+     ]
+    ],
+    "def": [
+     [
+      "cil",
+      "pi*r*r*h"
+     ],
+     [
+      "esf",
+      "4*pi*r^3/3"
+     ]
+    ],
+    "eq": "V_{\\text{cil}}=\\pi\\cdot⟨r⟩^2\\cdot⟨h⟩\\approx⟨round(cil*100)/100⟩",
+    "steps": [
+     "Cube with edge $⟨r⟩$: volume $⟨r^3⟩$, total area $⟨6*r*r⟩$.",
+     "Cylinder of radius $⟨r⟩$ and height $⟨h⟩$: $⟨r*r*h⟩\\pi\\approx⟨round(cil*100)/100⟩$.",
+     "Cone with the same base and height: a third, $\\approx⟨round(cil/3*100)/100⟩$.",
+     "Sphere of radius $⟨r⟩$: $\\approx⟨round(esf*100)/100⟩$."
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        2,
+        12
+       ],
+       [
+        "b",
+        2,
+        12
+       ],
+       [
+        "c",
+        2,
+        12
+       ]
+      ],
+      "q": "What is the volume of a $⟨a⟩\\times⟨b⟩\\times⟨c⟩$ box?",
+      "a": "$⟨a*b*c⟩$",
+      "w": [
+       "$⟨a+b+c⟩$",
+       "$⟨2*(a*b+a*c+b*c)⟩$",
+       "$⟨a*b+c⟩$",
+       "$⟨a*b*c+a⟩$",
+       "$⟨a*b*c-b⟩$"
+      ],
+      "why": "Length × width × height."
+     },
+     {
+      "v": [
+       [
+        "r",
+        2,
+        9
+       ],
+       [
+        "k",
+        2,
+        9
+       ]
+      ],
+      "def": [
+       [
+        "h",
+        "k*3"
+       ]
+      ],
+      "q": "What is the volume of a cone of radius $⟨r⟩$ and height $⟨h⟩$?",
+      "a": "$⟨r*r*k⟩\\pi$",
+      "w": [
+       "$⟨r*r*h⟩\\pi$",
+       "$⟨r*h⟩\\pi$",
+       "$⟨r*r*k*2⟩\\pi$",
+       "$⟨r*k⟩\\pi$"
+      ],
+      "why": "$\\frac{1}{3}\\pi\\cdot⟨r*r⟩\\cdot⟨h⟩$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ],
+       [
+        "b",
+        2,
+        9
+       ],
+       [
+        "c",
+        2,
+        9
+       ]
+      ],
+      "q": "How many litres does a $⟨a*10⟩\\times⟨b*10⟩\\times⟨c*10⟩$ cm aquarium hold?",
+      "a": "$⟨a*b*c⟩$ L",
+      "w": [
+       "$⟨a*b*c*10⟩$ L",
+       "$⟨a*b*c*100⟩$ L",
+       "$⟨a*b*c*1000⟩$ L",
+       "$⟨a+b+c⟩$ L"
+      ],
+      "why": "In decimetres: $⟨a⟩\\cdot⟨b⟩\\cdot⟨c⟩$."
+     }
+    ]
+   },
+   "sym": "⬚",
+   "thumb": []
+  },
+  {
+   "id": "unidades",
+   "group": "Geometry and measurement",
+   "title": "Units of measurement",
+   "sub": "Length, area, volume, mass and time",
+   "intro": "<p>Measuring means comparing with a unit. In the metric system each step is worth 10 for lengths, 100 for areas and 1000 for volumes.</p>",
+   "theory": "<div class=\"formula\">$\\text{km}\\;\\text{hm}\\;\\text{dam}\\;\\text{m}\\;\\text{dm}\\;\\text{cm}\\;\\text{mm}$</div><h3>Useful equivalences</h3><ul><li>$1\\,\\text{m}=100\\,\\text{cm} \\qquad 1\\,\\text{km}=1000\\,\\text{m}$</li><li>$1\\,\\text{m}^2=10\\,000\\,\\text{cm}^2 \\qquad 1\\,\\text{ha}=10\\,000\\,\\text{m}^2$</li><li>$1\\,\\text{L}=1\\,\\text{dm}^3 \\qquad 1\\,\\text{m}^3=1000\\,\\text{L}$</li><li>$1\\,\\text{kg}=1000\\,\\text{g} \\qquad 1\\,\\text{t}=1000\\,\\text{kg}$</li><li>$1\\,\\text{h}=60\\,\\text{min}=3600\\,\\text{s}$</li></ul><p>For speeds: $1\\,\\text{m/s}=3.6\\,\\text{km/h}$.</p>",
+   "materia": {
+    "in": [
+     [
+      "v",
+      "Metres",
+      250,
+      1,
+      100000
+     ],
+     [
+      "t",
+      "Minutes",
+      135,
+      1,
+      10000
+     ]
+    ],
+    "def": [],
+    "eq": "⟨v⟩\\,\\text{m}=⟨v/1000⟩\\,\\text{km}=⟨v*100⟩\\,\\text{cm}",
+    "steps": [
+     "To a larger unit you divide: $⟨v⟩:1000=⟨v/1000⟩$ km.",
+     "To a smaller one you multiply: $⟨v⟩\\cdot100=⟨v*100⟩$ cm.",
+     "$⟨t⟩$ min are $⟨floor(t/60)⟩$ h and $⟨t%60⟩$ min.",
+     "Covering $⟨v⟩$ m in $⟨t⟩$ min means going at $\\approx⟨round(v*6/t)/100⟩$ km/h."
+    ],
+    "quiz": [
+     {
+      "v": [
+       [
+        "a",
+        2,
+        99
+       ]
+      ],
+      "q": "How many metres are $⟨a/10⟩$ km?",
+      "a": "$⟨a*100⟩$ m",
+      "w": [
+       "$⟨a*10⟩$ m",
+       "$⟨a*1000⟩$ m",
+       "$⟨a⟩$ m",
+       "$⟨a/10⟩$ m"
+      ],
+      "why": "$⟨a/10⟩\\cdot1000$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        2,
+        9
+       ]
+      ],
+      "q": "How many $\\text{cm}^2$ are $⟨a⟩\\,\\text{m}^2$?",
+      "a": "$⟨a*10000⟩$",
+      "w": [
+       "$⟨a*100⟩$",
+       "$⟨a*1000⟩$",
+       "$⟨a*100000⟩$",
+       "$⟨a*10⟩$"
+      ],
+      "why": "A square metre holds $100\\times100$ square centimetres."
+     },
+     {
+      "v": [
+       [
+        "h",
+        1,
+        5
+       ],
+       [
+        "m",
+        5,
+        55
+       ]
+      ],
+      "q": "How many minutes are $⟨h⟩$ h $⟨m⟩$ min?",
+      "a": "$⟨h*60+m⟩$",
+      "w": [
+       "$⟨h*100+m⟩$",
+       "$⟨h+m⟩$",
+       "$⟨h*60⟩$",
+       "$⟨h*60+m+40⟩$"
+      ],
+      "why": "$⟨h⟩\\cdot60+⟨m⟩$."
+     },
+     {
+      "v": [
+       [
+        "v",
+        5,
+        30
+       ]
+      ],
+      "q": "How many km/h are $⟨v⟩$ m/s?",
+      "a": "$⟨v*3.6⟩$",
+      "w": [
+       "$⟨v*6⟩$",
+       "$⟨v*60⟩$",
+       "$⟨v*36⟩$",
+       "$⟨v/3.6⟩$"
+      ],
+      "why": "Multiply by 3.6."
+     }
+    ]
+   },
+   "sym": "m²",
+   "thumb": []
+  },
+  {
+   "id": "analitica",
+   "group": "Geometry and measurement",
+   "title": "Coordinate geometry",
+   "sub": "Distance, midpoint and line",
+   "intro": "<p>With coordinates each point is a pair of numbers and geometry turns into calculation: distances with Pythagoras, lines with equations.</p>",
+   "theory": "<div class=\"formula\">$d=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2} \\qquad M=\\left(\\frac{x_1+x_2}{2};\\frac{y_1+y_2}{2}\\right)$</div><div class=\"formula\">$m=\\frac{y_2-y_1}{x_2-x_1} \\qquad y-y_1=m\\,(x-x_1)$</div><div class=\"teorema\"><h3>How two lines relate</h3><p>Parallel lines have the same gradient; perpendicular (non-vertical) lines have gradients whose product is $-1$. A vertical line is written $x=k$.</p></div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "x₁",
+      1,
+      -15,
+      15
+     ],
+     [
+      "b",
+      "y₁",
+      2,
+      -15,
+      15
+     ],
+     [
+      "c",
+      "x₂",
+      7,
+      -15,
+      15
+     ],
+     [
+      "d",
+      "y₂",
+      10,
+      -15,
+      15
+     ]
+    ],
+    "def": [
+     [
+      "dx",
+      "c-a"
+     ],
+     [
+      "dy",
+      "d-b"
+     ],
+     [
+      "q",
+      "dx*dx+dy*dy"
+     ]
+    ],
+    "check": [
+     [
+      "q>0",
+      "The two points are the same."
+     ]
+    ],
+    "eq": "d=\\sqrt{⟨q⟩}\\approx⟨sqrt(q)⟩",
+    "steps": [
+     "Differences: $\\Delta x=⟨dx⟩$ and $\\Delta y=⟨dy⟩$.",
+     "Distance: $\\sqrt{(⟨dx⟩)^2+(⟨dy⟩)^2}=\\sqrt{⟨q⟩}$.",
+     "Midpoint: $(⟨(a+c)/2⟩,\\,⟨(b+d)/2⟩)$.",
+     "⟨dx!=0 ? 'Gradient' : 'Vertical line'⟩: $⟨dx!=0 ? 'm=' : 'x='⟩⟨dx!=0 ? fr(dy,dx) : a⟩$."
+    ],
+    "draw": {
+     "square": 1,
+     "seg": [
+      [
+       "a",
+       "b",
+       "c",
+       "d",
+       0
+      ],
+      [
+       "a",
+       "b",
+       "c",
+       "b",
+       3
+      ],
+      [
+       "c",
+       "b",
+       "c",
+       "d",
+       3
+      ]
+     ],
+     "pt": [
+      [
+       "a",
+       "b",
+       "(⟨a⟩; ⟨b⟩)"
+      ],
+      [
+       "c",
+       "d",
+       "(⟨c⟩; ⟨d⟩)"
+      ],
+      [
+       "(a+c)/2",
+       "(b+d)/2",
+       "M"
+      ]
+     ],
+     "view": [
+      "min(a,c)-3",
+      "max(a,c)+3",
+      "min(b,d)-3",
+      "max(b,d)+3"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "x",
+        -8,
+        8
+       ],
+       [
+        "y",
+        -8,
+        8
+       ],
+       [
+        "k",
+        1,
+        4
+       ]
+      ],
+      "q": "What is the distance between $(⟨x⟩,\\,⟨y⟩)$ and $(⟨x+3*k⟩,\\,⟨y+4*k⟩)$?",
+      "a": "$⟨5*k⟩$",
+      "w": [
+       "$⟨7*k⟩$",
+       "$⟨25*k⟩$",
+       "$⟨4*k⟩$",
+       "$⟨6*k⟩$"
+      ],
+      "why": "$\\sqrt{⟨9*k*k⟩+⟨16*k*k⟩}=⟨5*k⟩$."
+     },
+     {
+      "v": [
+       [
+        "m",
+        -5,
+        5
+       ],
+       [
+        "x",
+        1,
+        6
+       ],
+       [
+        "b",
+        -8,
+        8
+       ]
+      ],
+      "if": "m!=0",
+      "q": "What is the gradient of the line through $(0,\\,⟨b⟩)$ and $(⟨x⟩,\\,⟨m*x+b⟩)$?",
+      "a": "$⟨m⟩$",
+      "w": [
+       "$⟨-m⟩$",
+       "$⟨m*x⟩$",
+       "$⟨fr(1,m)⟩$",
+       "$⟨m+1⟩$",
+       "$⟨m-1⟩$"
+      ],
+      "why": "$\\frac{⟨m*x⟩}{⟨x⟩}=⟨m⟩$."
+     },
+     {
+      "v": [
+       [
+        "a",
+        -9,
+        9
+       ],
+       [
+        "b",
+        -9,
+        9
+       ],
+       [
+        "p",
+        1,
+        6
+       ],
+       [
+        "q",
+        1,
+        6
+       ]
+      ],
+      "if": "p!=q",
+      "q": "What is the midpoint of $(⟨a⟩,\\,⟨b⟩)$ and $(⟨a+2*p⟩,\\,⟨b+2*q⟩)$?",
+      "a": "$(⟨a+p⟩;\\,⟨b+q⟩)$",
+      "w": [
+       "$(⟨p⟩;\\,⟨q⟩)$",
+       "$(⟨a+q⟩;\\,⟨b+p⟩)$",
+       "$(⟨a+2*p⟩;\\,⟨b+q⟩)$",
+       "$(⟨2*a+2*p⟩;\\,⟨2*b+2*q⟩)$"
+      ],
+      "why": "Average each coordinate."
+     }
+    ]
+   },
+   "sym": "(x,y)",
+   "thumb": []
+  },
+  {
+   "id": "conicas",
+   "group": "Geometry and measurement",
+   "title": "Conic sections",
+   "sub": "Circle, ellipse, parabola and hyperbola",
+   "intro": "<p>Cut a cone with a plane and, depending on the tilt, four curves appear. They are planetary orbits, satellite dishes and the shadow of a lamp on a wall.</p>",
+   "theory": "<div class=\"formula\">$\\text{elipse: }\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1 \\qquad \\text{hipérbole: }\\frac{x^2}{a^2}-\\frac{y^2}{b^2}=1$</div><div class=\"formula\">$\\text{parábola: } y^2=4px \\qquad \\text{circunferência: } x^2+y^2=r^2$</div><div class=\"teorema\"><h3>Foci</h3><p>On an ellipse the sum of the distances from each point to the two foci is constant ($2a$, with $a>b$) and $c^2=a^2-b^2$. On a hyperbola the difference is constant and $c^2=a^2+b^2$. On a parabola each point is as far from the focus as from the directrix.</p></div>",
+   "materia": {
+    "in": [
+     [
+      "a",
+      "a",
+      5,
+      1,
+      12
+     ],
+     [
+      "b",
+      "b",
+      3,
+      1,
+      12
+     ]
+    ],
+    "def": [
+     [
+      "c",
+      "sqrt(abs(a*a-b*b))"
+     ],
+     [
+      "e",
+      "c/max(a,b)"
+     ]
+    ],
+    "eq": "\\frac{x^2}{⟨a*a⟩}+\\frac{y^2}{⟨b*b⟩}=1",
+    "steps": [
+     "Vertices at $(\\pm⟨a⟩,\\,0)$ and $(0,\\,\\pm⟨b⟩)$.",
+     "Distance from the centre to each focus: $c=\\sqrt{⟨abs(a*a-b*b)⟩}\\approx⟨c⟩$.",
+     "Eccentricity $\\approx⟨e⟩$: ⟨a==b ? 'it is a circle.' : 'the closer to 1, the flatter.'⟩",
+     "Area: $\\pi\\,a\\,b=⟨a*b⟩\\pi$."
+    ],
+    "draw": {
+     "square": 1,
+     "fn": [
+      "b*sqrt(1-x*x/(a*a))",
+      "-b*sqrt(1-x*x/(a*a))"
+     ],
+     "pt": [
+      [
+       "a>b ? c : 0",
+       "a>b ? 0 : c",
+       "F₁"
+      ],
+      [
+       "a>b ? -c : 0",
+       "a>b ? 0 : -c",
+       "F₂"
+      ]
+     ],
+     "view": [
+      "0-a*1.3",
+      "a*1.3",
+      "0-b*1.25",
+      "b*1.25"
+     ]
+    },
+    "quiz": [
+     {
+      "v": [
+       [
+        "k",
+        1,
+        6
+       ],
+       [
+        "t",
+        0,
+        1
+       ]
+      ],
+      "def": [
+       [
+        "a",
+        "k*(t==0?5:13)"
+       ],
+       [
+        "b",
+        "k*(t==0?3:5)"
+       ],
+       [
+        "c",
+        "k*(t==0?4:12)"
+       ]
+      ],
+      "q": "For the ellipse $\\frac{x^2}{⟨a*a⟩}+\\frac{y^2}{⟨b*b⟩}=1$, where are the foci?",
+      "a": "$(\\pm⟨c⟩;\\,0)$",
+      "w": [
+       "$(\\pm⟨a⟩;\\,0)$",
+       "$(0;\\,\\pm⟨c⟩)$",
+       "$(\\pm⟨b⟩;\\,0)$",
+       "$(\\pm⟨a*a-b*b⟩;\\,0)$"
+      ],
+      "why": "$c=\\sqrt{⟨a*a⟩-⟨b*b⟩}=⟨c⟩$."
+     },
+     {
+      "v": [
+       [
+        "r",
+        2,
+        12
+       ]
+      ],
+      "q": "What curve is $x^2+y^2=⟨r*r⟩$?",
+      "a": "circle of radius ⟨r⟩",
+      "w": [
+       "circle of radius ⟨r*r⟩",
+       "parabola",
+       "hyperbola"
+      ],
+      "why": "$r^2=⟨r*r⟩$."
+     },
+     {
+      "v": [
+       [
+        "p",
+        1,
+        9
+       ]
+      ],
+      "q": "What is the focus of the parabola $y^2=⟨4*p⟩x$?",
+      "a": "$(⟨p⟩;\\,0)$",
+      "w": [
+       "$(⟨4*p⟩;\\,0)$",
+       "$(0;\\,⟨p⟩)$",
+       "$(-⟨p⟩;\\,0)$",
+       "$(⟨2*p⟩;\\,0)$"
+      ],
+      "why": "$4p=⟨4*p⟩$, so $p=⟨p⟩$."
+     }
+    ]
+   },
+   "sym": "⬭",
+   "thumb": []
+  },
+  {
    "id": "funcao",
    "group": "Functions",
    "title": "What is a function",
    "sub": "Input, rule, output",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>Let $A$ and $B$ be non-empty sets. A <strong>function</strong> $f:A\\to B$ is a correspondence assigning to each element $x\\in A$ exactly one element $f(x)\\in B$.</p></div><p>The set $A$ is the <strong>domain</strong> and $B$ the <strong>codomain</strong>. The element $f(x)$ is the <strong>image</strong> of $x$; the set of images, $f(A)=\\{f(x):x\\in A\\}$, is the <strong>range</strong>.</p><div class=\"formula\">$f:\\mathbb R\\to\\mathbb R,\\quad f(x)=2x+1,\\qquad f(3)=7$</div><h3>Related notions</h3><ul><li>A <strong>zero</strong> of $f$ is an element $x\\in A$ with $f(x)=0$.</li><li>The <strong>graph</strong> of $f$ is the set $\\{(x,\\,f(x)):x\\in A\\}$.</li><li>Vertical line test: a plane curve is the graph of a function if and only if no vertical line meets it in more than one point.</li></ul><h3>The inverse function</h3><ul><li>The inverse $f^{-1}$ undoes what $f$ does: if $f(a)=b$, then $f^{-1}(b)=a$.</li><li>It exists only when different inputs give different outputs (no horizontal line meets the graph twice).</li><li>The graph of the inverse is the reflection of the graph of $f$ in the line $y=x$.</li><li>Example: $f(x)=2x+1$ has inverse $f^{-1}(x)=\\dfrac{x-1}{2}$.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Definition of a function</h3><p>Let $A$ and $B$ be sets. A function $f:A\\to B$ assigns to <strong>each</strong> $x\\in A$ <strong>exactly one</strong> $y\\in B$. $A$ is the domain, $B$ the codomain and $f(A)$ the range.</p></div><div class=\"teorema\"><h3>Injective, surjective and inverse</h3><p>$f$ is injective if $f(x_1)=f(x_2)\\Rightarrow x_1=x_2$; surjective if $f(A)=B$; bijective if both. <strong>Theorem:</strong> $f$ has an inverse $f^{-1}$ if and only if it is bijective.</p></div><h3>Properties</h3><ul><li>Composition: $(g\\circ f)(x)=g(f(x))$, usually different from $f\\circ g$.</li><li>Even: $f(-x)=f(x)$. Odd: $f(-x)=-f(x)$.</li><li>Increasing: $x_1\\lt x_2\\Rightarrow f(x_1)\\lt f(x_2)$.</li></ul><h3>How to find the domain</h3><ol><li>Denominators must not be zero.</li><li>Even-index radicands must be greater than or equal to zero.</li><li>Arguments of logarithms must be strictly positive.</li><li>Intersect all the conditions.</li></ol><h3>How to find the inverse</h3><ol><li>Write $y=f(x)$.</li><li>Solve for $x$.</li><li>Swap the names of $x$ and $y$. The domain of the inverse is the range of $f$.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     -3.32,
@@ -79,6 +3569,7 @@
    "sub": "The straight line",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>An <strong>affine function</strong> is a function $f:\\mathbb R\\to\\mathbb R$ of the form $f(x)=ax+b$, with $a,b\\in\\mathbb R$.</p></div><p>If $b=0$ and $a\\neq0$ the function is <strong>linear</strong>; if $a=0$ it is <strong>constant</strong>. The graph is a straight line with <strong>slope</strong> $a$ and <strong>y-intercept</strong> $b$.</p><div class=\"formula\">$a=\\dfrac{f(x_2)-f(x_1)}{x_2-x_1}\\qquad(x_1\\neq x_2)$</div><h3>Properties</h3><ul><li>$f$ is strictly increasing if $a\\gt0$ and strictly decreasing if $a\\lt0$.</li><li>If $a\\neq0$ there is exactly one zero: $x=-\\dfrac ba$.</li><li>The rate of change is constant, which characterises affine functions.</li></ul><h3>The inverse function</h3><ul><li>If $a\\neq0$, swap and solve: $f^{-1}(x)=\\dfrac{x-b}{a}$.</li><li>It is another straight line, with slope $\\dfrac1a$.</li><li>With $a=0$ the function is constant and has no inverse.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Linear function theorem</h3><p>The graph of $f(x)=ax+b$ is a straight line, and the rate of change is constant: $\\dfrac{f(x_2)-f(x_1)}{x_2-x_1}=a$ for any $x_1\\neq x_2$.</p></div><h3>Where the formulas come from</h3><ul><li>$\\dfrac{(ax_2+b)-(ax_1+b)}{x_2-x_1}=\\dfrac{a(x_2-x_1)}{x_2-x_1}=a$.</li><li>Slope and inclination: $a=\\tan\\alpha$, where $\\alpha$ is the angle with the $x$ axis.</li><li>Parallel lines have the same slope; perpendicular ones satisfy $a_1\\cdot a_2=-1$.</li></ul><h3>Line through two points</h3><ol><li>Compute $a=\\dfrac{y_2-y_1}{x_2-x_1}$.</li><li>Put one point into $y-y_1=a(x-x_1)$.</li><li>Check with the other point.</li></ol><h3>Equations and inequalities</h3><ol><li>Gather the terms with $x$ on one side.</li><li>Divide by the coefficient of $x$. In an inequality, dividing by a negative number flips the sign.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     -3.8,
@@ -151,6 +3642,7 @@
    "sub": "The parabola",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A <strong>quadratic function</strong> is a function $f:\\mathbb R\\to\\mathbb R$ of the form $f(x)=ax^2+bx+c$, with $a,b,c\\in\\mathbb R$ and $a\\neq0$.</p></div><p>Its graph is a <strong>parabola</strong> with axis of symmetry $x=-\\dfrac{b}{2a}$ and <strong>vertex</strong> $(x_v,\\,f(x_v))$.</p><div class=\"formula\">$x_v=-\\dfrac{b}{2a},\\qquad y_v=-\\dfrac{\\Delta}{4a},\\qquad \\Delta=b^2-4ac$</div><h3>Properties</h3><ul><li>If $a\\gt0$ the parabola opens upwards and the vertex is a minimum; if $a\\lt0$ it opens downwards and the vertex is a maximum.</li><li>The graph meets the y-axis at $(0,c)$.</li><li>There are two real zeros if $\\Delta\\gt0$, one (double) if $\\Delta=0$ and none if $\\Delta\\lt0$.</li></ul><div class=\"formula\">$x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}$</div><div class=\"teorema\"><h3>The case $\\Delta\\lt0$</h3><p>The equation $f(x)=0$ has no real solutions and $f$ keeps the sign of $a$ on all of $\\mathbb R$. In $\\mathbb C$ there are two conjugate solutions:</p></div><div class=\"formula\">$x=\\dfrac{-b}{2a}\\pm\\dfrac{\\sqrt{-\\Delta}}{2a}\\,i$</div><p><strong>Example.</strong> For $x^2-2x+5=0$ we have $\\Delta=-16$ and $\\sqrt{-\\Delta}=4$, hence $x=1\\pm2i$.</p><h3>The inverse function</h3><ul><li>The parabola fails the horizontal line test, so we pick one side: $x\\ge h$, with $h=-\\dfrac{b}{2a}$.</li><li>On that branch, $f^{-1}(x)=h+\\sqrt{\\dfrac{x-k}{a}}$, where $(h,k)$ is the vertex.</li><li>The domain of the inverse is the range of $f$: $x\\ge k$ if $a\\gt0$, $x\\le k$ if $a\\lt0$.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Quadratic formula</h3><p>If $a\\neq0$, the solutions of $ax^2+bx+c=0$ are $x=\\dfrac{-b\\pm\\sqrt{\\Delta}}{2a}$, with $\\Delta=b^2-4ac$.</p></div><h3>Proof: completing the square</h3><ul><li>$x^2+\\dfrac{b}{a}x=-\\dfrac{c}{a}$</li><li>$\\left(x+\\dfrac{b}{2a}\\right)^2=\\dfrac{b^2-4ac}{4a^2}$</li><li>Taking the square root gives the formula. The same work gives the vertex form $f(x)=a(x-h)^2+k$, with $h=-\\dfrac{b}{2a}$ and $k=-\\dfrac{\\Delta}{4a}$.</li></ul><div class=\"teorema\"><h3>Vieta's relations</h3><p>$x_1+x_2=-\\dfrac{b}{a}$ and $x_1x_2=\\dfrac{c}{a}$. Hence $ax^2+bx+c=a(x-x_1)(x-x_2)$.</p></div><h3>How to solve a quadratic inequality</h3><ol><li>Move everything to one side.</li><li>Find the zeros.</li><li>Sketch the parabola ($a$ gives its direction).</li><li>Read the required intervals from the sketch.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     10.6,
@@ -223,6 +3715,7 @@
    "sub": "The S curve",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A <strong>cubic function</strong> is a function of the form $f(x)=ax^3+bx^2+cx+d$, with $a,b,c,d\\in\\mathbb R$ and $a\\neq0$.</p></div><p><strong>Limits at infinity.</strong> If $a\\gt0$, $f(x)\\to-\\infty$ as $x\\to-\\infty$ and $f(x)\\to+\\infty$ as $x\\to+\\infty$; if $a\\lt0$ the signs are reversed.</p><h3>Properties</h3><ul><li>$f$ has at least one real zero and at most three.</li><li>$f$ has a local maximum and a local minimum if $b^2-3ac\\gt0$; otherwise it is strictly monotonic.</li><li>The graph has a single <strong>inflection point</strong>, at $x=-\\dfrac{b}{3a}$, which is its centre of symmetry.</li></ul><h3>The inverse function</h3><ul><li>If the cubic is always increasing (or decreasing), it has an inverse on all of $\\mathbb R$: for $f(x)=x^3$, $f^{-1}(x)=\\sqrt[3]{x}$.</li><li>If it has a maximum and a minimum, it can only be inverted on one branch.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Existence of a real root</h3><p>Every cubic with real coefficients has at least one real zero: it is continuous and its limits at $-\\infty$ and $+\\infty$ have opposite signs (Bolzano's theorem).</p></div><h3>Extrema and inflection</h3><ul><li>$f'(x)=3ax^2+2bx+c$. If $b^2-3ac\\gt0$ there is a local maximum and a local minimum; otherwise the function is monotonic.</li><li>$f''(x)=6ax+2b$ vanishes at $x=-\\dfrac{b}{3a}$: the inflection point, centre of symmetry of the graph.</li><li>Vieta: $r_1+r_2+r_3=-\\dfrac{b}{a}$, $r_1r_2+r_1r_3+r_2r_3=\\dfrac{c}{a}$, $r_1r_2r_3=-\\dfrac{d}{a}$.</li></ul><h3>How to solve a cubic equation</h3><ol><li>Look for a root $r$ among divisors of $d$ over divisors of $a$.</li><li>Divide by $x-r$ with synthetic division.</li><li>Solve the quotient, which is quadratic.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     -19.92,
@@ -295,6 +3788,7 @@
    "sub": "Sums of powers of x",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A <strong>polynomial</strong> of degree $n\\in\\mathbb N_0$ in the variable $x$ is an expression of the form</p></div><div class=\"formula\">$P(x)=a_nx^n+a_{n-1}x^{n-1}+\\dots+a_1x+a_0\\qquad(a_n\\neq0)$</div><p>The numbers $a_0,\\dots,a_n$ are the <strong>coefficients</strong>; $a_n$ is the leading coefficient and $a_0=P(0)$ the constant term. Each summand $a_kx^k$ is a <strong>monomial</strong>.</p><h3>Operations</h3><ul><li>The sum is obtained by adding the coefficients of like terms.</li><li>The product uses distributivity; $\\deg(PQ)=\\deg P+\\deg Q$.</li></ul><div class=\"formula\">$P(x)=(x-k)\\,Q(x)+R$</div><div class=\"teorema\"><h3>Remainder theorem and factor theorem</h3><p>The remainder of the division of $P(x)$ by $x-k$ is $P(k)$. Consequently, $x-k$ divides $P(x)$ if and only if $P(k)=0$.</p></div><p><strong>Proof.</strong> Setting $x=k$ in the identity above gives $P(k)=R$. $\\square$</p><h3>Zeros</h3><ul><li>A polynomial of degree $n\\ge1$ has at most $n$ real zeros and exactly $n$ zeros in $\\mathbb C$, counted with multiplicity.</li><li>If the coefficients are integers, every integer zero divides $a_0$.</li></ul><div class=\"formula\">$(a\\pm b)^2=a^2\\pm2ab+b^2,\\qquad (a-b)(a+b)=a^2-b^2$</div><h3>The inverse function</h3><ul><li>A polynomial has an inverse only on intervals where it is always increasing or always decreasing.</li><li>Even-degree polynomials are never invertible on all of $\\mathbb R$.</li><li>There is usually no simple formula, but the graph is obtained by reflecting in $y=x$.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Fundamental theorem of algebra</h3><p>A polynomial of degree $n\\ge1$ has exactly $n$ complex roots, counted with multiplicity.</p></div><div class=\"teorema\"><h3>Remainder theorem and factor theorem</h3><p>The remainder of $P(x)$ divided by $x-k$ is $P(k)$. So $(x-k)$ is a factor of $P$ if and only if $P(k)=0$.</p></div><h3>Proof</h3><ul><li>$P(x)=(x-k)Q(x)+R$. Setting $x=k$ kills the first term, leaving $P(k)=R$.</li><li>Rational roots: if $\\dfrac{p}{q}$ (lowest terms) is a root of a polynomial with integer coefficients, $p$ divides $a_0$ and $q$ divides $a_n$.</li></ul><h3>How to factorise</h3><ol><li>Take out the common factor.</li><li>Look for special products.</li><li>Test rational roots and lower the degree with synthetic division.</li><li>Finish with the quadratic formula.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     48,
@@ -367,6 +3861,7 @@
    "sub": "Distance without sign",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>The <strong>absolute value</strong> of $x\\in\\mathbb R$ is</p></div><div class=\"formula\">$\\lvert x\\rvert=\\begin{cases}x, & x\\ge0\\\\ -x, & x\\lt0\\end{cases}$</div><p>Geometrically, $\\lvert x-h\\rvert$ is the <strong>distance</strong> between the points $x$ and $h$ on the real line.</p><h3>Properties</h3><ul><li>$\\lvert x\\rvert\\ge0$, and $\\lvert x\\rvert=0$ if and only if $x=0$.</li><li>$\\lvert xy\\rvert=\\lvert x\\rvert\\,\\lvert y\\rvert$ and $\\lvert x+y\\rvert\\le\\lvert x\\rvert+\\lvert y\\rvert$ (triangle inequality).</li><li>For $d\\ge0$: $\\lvert x-h\\rvert=d\\iff x=h\\pm d$.</li></ul><div class=\"formula\">$f(x)=a\\,\\lvert x-h\\rvert+k$</div><p>The graph consists of two half-lines starting at the vertex $(h,k)$, with slopes $a$ and $-a$.</p><h3>The inverse function</h3><ul><li>The V shape repeats values, so we restrict to one side: $x\\ge h$.</li><li>On that branch $f(x)=a(x-h)+k$ and the inverse is $f^{-1}(x)=h+\\dfrac{x-k}{a}$.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Triangle inequality</h3><p>For any real $a$ and $b$: $|a+b|\\le|a|+|b|$.</p></div><h3>Properties</h3><ul><li>$|x|=\\sqrt{x^2}$, $|ab|=|a|\\,|b|$, $\\left|\\dfrac{a}{b}\\right|=\\dfrac{|a|}{|b|}$.</li><li>$|x-a|$ is the distance from $x$ to $a$.</li></ul><h3>Absolute value equations and inequalities</h3><ol><li>$|u|=k$ with $k\\ge0$: $u=k$ or $u=-k$. If $k\\lt0$ there is no solution.</li><li>$|u|\\lt k$: $-k\\lt u\\lt k$.</li><li>$|u|\\gt k$: $u\\lt-k$ or $u\\gt k$.</li><li>With several absolute values, split the line where each one changes sign.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     4,
@@ -439,6 +3934,7 @@
    "sub": "Repeated multiplication",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>Let $b\\gt0$, $b\\neq1$. The <strong>exponential function with base</strong> $b$ is $x\\mapsto b^x$, defined on $\\mathbb R$ with range $(0,+\\infty)$.</p></div><p>One usually studies $f(x)=a\\,b^x$, where $a=f(0)$ is the initial value.</p><div class=\"formula\">$b^{x+y}=b^x\\,b^y,\\qquad b^{-x}=\\dfrac{1}{b^x},\\qquad (b^x)^y=b^{xy}$</div><h3>Properties</h3><ul><li>For $a\\gt0$, $f$ is increasing if $b\\gt1$ and decreasing if $0\\lt b\\lt1$.</li><li>The line $y=0$ is a horizontal asymptote; $f$ has no zeros if $a\\neq0$.</li><li>Characterisation: $f(x+1)=b\\,f(x)$, that is, the ratio of values at equal intervals is constant.</li></ul><p><strong>Application.</strong> Capital at 5 % compound interest per year: $C(t)=C_0\\cdot1.05^{t}$.</p><h3>The inverse function</h3><ul><li>The inverse of the exponential is the logarithm: $y=b^x\\iff x=\\log_b y$.</li><li>The domain of the logarithm, $x\\gt0$, is the range of the exponential.</li><li>The horizontal asymptote of one becomes the vertical asymptote of the other.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Laws of exponents</h3><p>$a^xa^y=a^{x+y}$, $\\dfrac{a^x}{a^y}=a^{x-y}$, $(a^x)^y=a^{xy}$, $(ab)^x=a^xb^x$, with $a,b\\gt0$.</p></div><div class=\"teorema\"><h3>Injectivity</h3><p>If $a\\gt0$ and $a\\neq1$, then $a^u=a^v\\iff u=v$.</p></div><h3>Formulas explained</h3><ul><li>$a^0=1$ and $a^{-x}=\\dfrac1{a^x}$ are what keep the rule $a^xa^y=a^{x+y}$ true.</li><li>Derivative: $(a^x)'=a^x\\ln a$.</li><li>Half-life: $N(t)=N_0\\left(\\tfrac12\\right)^{t/T}$.</li></ul><h3>How to solve an exponential equation</h3><ol><li>If possible, write both sides with the same base and equate exponents.</li><li>Otherwise, take logarithms of both sides.</li><li>With terms like $4^x$ and $2^x$, substitute $y=2^x$ and reject $y\\le0$.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     -1.96,
@@ -511,6 +4007,7 @@
    "sub": "What is the exponent?",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>Let $b\\gt0$, $b\\neq1$, and $x\\gt0$. The <strong>logarithm of $x$ to base $b$</strong> is the only real $y$ such that $b^y=x$:</p></div><div class=\"formula\">$\\log_b x=y\\iff b^{y}=x$</div><p>The function $\\log_b:(0,+\\infty)\\to\\mathbb R$ is the <strong>inverse</strong> of the exponential with base $b$. One writes $\\ln x=\\log_e x$.</p><h3>Operational rules</h3><ul><li>$\\log_b(xy)=\\log_b x+\\log_b y$</li><li>$\\log_b\\dfrac{x}{y}=\\log_b x-\\log_b y$</li><li>$\\log_b x^{k}=k\\log_b x$</li><li>Change of base: $\\log_b x=\\dfrac{\\ln x}{\\ln b}$</li></ul><p><strong>Proof of the first.</strong> If $x=b^m$ and $y=b^n$, then $xy=b^{m+n}$, so $\\log_b(xy)=m+n$. $\\square$</p><p>The y-axis is a vertical asymptote of the graph.</p><h3>The inverse function</h3><ul><li>The inverse of $f(x)=\\log_b x$ is $f^{-1}(x)=b^x$.</li><li>In the “Explore” graph, the blue curve is the inverse and the dashed line is $y=x$.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Laws of logarithms</h3><p>$\\log_a(xy)=\\log_ax+\\log_ay$, $\\log_a\\dfrac{x}{y}=\\log_ax-\\log_ay$, $\\log_a x^p=p\\log_ax$.</p></div><div class=\"teorema\"><h3>Change of base</h3><p>$\\log_ax=\\dfrac{\\log_bx}{\\log_ba}$.</p></div><h3>Proof</h3><ul><li>Let $m=\\log_ax$ and $n=\\log_ay$. Then $xy=a^ma^n=a^{m+n}$, so $\\log_a(xy)=m+n$.</li><li>For the change of base: from $a^m=x$ we get $m\\log_ba=\\log_bx$.</li><li>Derivative: $(\\ln x)'=\\dfrac1x$.</li></ul><h3>How to solve a logarithmic equation</h3><ol><li>First write the existence conditions (positive arguments).</li><li>Combine the logarithms into one.</li><li>Switch to exponential form: $\\log_au=c\\iff u=a^c$.</li><li>Reject solutions that break the conditions.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     null,
@@ -583,6 +4080,7 @@
    "sub": "The side of a square",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>For $x\\ge0$, the <strong>square root</strong> $\\sqrt x$ is the only non-negative real number whose square is $x$.</p></div><p>The function $\\sqrt{\\phantom x}:[0,+\\infty)\\to[0,+\\infty)$ is the inverse of $x\\mapsto x^2$ restricted to $[0,+\\infty)$.</p><div class=\"formula\">$\\sqrt{x^2}=\\lvert x\\rvert,\\qquad \\sqrt{xy}=\\sqrt x\\,\\sqrt y\\quad(x,y\\ge0)$</div><p>In the general form $f(x)=a\\sqrt{x-h}+k$ the domain is $[h,+\\infty)$ and the graph starts at the point $(h,k)$.</p><h3>Properties</h3><ul><li>If $a\\gt0$, $f$ is increasing and concave down.</li><li>If $a\\gt0$ the range is $[k,+\\infty)$; if $a\\lt0$ it is $(-\\infty,k]$.</li></ul><h3>The inverse function</h3><ul><li>The inverse of $f(x)=\\sqrt{x}$ is $f^{-1}(x)=x^2$, only for $x\\ge0$.</li><li>In general: solve $y=f(x)$ by isolating the root and squaring, keeping the restriction.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Roots and powers</h3><p>For $a\\ge0$, $\\sqrt[n]{a}=a^{1/n}$ and $\\sqrt[n]{a^m}=a^{m/n}$. Note: $\\sqrt{x^2}=|x|$.</p></div><h3>Formulas explained</h3><ul><li>$\\sqrt{ab}=\\sqrt a\\sqrt b$ only for $a,b\\ge0$.</li><li>Rationalising: $\\dfrac{1}{\\sqrt a-\\sqrt b}=\\dfrac{\\sqrt a+\\sqrt b}{a-b}$.</li><li>Derivative: $(\\sqrt x)'=\\dfrac{1}{2\\sqrt x}$.</li></ul><h3>How to solve an equation with roots</h3><ol><li>Isolate the root on one side.</li><li>Square both sides.</li><li>Solve and check each solution in the original equation: squaring can create false solutions.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     null,
@@ -655,6 +4153,7 @@
    "sub": "Inverse proportion",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A <strong>rational function</strong> is a quotient $f(x)=\\dfrac{P(x)}{Q(x)}$ of two polynomials, defined where $Q(x)\\neq0$.</p></div><p>We study the homographic case, whose graph is a <strong>hyperbola</strong>:</p><div class=\"formula\">$f(x)=\\dfrac{a}{x-h}+k\\qquad(a\\neq0)$</div><h3>Properties</h3><ul><li>The domain is $\\mathbb R\\setminus\\{h\\}$ and the range $\\mathbb R\\setminus\\{k\\}$.</li><li>The line $x=h$ is a vertical asymptote and the line $y=k$ a horizontal asymptote.</li><li>The point $(h,k)$ is the centre of symmetry.</li></ul><p>If $h=k=0$ then $x\\,y=a$: the quantities are <strong>inversely proportional</strong>.</p><h3>The inverse function</h3><ul><li>Solve $y=\\dfrac{a}{x-h}+k$ for $x$: $f^{-1}(x)=\\dfrac{a}{x-k}+h$.</li><li>The asymptotes swap: $x=h$ and $y=k$ become $y=h$ and $x=k$.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Asymptotes</h3><p>In a simplified $f(x)=\\dfrac{P(x)}{Q(x)}$, each zero of $Q$ gives a vertical asymptote. If the degree of $P$ is lower than that of $Q$, the horizontal asymptote is $y=0$; if equal, it is the ratio of leading coefficients; if higher by 1, there is a slant asymptote.</p></div><h3>Why</h3><ul><li>For large $|x|$ only the leading terms matter: $\\dfrac{a_nx^n+\\dots}{b_mx^m+\\dots}\\approx\\dfrac{a_n}{b_m}x^{n-m}$.</li><li>The slant asymptote is the quotient of $P$ divided by $Q$.</li></ul><h3>How to solve a rational equation or inequality</h3><ol><li>State the domain.</li><li>Move everything to one side over a common denominator.</li><li>In an equation, set the numerator to zero.</li><li>In an inequality, use a sign table (do not multiply by a denominator of unknown sign).</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     -0.5,
@@ -727,6 +4226,7 @@
    "sub": "Waves that repeat",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A function $f$ is <strong>periodic</strong> if there is $T\\gt0$ such that $f(x+T)=f(x)$ for every $x$ in its domain. The smallest such $T$ is the <strong>period</strong>.</p></div><p>Sine and cosine have domain $\\mathbb R$, range $[-1,1]$ and period $2\\pi$. The argument is measured in <strong>radians</strong>: $\\pi\\ \\text{rad}=180^\\circ$.</p><div class=\"formula\">$f(x)=A\\,\\sin(Bx+C)+D\\qquad(B\\neq0)$</div><h3>Parameters</h3><ul><li><strong>Amplitude</strong>: $\\lvert A\\rvert$.</li><li><strong>Period</strong>: $\\dfrac{2\\pi}{\\lvert B\\rvert}$.</li><li>Horizontal <strong>phase shift</strong>: $-\\dfrac CB$. Vertical shift: $D$.</li></ul><h3>Relations</h3><ul><li>$\\cos x=\\sin\\left(x+\\dfrac{\\pi}{2}\\right)$</li><li>$\\tan x=\\dfrac{\\sin x}{\\cos x}$, defined for $x\\neq\\dfrac{\\pi}{2}+k\\pi$, with period $\\pi$.</li></ul><h3>The inverse function</h3><ul><li>Trigonometric functions repeat values; they are inverted on a principal interval.</li><li>$\\arcsin$ inverts sine on $\\left[-\\frac\\pi2,\\frac\\pi2\\right]$, $\\arccos$ cosine on $[0,\\pi]$ and $\\arctan$ tangent on $\\left(-\\frac\\pi2,\\frac\\pi2\\right)$.</li><li>In the graph, the solid reflected branch is the one that belongs to the inverse.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Periodicity</h3><p>$\\sin(x+2\\pi)=\\sin x$, $\\cos(x+2\\pi)=\\cos x$, $\\tan(x+\\pi)=\\tan x$. For $A\\sin(Bx+C)+D$ the period is $\\dfrac{2\\pi}{|B|}$.</p></div><h3>Parameters</h3><ul><li>$|A|$ amplitude; $D$ midline; $-\\dfrac{C}{B}$ horizontal shift.</li><li>Derivatives: $(\\sin x)'=\\cos x$, $(\\cos x)'=-\\sin x$, $(\\tan x)'=\\dfrac1{\\cos^2x}$.</li></ul><h3>How to solve trigonometric equations</h3><ol><li>$\\sin x=\\sin\\alpha\\iff x=\\alpha+2k\\pi$ or $x=\\pi-\\alpha+2k\\pi$.</li><li>$\\cos x=\\cos\\alpha\\iff x=\\pm\\alpha+2k\\pi$.</li><li>$\\tan x=\\tan\\alpha\\iff x=\\alpha+k\\pi$, with $k\\in\\mathbb Z$.</li></ol>",
+   "materia": null,
    "sym": "",
    "thumb": [
     -1.71,
@@ -799,6 +4299,7 @@
    "sub": "Triangles and the circle",
    "intro": "<div class=\"teorema\"><h3>Trigonometric ratios</h3><p>In a right triangle, let $\\theta$ be an acute angle. Define:</p></div><div class=\"formula\">$\\sin\\theta=\\dfrac{\\text{opposite}}{\\text{hypotenuse}},\\quad \\cos\\theta=\\dfrac{\\text{adjacent}}{\\text{hypotenuse}},\\quad \\tan\\theta=\\dfrac{\\sin\\theta}{\\cos\\theta}$</div><p>These ratios depend only on $\\theta$, since triangles with equal angles are similar.</p><div class=\"teorema\"><h3>Pythagorean theorem</h3><p>If $a$ and $b$ are the legs and $c$ the hypotenuse, then $a^2+b^2=c^2$.</p></div><p><strong>Unit circle.</strong> On the circle of radius 1 centred at the origin, the oriented angle $\\theta$ corresponds to the point $(\\cos\\theta,\\,\\sin\\theta)$, which extends the definitions to every $\\theta\\in\\mathbb R$. The equation of the circle gives the <strong>fundamental identity</strong>:</p><div class=\"formula\">$\\sin^2\\theta+\\cos^2\\theta=1$</div><!--tabela-->",
    "theory": "<div class=\"teorema\"><h3>Pythagorean theorem and identity</h3><p>$a^2=b^2+c^2$ in a right triangle with hypotenuse $a$. On the unit circle: $\\sin^2\\theta+\\cos^2\\theta=1$.</p></div><div class=\"teorema\"><h3>Law of sines and law of cosines</h3><p>$\\dfrac{a}{\\sin A}=\\dfrac{b}{\\sin B}=\\dfrac{c}{\\sin C}$ and $a^2=b^2+c^2-2bc\\cos A$.</p></div><h3>Addition formulas</h3><ul><li>$\\sin(a\\pm b)=\\sin a\\cos b\\pm\\cos a\\sin b$</li><li>$\\cos(a\\pm b)=\\cos a\\cos b\\mp\\sin a\\sin b$</li><li>Hence: $\\sin2a=2\\sin a\\cos a$ and $\\cos2a=\\cos^2a-\\sin^2a$.</li></ul><h3>How to solve a triangle</h3><ol><li>Right triangle: pick the ratio linking what you know with what you want.</li><li>Two angles and a side: law of sines.</li><li>Two sides and the included angle, or three sides: law of cosines.</li></ol>",
+   "materia": null,
    "sym": "θ",
    "thumb": []
   },
@@ -809,6 +4310,7 @@
    "sub": "Digits that repeat",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A <strong>repeating decimal</strong> is an infinite decimal representation in which, from some position on, a block of digits (the <strong>repetend</strong>) repeats indefinitely.</p></div><div class=\"formula\">$\\dfrac13=0.\\overline{3},\\qquad \\dfrac17=0.\\overline{142857},\\qquad \\dfrac16=0.1\\overline{6}$</div><p>It is <strong>pure</strong> if the repetend starts right after the decimal point, and <strong>mixed</strong> if some digits precede it.</p><div class=\"teorema\"><h3>Theorem</h3><p>A real number is rational if and only if its decimal representation is finite or eventually periodic.</p></div><p>An irreducible fraction has a finite decimal if and only if its denominator has no prime factors other than 2 and 5.</p><p><strong>Generating fraction.</strong> Let $x=0.\\overline{27}$. Then $100x=27.\\overline{27}$ and, subtracting, $99x=27$, hence $x=\\dfrac{3}{11}$.</p><p><strong>Remark.</strong> $0.\\overline{9}=1$: the same number may have two decimal representations.</p>",
    "theory": "<div class=\"teorema\"><h3>Characterising rationals</h3><p>A real number is rational if and only if its decimal expansion terminates or repeats.</p></div><div class=\"teorema\"><h3>When it terminates</h3><p>The fraction $\\dfrac pq$ in lowest terms has a terminating decimal if and only if $q=2^m5^n$.</p></div><h3>Why</h3><ul><li>Dividing by $q$ there are only $q$ possible remainders; when one repeats, the digits repeat. So the period has at most $q-1$ digits.</li><li>Geometric series: $0.\\overline{9}=\\sum_{n\\ge1}\\dfrac{9}{10^n}=1$.</li></ul><h3>How to get the fraction</h3><ol><li>Call the decimal $x$.</li><li>Multiply by powers of 10 to line up two equal repeating parts.</li><li>Subtract and solve for $x$.</li><li>Simplify.</li></ol>",
+   "materia": null,
    "sym": "0,(3)",
    "thumb": []
   },
@@ -819,6 +4321,7 @@
    "sub": "Circumference ÷ diameter",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>The number $\\pi$ is the ratio, the same for every circle, of the circumference $P$ to the diameter $d$:</p></div><div class=\"formula\">$\\pi=\\dfrac{P}{d}\\approx 3.14159265358979\\ldots$</div><h3>Properties</h3><ul><li>$\\pi$ is <strong>irrational</strong> (Lambert, 1761) and <strong>transcendental</strong> (Lindemann, 1882): it is not a root of any non-zero polynomial with integer coefficients.</li><li>$\\dfrac{22}{7}$ is only an approximation.</li></ul><h3>Formulas</h3><ul><li>Circumference and area of a circle: $P=2\\pi r$, $A=\\pi r^2$.</li><li>Volume of a sphere: $V=\\dfrac43\\pi r^3$.</li><li>A half turn is $\\pi$ radians.</li></ul><p><strong>Historical note.</strong> Archimedes bounded $\\pi$ by the perimeters of inscribed and circumscribed regular polygons, a process reproduced in the “Explore” tab.</p>",
    "theory": "<div class=\"teorema\"><h3>Irrationality and transcendence</h3><p>$\\pi$ is irrational (Lambert, 1761) and transcendental (Lindemann, 1882): it is not a root of any polynomial with integer coefficients. So squaring the circle with ruler and compass is impossible.</p></div><h3>Formulas explained</h3><ul><li>The area $A=\\pi r^2$ comes from cutting the circle into slices that nearly form a rectangle with sides $\\pi r$ and $r$.</li><li>Archimedes' method: $n\\sin\\dfrac{\\pi}{n}\\lt\\pi\\lt n\\tan\\dfrac{\\pi}{n}$.</li><li>Leibniz series: $\\dfrac\\pi4=1-\\dfrac13+\\dfrac15-\\dfrac17+\\dots$</li></ul><h3>Arcs and sectors</h3><ol><li>Arc: $s=r\\theta$, with $\\theta$ in radians.</li><li>Sector: $A=\\tfrac12r^2\\theta$.</li><li>To convert degrees to radians multiply by $\\dfrac{\\pi}{180}$.</li></ol>",
+   "materia": null,
    "sym": "π",
    "thumb": []
   },
@@ -829,6 +4332,7 @@
    "sub": "Continuous growth",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p><strong>Euler's number</strong> $e$ is the limit of the sequence $\\left(1+\\dfrac1n\\right)^n$:</p></div><div class=\"formula\">$e=\\lim_{n\\to\\infty}\\left(1+\\dfrac1n\\right)^{n}\\approx 2.718281828\\ldots$</div><p><strong>Interpretation.</strong> It is the factor by which a capital grows in one year at 100 % interest compounded continuously.</p><h3>Properties</h3><ul><li>$e$ is irrational and transcendental.</li><li>$\\dfrac{d}{dx}e^x=e^x$: the exponential with base $e$ equals its own derivative.</li><li>$e=\\displaystyle\\sum_{n=0}^{\\infty}\\dfrac1{n!}$</li><li>$\\ln x=\\log_e x$ is the <strong>natural logarithm</strong>.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Definition</h3><p>$e=\\lim_{n\\to\\infty}\\left(1+\\dfrac1n\\right)^n=\\sum_{k=0}^{\\infty}\\dfrac1{k!}\\approx2.71828$.</p></div><div class=\"teorema\"><h3>The function that is its own derivative</h3><p>$(e^x)'=e^x$. It is the only solution of $y'=y$ with $y(0)=1$.</p></div><h3>Applications</h3><ul><li>Continuous compounding: $C(t)=C_0e^{rt}$.</li><li>Growth and decay: $y'=ky\\Rightarrow y=y_0e^{kt}$.</li><li>Euler's formula: $e^{i\\theta}=\\cos\\theta+i\\sin\\theta$.</li></ul><h3>How to solve with e</h3><ol><li>$e^{u}=k$, with $k\\gt0$: $u=\\ln k$.</li><li>$\\ln u=c$: $u=e^c$.</li><li>Doubling time: $t=\\dfrac{\\ln2}{r}$.</li></ol>",
+   "materia": null,
    "sym": "e",
    "thumb": []
   },
@@ -839,6 +4343,7 @@
    "sub": "Beyond the real line",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>The set $\\mathbb C$ of <strong>complex numbers</strong> consists of the expressions $z=a+bi$, with $a,b\\in\\mathbb R$, where the <strong>imaginary unit</strong> $i$ satisfies $i^2=-1$.</p></div><p>$a=\\operatorname{Re}z$ is the real part and $b=\\operatorname{Im}z$ the imaginary part. In the <strong>Argand plane</strong>, $z$ is represented by the point $(a,b)$.</p><h3>Operations</h3><ul><li>Addition is done separately on real and imaginary parts.</li><li>The product follows from distributivity, using $i^2=-1$.</li><li><strong>Conjugate</strong>: $\\bar z=a-bi$. <strong>Modulus</strong>: $\\lvert z\\rvert=\\sqrt{a^2+b^2}$. Moreover $z\\bar z=\\lvert z\\rvert^2$.</li></ul><div class=\"formula\">$z=\\lvert z\\rvert\\,(\\cos\\theta+i\\sin\\theta)=\\lvert z\\rvert\\,e^{i\\theta}$</div><p>The angle $\\theta$ is an <strong>argument</strong> of $z\\neq0$. In a product, moduli multiply and arguments add; in particular, multiplying by $i$ is a rotation by $90^\\circ$. For $\\theta=\\pi$ one gets $e^{i\\pi}+1=0$.</p>",
    "theory": "<div class=\"teorema\"><h3>De Moivre's formula</h3><p>$\\left[r(\\cos\\theta+i\\sin\\theta)\\right]^n=r^n(\\cos n\\theta+i\\sin n\\theta)$.</p></div><div class=\"teorema\"><h3>nth roots</h3><p>$z=re^{i\\theta}\\neq0$ has exactly $n$ roots: $\\sqrt[n]{r}\\,e^{i(\\theta+2k\\pi)/n}$, $k=0,\\dots,n-1$. They are the vertices of a regular polygon.</p></div><h3>Formulas explained</h3><ul><li>$z\\bar z=|z|^2$, so $\\dfrac{z}{w}=\\dfrac{z\\bar w}{|w|^2}$.</li><li>Multiplying multiplies the moduli and adds the arguments.</li><li>Roots of a polynomial with real coefficients come in conjugate pairs.</li></ul><h3>How to write the polar form</h3><ol><li>$r=\\sqrt{a^2+b^2}$.</li><li>Find $\\theta$ from $\\tan\\theta=\\dfrac ba$, fixing the quadrant from the signs of $a$ and $b$.</li><li>Write $z=re^{i\\theta}$.</li></ol>",
+   "materia": null,
    "sym": "i",
    "thumb": []
   },
@@ -849,6 +4354,7 @@
    "sub": "Getting close without touching",
    "intro": "<div class=\"teorema\"><h3>Definition (Cauchy)</h3><p>Let $a$ be a limit point of the domain of $f$. We write $\\displaystyle\\lim_{x\\to a}f(x)=L$ when</p></div><div class=\"formula\">$\\forall\\varepsilon\\gt0\\ \\exists\\delta\\gt0:\\ 0\\lt\\lvert x-a\\rvert\\lt\\delta\\Rightarrow\\lvert f(x)-L\\rvert\\lt\\varepsilon$</div><p>That is, $f(x)$ gets as close to $L$ as desired provided $x$ is close enough to $a$. The value $f(a)$ plays no role, and $f$ need not be defined at $a$.</p><p><strong>Example.</strong></p><div class=\"formula\">$\\lim_{x\\to1}\\dfrac{x^2-1}{x-1}=\\lim_{x\\to1}(x+1)=2$</div><p>$f$ is <strong>continuous</strong> at $a$ if $\\displaystyle\\lim_{x\\to a}f(x)=f(a)$. The notion of limit underlies the derivative and the integral.</p>",
    "theory": "<div class=\"teorema\"><h3>Squeeze theorem</h3><p>If $g(x)\\le f(x)\\le h(x)$ near $a$ and $g,h\\to L$, then $f\\to L$.</p></div><div class=\"teorema\"><h3>Bolzano's theorem</h3><p>If $f$ is continuous on $[a,b]$ and $f(a)f(b)\\lt0$, there is $c\\in(a,b)$ with $f(c)=0$.</p></div><h3>Standard limits</h3><ul><li>$\\lim_{x\\to0}\\dfrac{\\sin x}{x}=1$, $\\lim_{x\\to0}\\dfrac{e^x-1}{x}=1$, $\\lim_{x\\to0}\\dfrac{\\ln(1+x)}{x}=1$.</li><li>Definition: for every $\\varepsilon\\gt0$ there is $\\delta\\gt0$ with $0\\lt|x-a|\\lt\\delta\\Rightarrow|f(x)-L|\\lt\\varepsilon$.</li></ul><h3>How to resolve indeterminate forms</h3><ol><li>$\\tfrac00$: factorise, multiply by the conjugate or use a standard limit.</li><li>$\\tfrac\\infty\\infty$: divide by the highest-degree term.</li><li>$\\infty-\\infty$: combine into one fraction or use the conjugate.</li><li>L'Hôpital's rule: for $\\tfrac00$ or $\\tfrac\\infty\\infty$, $\\lim\\dfrac fg=\\lim\\dfrac{f'}{g'}$, if the latter exists.</li></ol>",
+   "materia": null,
    "sym": "lim",
    "thumb": []
   },
@@ -859,6 +4365,7 @@
    "sub": "Rate of change",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>The <strong>derivative</strong> of $f$ at $x$ is the limit, when it exists and is finite,</p></div><div class=\"formula\">$f'(x)=\\lim_{h\\to0}\\dfrac{f(x+h)-f(x)}{h}$</div><p>Geometrically, $f'(x)$ is the <strong>slope of the tangent line</strong> to the graph at $(x,f(x))$; physically, it is an instantaneous rate of change.</p><h3>Sign of the derivative</h3><ul><li>If $f'\\gt0$ on an interval, $f$ is increasing; if $f'\\lt0$, it is decreasing.</li><li>At an interior local extremum where $f$ is differentiable, $f'(x)=0$ (Fermat's theorem). The converse is false.</li></ul><!--tabela-->",
    "theory": "<div class=\"teorema\"><h3>Differentiable implies continuous</h3><p>If $f$ has a derivative at $a$, it is continuous at $a$. The converse is false ($|x|$ at 0).</p></div><div class=\"teorema\"><h3>Mean value theorem</h3><p>If $f$ is continuous on $[a,b]$ and differentiable on $(a,b)$, there is $c$ with $f'(c)=\\dfrac{f(b)-f(a)}{b-a}$.</p></div><h3>Rules and where they come from</h3><ul><li>Product: $(uv)'=u'v+uv'$. Quotient: $\\left(\\dfrac uv\\right)'=\\dfrac{u'v-uv'}{v^2}$.</li><li>Chain: $(f(g(x)))'=f'(g(x))\\,g'(x)$.</li><li>Power: $(x^n)'=\\lim_{h\\to0}\\dfrac{(x+h)^n-x^n}{h}=nx^{n-1}$, by the binomial theorem.</li></ul><h3>How to study a function</h3><ol><li>Find $f'$ and its zeros.</li><li>Make a sign table for $f'$: positive means rising, negative means falling.</li><li>Use $f''$ for concavity and inflection points.</li><li>In optimisation, compare the extrema with the values at the ends of the interval.</li></ol>",
+   "materia": null,
    "sym": "f ′",
    "thumb": []
   },
@@ -869,6 +4376,7 @@
    "sub": "Adding slices, getting areas",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>Let $f$ be continuous on $[a,b]$. The <strong>definite integral</strong> is the limit of Riemann sums, with $\\Delta x=\\dfrac{b-a}{n}$ and $x_k^{*}$ a point of the $k$-th subinterval:</p></div><div class=\"formula\">$\\int_a^b f(x)\\,dx=\\lim_{n\\to\\infty}\\sum_{k=1}^{n}f(x_k^{*})\\,\\Delta x$</div><p>It measures the area between the graph and the x-axis, counted negatively where $f\\lt0$.</p><div class=\"teorema\"><h3>Fundamental theorem of calculus</h3><p>If $F$ is an <strong>antiderivative</strong> of $f$, that is, $F'=f$, then</p></div><div class=\"formula\">$\\int_a^b f(x)\\,dx=F(b)-F(a)$</div><h3>Basic antiderivatives</h3><ul><li>$\\int x^n\\,dx=\\dfrac{x^{n+1}}{n+1}+C\\quad(n\\ne-1)$</li><li>$\\int \\dfrac1x\\,dx=\\ln\\lvert x\\rvert+C$, $\\quad\\int e^x\\,dx=e^x+C$</li><li>$\\int\\cos x\\,dx=\\sin x+C$, $\\quad\\int\\sin x\\,dx=-\\cos x+C$</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Fundamental theorem of calculus</h3><p>If $f$ is continuous on $[a,b]$ and $F(x)=\\int_a^xf(t)\\,dt$, then $F'=f$. If $G'=f$, then $\\int_a^bf(x)\\,dx=G(b)-G(a)$.</p></div><h3>Definition and properties</h3><ul><li>$\\int_a^bf=\\lim_{n\\to\\infty}\\sum_{i=1}^nf(x_i)\\,\\Delta x$ (Riemann sum).</li><li>Linearity: $\\int(\\alpha f+\\beta g)=\\alpha\\int f+\\beta\\int g$.</li><li>Area between curves: $\\int_a^b|f-g|\\,dx$.</li></ul><h3>Integration techniques</h3><ol><li>Basic antiderivatives: $\\int x^n\\,dx=\\dfrac{x^{n+1}}{n+1}+C$ $(n\\neq-1)$, $\\int\\dfrac{dx}{x}=\\ln|x|+C$.</li><li>Substitution: let $u=g(x)$, $du=g'(x)\\,dx$.</li><li>By parts: $\\int u\\,v'=uv-\\int u'v$.</li><li>Rational functions: split into partial fractions.</li></ol>",
+   "materia": null,
    "sym": "∫",
    "thumb": []
   },
@@ -879,6 +4387,7 @@
    "sub": "Magnitude and direction",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A <strong>vector</strong> of $\\mathbb R^2$ is an ordered pair $\\vec u=(u_1,u_2)$. It is represented by an arrow, characterised by its direction, sense and length, regardless of where it is applied.</p></div><div class=\"formula\">$\\lVert\\vec u\\rVert=\\sqrt{u_1^2+u_2^2}$</div><h3>Operations</h3><ul><li>Addition: $\\vec u+\\vec v=(u_1+v_1,\\;u_2+v_2)$.</li><li>Scalar multiplication: $k\\vec u=(ku_1,\\,ku_2)$; if $k\\lt0$ the sense is reversed.</li></ul><div class=\"formula\">$\\vec u\\cdot\\vec v=u_1v_1+u_2v_2=\\lVert\\vec u\\rVert\\,\\lVert\\vec v\\rVert\\cos\\theta$</div><p>This is the <strong>dot product</strong>. Two non-zero vectors are perpendicular if and only if $\\vec u\\cdot\\vec v=0$.</p>",
    "theory": "<div class=\"teorema\"><h3>Dot product</h3><p>$\\vec u\\cdot\\vec v=u_1v_1+u_2v_2+u_3v_3=\\|\\vec u\\|\\,\\|\\vec v\\|\\cos\\theta$. So $\\vec u\\perp\\vec v\\iff\\vec u\\cdot\\vec v=0$.</p></div><div class=\"teorema\"><h3>Cauchy-Schwarz inequality</h3><p>$|\\vec u\\cdot\\vec v|\\le\\|\\vec u\\|\\,\\|\\vec v\\|$.</p></div><h3>Formulas explained</h3><ul><li>Norm: $\\|\\vec u\\|=\\sqrt{u_1^2+u_2^2+u_3^2}$, the Pythagorean theorem.</li><li>Projection of $\\vec u$ onto $\\vec v$: $\\dfrac{\\vec u\\cdot\\vec v}{\\|\\vec v\\|^2}\\,\\vec v$.</li><li>Cross product: perpendicular to both, with norm equal to the parallelogram area.</li></ul><h3>Lines and planes</h3><ol><li>Line: $P=A+t\\,\\vec d$.</li><li>Plane with normal $\\vec n=(a,b,c)$: $ax+by+cz+d=0$.</li><li>Angle between vectors: $\\theta=\\arccos\\dfrac{\\vec u\\cdot\\vec v}{\\|\\vec u\\|\\,\\|\\vec v\\|}$.</li><li>Three points are collinear if the vectors they form are multiples of each other.</li></ol>",
+   "materia": null,
    "sym": "→",
    "thumb": []
   },
@@ -889,6 +4398,7 @@
    "sub": "Tables of numbers that transform",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>An $m\\times n$ <strong>matrix</strong> is an array of $mn$ numbers arranged in $m$ rows and $n$ columns. The entry in row $i$ and column $j$ is written $a_{ij}$.</p></div><h3>Operations</h3><ul><li>Addition: entry by entry, between matrices of the same size.</li><li>Product $AB$: defined if the number of columns of $A$ equals the number of rows of $B$, with $(AB)_{ij}=\\sum_k a_{ik}b_{kj}$.</li><li>The product is associative but in general not commutative.</li></ul><div class=\"formula\">$\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}\\begin{pmatrix}x\\\\y\\end{pmatrix}=\\begin{pmatrix}ax+by\\\\cx+dy\\end{pmatrix}$</div><p>A $2\\times2$ matrix thus represents a <strong>linear transformation</strong> of the plane. Its columns are the images of the vectors $(1,0)$ and $(0,1)$.</p>",
    "theory": "<div class=\"teorema\"><h3>Matrix product</h3><p>If $A$ is $m\\times n$ and $B$ is $n\\times p$, then $(AB)_{ij}=\\sum_{k=1}^nA_{ik}B_{kj}$. It is associative, but usually $AB\\neq BA$.</p></div><div class=\"teorema\"><h3>Inverse</h3><p>A square matrix $A$ is invertible if and only if $\\det A\\neq0$. For $2\\times2$: $A^{-1}=\\dfrac{1}{ad-bc}\\begin{pmatrix}d&-b\\\\-c&a\\end{pmatrix}$.</p></div><div class=\"teorema\"><h3>Rouché-Capelli theorem</h3><p>The system $AX=B$ is consistent if and only if $A$ and $[A|B]$ have the same rank; the solution is unique if the rank equals the number of unknowns.</p></div><h3>Properties</h3><ul><li>$(AB)^T=B^TA^T$, $(AB)^{-1}=B^{-1}A^{-1}$.</li><li>A $2\\times2$ matrix is a linear transformation of the plane; the product is composition.</li></ul><h3>Gaussian elimination</h3><ol><li>Write the augmented matrix.</li><li>Swap rows, multiply a row by a non-zero number or add a multiple of another row.</li><li>Reach row echelon form.</li><li>Solve from the bottom up.</li></ol>",
+   "materia": null,
    "sym": "[ ]",
    "thumb": []
   },
@@ -899,6 +4409,7 @@
    "sub": "Area, volume and systems",
    "intro": "<div class=\"teorema\"><h3>Definition (order 2)</h3><p>The <strong>determinant</strong> of a square matrix of order 2 is the number</p></div><div class=\"formula\">$\\det\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}=ad-bc$</div><p>For higher orders it is defined recursively by Laplace expansion.</p><h3>Interpretation and properties</h3><ul><li>$\\lvert\\det A\\rvert$ is the factor by which the transformation multiplies areas; the sign tells whether orientation is preserved.</li><li>$\\det(AB)=\\det A\\,\\det B$</li><li>$A$ is invertible if and only if $\\det A\\neq0$.</li><li>A system $Ax=b$ with $\\det A\\neq0$ has a unique solution.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Laplace expansion</h3><p>The determinant is the sum of the entries of a row (or column) times their cofactors: $\\det A=\\sum_ja_{ij}(-1)^{i+j}M_{ij}$.</p></div><div class=\"teorema\"><h3>Binet's theorem</h3><p>$\\det(AB)=\\det A\\cdot\\det B$. So $\\det A^{-1}=\\dfrac1{\\det A}$.</p></div><div class=\"teorema\"><h3>Cramer's rule</h3><p>If $\\det A\\neq0$, the system $AX=B$ has a single solution: $x_i=\\dfrac{\\det A_i}{\\det A}$, where $A_i$ replaces column $i$ with $B$.</p></div><h3>Properties and meaning</h3><ul><li>Swapping two rows changes the sign; two proportional rows give determinant 0; adding a multiple of one row to another does not change it.</li><li>$|\\det A|$ is the factor by which the transformation scales areas (2×2) or volumes (3×3).</li></ul><h3>How to compute it</h3><ol><li>$2\\times2$: $ad-bc$.</li><li>$3\\times3$: Sarrus' rule.</li><li>Larger sizes: create zeros with row operations and use Laplace.</li></ol>",
+   "materia": null,
    "sym": "|A|",
    "thumb": []
   },
@@ -909,6 +4420,7 @@
    "sub": "A constant difference, added",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A sequence $(u_n)$ is an <strong>arithmetic progression</strong> if there is $r\\in\\mathbb R$, the <strong>common difference</strong>, such that</p></div><div class=\"formula\">$u_{n+1}=u_n+r\\qquad\\text{for all } n\\in\\mathbb N$</div><p>A <strong>sequence</strong> of real numbers is a function with domain $\\mathbb N$; $u_n$ is its $n$-th term.</p><div class=\"formula\">$u_n=u_1+(n-1)\\,r$</div><p><strong>Proof.</strong> To go from $u_1$ to $u_n$ one adds $r$ exactly $n-1$ times. $\\square$</p><h3>Properties</h3><ul><li>The progression is increasing if $r\\gt0$, decreasing if $r\\lt0$ and constant if $r=0$.</li><li>Each term (except the first) is the arithmetic mean of its neighbours: $u_n=\\dfrac{u_{n-1}+u_{n+1}}{2}$.</li><li>The points $(n,u_n)$ lie on a line of slope $r$.</li></ul><div class=\"teorema\"><h3>Sum of the first $n$ terms</h3><p>$S_n=u_1+u_2+\\dots+u_n=\\dfrac{(u_1+u_n)\\,n}{2}$</p></div><p><strong>Proof.</strong> Writing the sum forwards and backwards and adding gives $n$ summands equal to $u_1+u_n$; hence $2S_n=n\\,(u_1+u_n)$. $\\square$</p><p><strong>Example.</strong> $1+2+\\dots+100=\\dfrac{101\\cdot100}{2}=5050$.</p>",
    "theory": "<div class=\"teorema\"><h3>General term and sum</h3><p>In an arithmetic progression with common difference $r$: $u_n=u_p+(n-p)\\,r$ and $S_n=\\dfrac{n}{2}\\,\\bigl(2u_1+(n-1)r\\bigr)$.</p></div><div class=\"teorema\"><h3>Symmetry</h3><p>If $p+q=m+n$, then $u_p+u_q=u_m+u_n$.</p></div><h3>How to show a sequence is an arithmetic progression</h3><ol><li>Compute $u_{n+1}-u_n$.</li><li>If the difference does not depend on $n$, it is the common difference. Otherwise it is not an arithmetic progression.</li></ol><h3>How to find $u_1$ and $r$ from two terms</h3><ol><li>Compute $r=\\dfrac{u_m-u_p}{m-p}$.</li><li>Substitute into $u_1=u_p-(p-1)\\,r$.</li></ol>",
+   "materia": null,
    "sym": "+r",
    "thumb": []
   },
@@ -919,6 +4431,7 @@
    "sub": "A constant ratio, multiplied",
    "intro": "<div class=\"teorema\"><h3>Definition</h3><p>A sequence $(u_n)$ is a <strong>geometric progression</strong> if there is $r\\in\\mathbb R$, the <strong>common ratio</strong>, such that</p></div><div class=\"formula\">$u_{n+1}=r\\,u_n\\qquad\\text{for all } n\\in\\mathbb N$</div><p>If $u_1\\neq0$ and $r\\neq0$, every term is non-zero and $r=\\dfrac{u_{n+1}}{u_n}$.</p><div class=\"formula\">$u_n=u_1\\,r^{\\,n-1}$</div><h3>Properties</h3><ul><li>With $u_1\\gt0$: increasing if $r\\gt1$, decreasing if $0\\lt r\\lt1$, constant if $r=1$; if $r\\lt0$ the terms alternate in sign.</li><li>$u_n^2=u_{n-1}\\,u_{n+1}$: in absolute value, each term is the geometric mean of its neighbours.</li><li>It is the discrete analogue of the exponential function.</li></ul><div class=\"teorema\"><h3>Sum of the first $n$ terms ($r\\neq1$)</h3><p>$S_n=u_1\\,\\dfrac{1-r^n}{1-r}$</p></div><p><strong>Proof.</strong> Subtracting $rS_n=u_2+\\dots+u_{n+1}$ from $S_n$ gives $(1-r)S_n=u_1-u_{n+1}=u_1(1-r^n)$. $\\square$</p><div class=\"teorema\"><h3>Sum of all terms (geometric series)</h3><p>If $\\lvert r\\rvert\\lt1$, then $\\displaystyle\\lim_{n\\to\\infty}S_n=\\dfrac{u_1}{1-r}$. If $\\lvert r\\rvert\\ge1$ and $u_1\\neq0$, the series diverges.</p></div><p><strong>Example.</strong> $\\dfrac12+\\dfrac14+\\dfrac18+\\dots=1$.</p>",
    "theory": "<div class=\"teorema\"><h3>General term</h3><p>In a geometric progression with ratio $r\\neq0$: $u_n=u_p\\,r^{\\,n-p}$.</p></div><div class=\"teorema\"><h3>Product of symmetric terms</h3><p>If $p+q=m+n$, then $u_p\\,u_q=u_m\\,u_n$.</p></div><h3>How to show a sequence is a geometric progression</h3><ol><li>Compute $\\dfrac{u_{n+1}}{u_n}$.</li><li>If the quotient does not depend on $n$, it is the common ratio. Otherwise it is not a geometric progression.</li></ol><h3>How to solve compound interest problems</h3><ol><li>Identify the initial capital $C_0$ and the rate $i$ per period.</li><li>The ratio is $r=1+i$ and the capital after $n$ periods is $C_n=C_0(1+i)^n$.</li><li>To find $n$, take logarithms.</li></ol>",
+   "materia": null,
    "sym": "×r",
    "thumb": []
   },
@@ -929,6 +4442,7 @@
    "sub": "Counting principles and factorial",
    "intro": "<div class=\"teorema\"><h3>Fundamental counting principle</h3><p>If a choice can be made in $m$ ways and, for each of them, a second choice can be made in $n$ ways, both can be made in $m\\cdot n$ ways.</p></div><div class=\"teorema\"><h3>Factorial</h3><p>For $n\\in\\mathbb{N}$, $n!=n\\cdot(n-1)\\cdots 2\\cdot 1$. By convention, $0!=1$.</p></div><p>A <strong>permutation</strong> is an ordering of $n$ distinct items. The number of permutations is:</p><div class=\"formula\">$P_n=n!$</div>",
    "theory": "<h3>Addition principle</h3><ul><li>If two cases cannot happen together, the total is their sum: $m+n$.</li></ul><div class=\"teorema\"><h3>Permutations with repetition</h3><p>With repeated items, in the given amounts: $\\dfrac{n!}{n_1!\\,n_2!\\cdots n_k!}$</p></div><div class=\"teorema\"><h3>Circular permutations</h3><p>Around a table, rotating everyone changes nothing: $(n-1)!$.</p></div><h3>How to solve a counting problem</h3><ol><li>Decide what is chosen and in which stages.</li><li>Multiply across successive stages; add across exclusive cases.</li><li>Handle the strongest restrictions first.</li></ol>",
+   "materia": null,
    "sym": "n!",
    "thumb": []
   },
@@ -939,6 +4453,7 @@
    "sub": "Choosing with and without order",
    "intro": "<div class=\"teorema\"><h3>Arrangements without repetition</h3><p>Ordered sequences of $k$ distinct items chosen from $n$: $A^n_k=\\dfrac{n!}{(n-k)!}$</p></div><div class=\"teorema\"><h3>Combinations</h3><p>Subsets of $k$ items; order does not matter: $C^n_k=\\dbinom{n}{k}=\\dfrac{n!}{k!\\,(n-k)!}$</p></div><p>The key question: does changing the order give a different result?</p>",
    "theory": "<div class=\"tablewrap\"><table><tr><th></th><th>ordered</th><th>unordered</th></tr><tr><td>no repetition</td><td>$\\dfrac{n!}{(n-k)!}$</td><td>$\\dbinom{n}{k}$</td></tr><tr><td>with repetition</td><td>$n^k$</td><td>$\\dbinom{n+k-1}{k}$</td></tr></table></div><h3>Properties of combinations</h3><ul><li>$\\dbinom{n}{0}=\\dbinom{n}{n}=1$, $\\dbinom{n}{1}=n$</li><li>Symmetry: $\\dbinom{n}{k}=\\dbinom{n}{n-k}$</li><li>Pascal's rule: $\\dbinom{n}{k}=\\dbinom{n-1}{k-1}+\\dbinom{n-1}{k}$</li><li>Total number of subsets: $\\sum_{k=0}^{n}\\dbinom{n}{k}=2^n$</li></ul>",
+   "materia": null,
    "sym": "C",
    "thumb": []
   },
@@ -949,6 +4464,7 @@
    "sub": "Pascal's triangle and powers",
    "intro": "<div class=\"teorema\"><h3>Binomial theorem</h3><p>For every integer $n\\ge0$: $\\displaystyle (a+b)^n=\\sum_{k=0}^{n}\\binom{n}{k}a^{n-k}b^{k}$</p></div><p>The coefficients are row $n$ of Pascal's triangle, where each number is the sum of the two above it.</p>",
    "theory": "<div class=\"teorema\"><h3>General term</h3><p>$T_{k+1}=\\dbinom{n}{k}a^{n-k}b^{k}$, $k=0,1,\\dots,n$</p></div><h3>How to find the coefficient of a power</h3><ol><li>Write the general term.</li><li>Set the exponent of $x$ to the one wanted and solve for $k$.</li><li>Substitute $k$ into the coefficient.</li></ol>",
+   "materia": null,
    "sym": "(a+b)ⁿ",
    "thumb": []
   },
@@ -959,6 +4475,7 @@
    "sub": "Mean, median, mode and spread",
    "intro": "<div class=\"teorema\"><h3>Population, sample and variable</h3><p>The <strong>population</strong> is the set under study; the <strong>sample</strong> is the observed part. A variable may be qualitative or quantitative (discrete or continuous).</p></div><h3>Measures of location</h3><ul><li>Mean: $\\bar{x}=\\dfrac{1}{n}\\sum_{i=1}^{n}x_i$</li><li>Median: the middle value of the sorted data (mean of the two middle ones if $n$ is even).</li><li>Mode: the most frequent value.</li></ul><h3>Measures of spread</h3><ul><li>Range: maximum minus minimum.</li><li>Variance and standard deviation measure how far values are from the mean.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Population and sample variance</h3><p>$\\sigma^2=\\dfrac{1}{n}\\sum(x_i-\\bar{x})^2$, $\\qquad s^2=\\dfrac{1}{n-1}\\sum(x_i-\\bar{x})^2$</p></div><h3>Quartiles and outliers</h3><ul><li>$Q_1$, the median and $Q_3$ split the data into four parts. The interquartile range is $Q_3-Q_1$.</li><li>The mean is sensitive to extreme values; the median is not.</li></ul>",
+   "materia": null,
    "sym": "x̄",
    "thumb": []
   },
@@ -969,6 +4486,7 @@
    "sub": "Laplace, conditional and Bayes",
    "intro": "<div class=\"teorema\"><h3>Laplace's rule</h3><p>In a random experiment with equally likely outcomes, the probability of an event $A$ is: $P(A)=\\dfrac{\\#A}{\\#\\Omega}$</p></div><p>The <strong>sample space</strong> $\\Omega$ is the set of all possible outcomes.</p><h3>Axioms and consequences</h3><ul><li>$0\\le P(A)\\le 1$, $P(\\Omega)=1$, $P(\\varnothing)=0$</li><li>$P(\\bar{A})=1-P(A)$</li><li>$P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Conditional probability</h3><p>$P(A\\mid B)=\\dfrac{P(A\\cap B)}{P(B)}$, $P(B)\\gt0$</p></div><div class=\"teorema\"><h3>Independence</h3><p>$A$ and $B$ are independent if and only if $P(A\\cap B)=P(A)\\,P(B)$.</p></div><div class=\"teorema\"><h3>Total probability and Bayes</h3><p>$P(B)=P(B\\mid A)P(A)+P(B\\mid\\bar{A})P(\\bar{A})$</p><p>$P(A\\mid B)=\\dfrac{P(B\\mid A)\\,P(A)}{P(B)}$</p></div>",
+   "materia": null,
    "sym": "P",
    "thumb": []
   },
@@ -979,6 +4497,7 @@
    "sub": "Random variables",
    "intro": "<div class=\"teorema\"><h3>Random variable</h3><p>A random variable assigns a number to each outcome of an experiment. The <strong>expected value</strong> is: $\\mu=\\sum x_i\\,p_i$</p></div><div class=\"teorema\"><h3>Binomial distribution</h3><p>Number of successes in $n$ independent trials, each with success probability $p$: $P(X=k)=\\dbinom{n}{k}p^k(1-p)^{n-k}$</p><p>$\\mu=np$, $\\sigma^2=np(1-p)$</p></div>",
    "theory": "<div class=\"teorema\"><h3>Normal distribution</h3><p>$X\\sim N(\\mu,\\sigma)$, $f(x)=\\dfrac{1}{\\sigma\\sqrt{2\\pi}}e^{-\\frac12\\left(\\frac{x-\\mu}{\\sigma}\\right)^2}$</p></div><h3>Properties</h3><ul><li>Bell-shaped curve, symmetric about $\\mu$.</li><li>About 68%, 95% and 99.7% of values lie within 1, 2 and 3 standard deviations of the mean.</li><li>Z-score: $z=\\dfrac{x-\\mu}{\\sigma}$.</li></ul>",
+   "materia": null,
    "sym": "B(n,p)",
    "thumb": []
   },
@@ -989,6 +4508,7 @@
    "sub": "Logical operators",
    "intro": "<div class=\"teorema\"><h3>Propositions and truth values</h3><p>In Boolean algebra variables take only two values: <strong>0</strong> (false) and <strong>1</strong> (true).</p></div><div class=\"tablewrap\"><table><tr><th>$A$</th><th>$B$</th><th>$\\overline{A}$</th><th>$A\\land B$</th><th>$A\\lor B$</th><th>$A\\oplus B$</th><th>$A\\rightarrow B$</th><th>$A\\leftrightarrow B$</th></tr><tr><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr><tr><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td></tr></table></div><h3>Operators</h3><ul><li>Negation (NOT), conjunction (AND) and disjunction (OR) are the basic operators.</li><li>XOR is true when the two values differ.</li><li>Precedence: ¬, ∧, ⊕, ∨, →, ↔.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Tautology, contradiction and equivalence</h3><p>An expression is a tautology if it is always 1 and a contradiction if it is always 0. Two expressions are equivalent if they have the same truth table.</p></div><h3>How to build a truth table</h3><ol><li>List the $2^n$ combinations of the $n$ variables, counting in binary.</li><li>Evaluate subexpressions from the inside out.</li><li>The last column is the result.</li></ol>",
+   "materia": null,
    "sym": "∧∨¬",
    "thumb": []
   },
@@ -999,6 +4519,7 @@
    "sub": "Laws, Karnaugh maps and logic gates",
    "intro": "<div class=\"teorema\"><h3>Laws of Boolean algebra</h3><p>We write $+$ for OR, a product for AND and a bar for negation.</p></div><div class=\"tablewrap\"><table><tr><th>Law</th><th>Sum</th><th>Product</th></tr><tr><td>Identity</td><td>$A+0=A$</td><td>$A\\cdot 1=A$</td></tr><tr><td>Null</td><td>$A+1=1$</td><td>$A\\cdot 0=0$</td></tr><tr><td>Idempotence</td><td>$A+A=A$</td><td>$A\\cdot A=A$</td></tr><tr><td>Complement</td><td>$A+\\overline{A}=1$</td><td>$A\\cdot\\overline{A}=0$</td></tr><tr><td>Absorption</td><td>$A+AB=A$</td><td>$A(A+B)=A$</td></tr><tr><td>Distributive</td><td>$A+BC=(A+B)(A+C)$</td><td>$A(B+C)=AB+AC$</td></tr><tr><td>De Morgan</td><td>$\\overline{A+B}=\\overline{A}\\,\\overline{B}$</td><td>$\\overline{AB}=\\overline{A}+\\overline{B}$</td></tr></table></div>",
    "theory": "<h3>Logic gates</h3><ul><li>NOT inverts; AND gives 1 only if all inputs are 1; OR gives 1 if any is 1.</li><li>NAND and NOR are the negations of AND and OR, and each is universal.</li><li>Half adder: sum $S=A\\oplus B$ and carry $C=A\\land B$.</li></ul><h3>How to simplify with a Karnaugh map</h3><ol><li>Put the table's 1s in the map (rows and columns follow Gray code).</li><li>Make the largest blocks possible, with power-of-2 size; edges wrap around.</li><li>Cover all 1s with as few blocks as possible.</li></ol>",
+   "materia": null,
    "sym": "K",
    "thumb": []
   },
@@ -1009,6 +4530,7 @@
    "sub": "Registers, instructions and branches",
    "intro": "<div class=\"teorema\"><h3>Assembly language</h3><p>It is the readable form of the instructions the processor executes. Each architecture (ARM64, x86-64, RISC-V) has its own. This page uses a subset of ARM64, the architecture of recent Macs and the iPhone.</p></div><h3>Concepts</h3><ul><li><strong>Registers</strong>: x0–x30, 64 bits each.</li><li><strong>Memory</strong>: read with <code>ldr</code>, written with <code>str</code>.</li><li><strong>Flags</strong>: <code>cmp</code> records the comparison result, used by conditional branches.</li><li><strong>Stack</strong>: memory area for function calls (<code>sp</code>).</li></ul>",
    "theory": "<div class=\"tablewrap\"><table><tr><th>Instruction</th><th>Effect</th></tr><tr><td><code>mov x0, #5</code></td><td>x0 = 5</td></tr><tr><td><code>add x0, x1, x2</code></td><td>x0 = x1 + x2</td></tr><tr><td><code>sub / mul / sdiv</code></td><td>− × ÷</td></tr><tr><td><code>lsl x0, x1, #2</code></td><td>x0 = x1 · 4</td></tr><tr><td><code>and / orr / eor</code></td><td>AND, OR, XOR</td></tr><tr><td><code>cmp x0, x1</code></td><td>compares</td></tr><tr><td><code>b, b.eq, b.ne, b.lt, b.gt</code></td><td>branches</td></tr><tr><td><code>bl / ret</code></td><td>call / return</td></tr></table></div><h3>From C to assembly</h3><ol><li>The preprocessor handles <code>#include</code> and <code>#define</code>.</li><li>The compiler translates C into assembly.</li><li>The assembler produces machine code and the linker joins the pieces into an executable.</li></ol>",
+   "materia": null,
    "sym": "mov",
    "thumb": []
   },
@@ -1019,6 +4541,7 @@
    "sub": "Types, control flow, pointers and memory",
    "intro": "<div class=\"teorema\"><h3>The C language</h3><p>A compiled language created by Dennis Ritchie in the early 1970s. It gives direct control over memory and is used in operating systems and microcontrollers.</p></div><div class=\"tablewrap\"><table><tr><th>Type</th><th>Holds</th><th>Usual size</th></tr><tr><td><code>char</code></td><td>character</td><td>1 byte</td></tr><tr><td><code>int</code></td><td>integer</td><td>4 bytes</td></tr><tr><td><code>long</code></td><td>integer</td><td>4 or 8 bytes</td></tr><tr><td><code>float</code> / <code>double</code></td><td>real</td><td>4 / 8 bytes</td></tr></table></div><h3>Elements</h3><ul><li>Decisions: <code>if</code>, <code>else</code>, <code>switch</code>.</li><li>Loops: <code>for</code>, <code>while</code>, <code>do … while</code>.</li><li>Functions: arguments are passed by value.</li></ul>",
    "theory": "<div class=\"teorema\"><h3>Pointers</h3><p>A pointer stores the address of a variable. <code>&amp;x</code> takes the address and <code>*p</code> accesses the value pointed to.</p></div><pre class=\"codigo\"><code>struct ponto { double x, y; };\n\nint *v = malloc(10 * sizeof *v);\nif (v == NULL) return 1;\nfree(v);</code></pre><h3>Memory</h3><ul><li>Local variables live on the stack; <code>malloc</code> reserves heap memory that must be released with <code>free</code>.</li><li>Arrays start at index 0; C does not check bounds.</li><li>Compile: <code>cc -Wall program.c -o program</code>.</li></ul>",
+   "materia": null,
    "sym": "C",
    "thumb": []
   },
@@ -1029,6 +4552,7 @@
    "sub": "Classes, objects and the standard library",
    "intro": "<div class=\"teorema\"><h3>C++</h3><p>Created by Bjarne Stroustrup on top of C, it adds classes, templates and a rich standard library while keeping low-level control.</p></div><h3>Object-oriented programming</h3><ul><li><strong>Class</strong>: a blueprint with data and functions; <strong>object</strong>: an instance.</li><li><strong>Encapsulation</strong>: <code>private</code> and <code>public</code>.</li><li><strong>Inheritance</strong> and <strong>polymorphism</strong> (<code>virtual</code> functions).</li></ul>",
    "theory": "<pre class=\"codigo\"><code>template &lt;typename T&gt;\nT maximo(T a, T b) { return a &gt; b ? a : b; }</code></pre><h3>Standard library</h3><ul><li>Containers: <code>vector</code>, <code>string</code>, <code>map</code>, <code>set</code>.</li><li>Algorithms: <code>sort</code>, <code>find</code>, <code>accumulate</code>.</li></ul><h3>Safe memory</h3><ul><li>Prefer <code>std::unique_ptr</code> over <code>new</code>/<code>delete</code>: the destructor frees memory automatically (RAII).</li><li>A reference (<code>&amp;</code>) is another name for an existing object.</li></ul>",
+   "materia": null,
    "sym": "C++",
    "thumb": []
   }

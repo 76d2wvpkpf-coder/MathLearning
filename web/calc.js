@@ -308,8 +308,8 @@ function calculator() {
     const input = el(`<input class="nativo" data-kb="nativo" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">`);
     input.setAttribute("aria-label", L("Expressão", "Expression", "Expresión"));
     mf.parentNode.insertBefore(input, mf.nextSibling);
-    input.onfocus = () => { active = mf; sync(mf); input.setSelectionRange(input.value.length, input.value.length); mf.closest(".crow").classList.add("escreve"); drawBar(); };
-    input.onblur = () => mf.closest(".crow")?.classList.remove("escreve");
+    input.onfocus = () => { active = mf; mf.setAttribute("data-escreve", ""); sync(mf); input.setSelectionRange(input.value.length, input.value.length); mf.closest(".crow").classList.add("escreve"); drawBar(); };
+    input.onblur = () => { mf.removeAttribute("data-escreve"); mf.closest(".crow")?.classList.remove("escreve"); };
     input.oninput = e => {
       /* o que chega de uma vez (o ditado do teclado) vem por palavras */
       if ((e.data?.length ?? 0) > 1 && /\p{L}{2,}/u.test(e.data)) input.value = VOZ.toText(input.value, document.documentElement.lang);
@@ -377,6 +377,8 @@ function calculator() {
   $("#addf").after(copyBtn);
   drawHistory();
   $("#addf").onclick = () => { active = addRow(""); active.focus(); save(); };
+  /* no computador a caixa fica logo pronta a escrever, com o cursor a piscar no fim (num ecrã tátil abriria o teclado) */
+  if (!touch) setTimeout(() => { const mf = fields()[0]; if (mf?.isConnected && (document.activeElement === document.body || !document.activeElement)) { mf.focus({ preventScroll: true }); mf.position = mf.lastOffset; } }, 300);
   CALC_EXAMPLES.forEach(([name, src, latex]) => { const b = el(`<button type="button">${name}</button>`); b.title = src || name; b.onclick = () => { const mf = fields()[0]; mf.value = latex || textToLatex(src); active = mf; mf.scrollIntoView({ behavior: "smooth", block: "nearest" }); write(mf, show); }; $(".chips").appendChild(b); });
 
   const list = (title, steps, open) => {

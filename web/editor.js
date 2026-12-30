@@ -78,6 +78,8 @@ function leaveGroups(mf) {
 }
 /* depois de estar na página */
 function setupMathField(mf, latex) {
+  /* o cursor vê-se bem: mais grosso, a cor de caneta vermelha, e também quando se escreve com o teclado do aparelho */
+  mf.shadowRoot?.appendChild(Object.assign(document.createElement("style"), { textContent: ".ML__caret::after,.ML__text-caret::after{border-right-width:3px!important;border-color:var(--coral)!important}:host([data-escreve]) .ML__caret::after,:host([data-escreve]) .ML__text-caret::after{visibility:visible!important}" }));
   mf.menuItems = [];
   mf.smartMode = false;
   const short = { ...mf.inlineShortcuts, log: "\\log", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", sen: "\\sin", tg: "\\tan", raiz: "\\sqrt{#?}", cot: "\\cot", sec: "\\sec", cosec: "\\csc", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh", "<=": "\\le", ">=": "\\ge", "**": "^{#?}", abs: "\\left|#?\\right|", inf: "\\infty" };

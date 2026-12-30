@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "common.h"
+#include "ml/material.h"
 
 namespace ml {
 namespace {
@@ -23,14 +24,16 @@ const detail::Bank& bank() {
 
 }  // namespace
 
-bool hasQuiz(const std::string& topic) { return bank().count(topic) > 0; }
+bool hasQuiz(const std::string& topic) { return material::find(topic) || bank().count(topic) > 0; }
 
 int questionKinds(const std::string& topic) {
+    if (const auto* t = material::find(topic)) return static_cast<int>(t->quiz.size());
     const auto found = bank().find(topic);
     return found == bank().end() ? 0 : static_cast<int>(found->second.size());
 }
 
 Question makeQuestion(const std::string& topic, int kind, std::mt19937& random, const Lang& lang) {
+    if (const auto* t = material::find(topic)) return material::question(*t, kind, random, lang);
     const auto found = bank().find(topic);
     if (found == bank().end()) throw std::invalid_argument("tema sem teste: " + topic);
     return found->second.at(kind)(detail::Ctx{random, lang});

@@ -44,7 +44,9 @@ add_library(mlcore STATIC
   core/src/mathedit.cpp
   core/src/plaintext.cpp
   core/src/speech.cpp
-  core/src/analysis.cpp)
+  core/src/analysis.cpp
+  core/src/material.cpp
+  core/src/material_topics.cpp)
 target_include_directories(mlcore PUBLIC core/include)
 
 enable_testing()

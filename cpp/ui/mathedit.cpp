@@ -369,7 +369,7 @@ void MathEdit::paintEvent(QPaintEvent*) {
             update();
         }
         if (hasFocus() && lit_) {
-            p.setPen(QPen(t.coral, 2));
+            p.setPen(QPen(t.coral, 2.6));
             p.drawLine(QPointF(here->x, here->top), QPointF(here->x, here->bottom));
         }
     }

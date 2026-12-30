@@ -2,6 +2,7 @@
 #include <sstream>
 
 #include "common.h"
+#include "ml/material.h"
 
 namespace ml {
 namespace detail {
@@ -126,9 +127,10 @@ const detail::Maker& maker(const std::string& topic) {
 
 }  // namespace
 
-bool hasExample(const std::string& topic) { return examples().count(topic) > 0; }
+bool hasExample(const std::string& topic) { return material::find(topic) || examples().count(topic) > 0; }
 
 ExampleForm exampleForm(const std::string& topic, const Lang& lang) {
+    if (const auto* t = material::find(topic)) return material::exampleForm(*t);
     std::mt19937 unused;
     const detail::Ctx c{unused, lang};
     const detail::Maker& m = maker(topic);
@@ -136,10 +138,12 @@ ExampleForm exampleForm(const std::string& topic, const Lang& lang) {
 }
 
 Values randomValues(const std::string& topic, std::mt19937& random, const Lang& lang) {
+    if (const auto* t = material::find(topic)) return material::randomValues(*t, random, lang);
     return maker(topic).random(detail::Ctx{random, lang});
 }
 
 Resolution solve(const std::string& topic, const Values& values, const Lang& lang) {
+    if (const auto* t = material::find(topic)) return material::solve(*t, values, lang);
     std::mt19937 unused;
     const detail::Ctx c{unused, lang};
     const detail::Maker& m = maker(topic);

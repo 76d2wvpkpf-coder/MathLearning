@@ -1,4 +1,5 @@
 #include "ml/lab.h"
+#include "ml/material.h"
 
 #include <algorithm>
 #include <cctype>
@@ -817,6 +818,7 @@ LabView follow(const std::string& topic, const LabValues& v, const Lang& lang) {
 }  // namespace
 
 std::optional<LabSpec> labSpec(const std::string& topic, const Lang& lang) {
+    if (const auto* t = material::find(topic)) return material::labSpec(*t);
     const auto tr = [&](const char* key) { return lang.tr(key); };
     LabSpec spec;
     auto& c = spec.controls;
@@ -919,6 +921,7 @@ LabValues labStart(const LabSpec& spec) {
 }
 
 LabView labView(const std::string& topic, const LabValues& values, const Lang& lang) {
+    if (const auto* t = material::find(topic)) return material::labView(*t, values, lang);
     if (topic == "pa") return sequence(values, lang, false);
     if (topic == "pg") return sequence(values, lang, true);
     if (topic == "vetores" || topic == "matrizes" || topic == "determinantes") return algebra(topic, values, lang);

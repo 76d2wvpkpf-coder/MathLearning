@@ -1,3 +1,4 @@
+#include <QElapsedTimer>
 #include <QEvent>
 #include <QTimer>
 #include <QApplication>
@@ -12,6 +13,8 @@
 #include <cmath>
 #include <QPainterPath>
 #include <QRegion>
+#include <QSettings>
+#include <numeric>
 #include <QPointer>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -25,6 +28,25 @@
 namespace app {
 namespace {
 double slow = 1.8;
+int strikes = 0;
+}
+
+int motionMode() { return std::clamp(QSettings().value("anim", 0).toInt(), 0, 2); }
+
+void setMotion(int mode) {
+    strikes = 0;
+    QSettings().setValue("anim", mode);
+    QSettings().remove("lento");  // em «automáticas» volta a medir-se
+}
+
+bool lightMotion() { return motionMode() == 2 || (motionMode() == 0 && QSettings().value("lento", false).toBool()); }
+
+void judgeTurn(const std::vector<double>& gaps) {
+    const double total = std::accumulate(gaps.begin(), gaps.end(), 0.0);
+    if (motionMode() != 0 || total < 400) return;
+    const bool bad = total / gaps.size() > 38 || std::count_if(gaps.begin(), gaps.end(), [](double g) { return g > 45; }) >= 3;
+    strikes = bad ? strikes + 1 : 0;
+    if (strikes >= 2) QSettings().setValue("lento", true);
 }
 
 double pencilSlow() { return slow; }
@@ -439,8 +461,14 @@ public:
         raise();
     }
 
+    ~PageTurn() override { judgeTurn(gaps_); }
+
 protected:
     void paintEvent(QPaintEvent*) override {
+        if (turned_ > 0 && turned_ < 1) {
+            if (frame_.isValid()) gaps_.push_back(frame_.nsecsElapsed() / 1e6);
+            frame_.start();
+        }
         const Theme& t = theme();
         const QRectF page = sheetPage(rect());  // o papel, como o desenha a folha
         const double w = page.width(), h = page.height(), e = turned_;
@@ -548,13 +576,62 @@ protected:
 
 
 private:
+    QElapsedTimer frame_;
+    std::vector<double> gaps_;
     QPixmap before_, behind_;
     double turned_ = 0;
 };
 
 }  // namespace
 
+namespace {
+
+/// A viragem leve: a folha velha sai inteira, a deslizar. É só copiar uma imagem por fotograma.
+class PageSlide : public QWidget {
+public:
+    PageSlide(QWidget* sheet, const QPixmap& before) : QWidget(sheet), before_(before) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setGeometry(sheet->rect());
+        show();
+        raise();
+        auto* animation = new QVariantAnimation(this);
+        animation->setStartValue(0.0);
+        animation->setEndValue(1.0);
+        animation->setDuration(450);
+        animation->setEasingCurve(QEasingCurve::InQuad);
+        connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
+            gone_ = v.toDouble();
+            update();
+        });
+        connect(animation, &QVariantAnimation::finished, this, &QObject::deleteLater);
+        animation->start();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        const QRectF page = sheetPage(rect());
+        QPainter p(this);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        const QPointF middle = page.center();
+        p.translate(middle.x() - (page.right() + 40) * gone_, middle.y());
+        p.rotate(-3 * gone_);
+        p.translate(-middle);
+        p.setClipRect(page);
+        p.drawPixmap(0, 0, before_);
+    }
+
+private:
+    QPixmap before_;
+    double gone_ = 0;
+};
+
+}  // namespace
+
 void turnPage(QWidget* sheet, const QPixmap& before) {
+    if (lightMotion()) {
+        new PageSlide(sheet, before);
+        return;
+    }
 #ifdef ML_GPU
     if (turnPageOnGpu(sheet, before, sheetPage(sheet->rect()), theme().card, theme().night)) return;
 #endif

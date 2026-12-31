@@ -43,21 +43,60 @@ function paintCurl(ctx, w, h, t) {
   /* o contorno da folha */
   ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 1; poly(a.back, a.edge, b.back, b.edge); ctx.stroke();
 }
-/* no Android redesenhar a dobra e recortar a folha a cada fotograma dá engasgos:
-   a folha velha sai inteira, a deslizar, o que a placa gráfica faz sozinha */
-const SLIDE_MS = 450;
+/* ---------- aparelhos fracos ----------
+   Redesenhar a dobra e recortar a folha a cada fotograma pede muito do processador. Em vez de o
+   adivinhar pelo modelo, medem-se as próprias viragens: duas seguidas aos solavancos e a folha passa
+   a sair inteira, a deslizar, o que a placa gráfica faz sozinha. */
+const MOTION_KEY = "mathlearning.anim", SLOW_KEY = "mathlearning.lento", SLIDE_MS = 450;
+let motion = "auto", slowDevice = false, strikes = 0;
+try {
+  if (["todas", "leves"].includes(localStorage.getItem(MOTION_KEY))) motion = localStorage.getItem(MOTION_KEY);
+  slowDevice = localStorage.getItem(SLOW_KEY) === "1";
+} catch (e) {}
+const lightMotion = () => motion === "leves" || (motion === "auto" && slowDevice);
+/* `gaps`: os milissegundos entre os fotogramas de uma viragem (a 60 por segundo, uns 17) */
+function judgeTurn(gaps) {
+  const total = gaps.reduce((s, g) => s + g, 0);
+  if (motion !== "auto" || slowDevice || total < 400) return;
+  const bad = total / gaps.length > 38 || gaps.filter(g => g > 45).length >= 3;
+  strikes = bad ? strikes + 1 : 0;
+  if (strikes < 2) return;
+  slowDevice = true;
+  try { localStorage.setItem(SLOW_KEY, "1"); } catch (e) {}
+}
+function setMotion(mode) {
+  motion = mode; strikes = 0; slowDevice = false;  // em «automáticas» volta a medir-se
+  try { localStorage.setItem(MOTION_KEY, mode); localStorage.removeItem(SLOW_KEY); } catch (e) {}
+}
+/* a escolha no topo, ao lado da velocidade do lápis */
+{
+  const prefs = document.querySelector(".prefs"), title = L("Animações", "Animations", "Animaciones");
+  if (prefs) {
+    const pref = document.createElement("label");
+    pref.className = "pref anim"; pref.title = title;
+    pref.innerHTML = `<select id="anim" aria-label="${title}"><option value="auto">${L("Automáticas", "Automatic", "Automáticas")}</option><option value="todas">${L("Todas", "All", "Todas")}</option><option value="leves">${L("Leves", "Light", "Ligeras")}</option></select>`;
+    prefs.appendChild(pref);
+    const select = pref.querySelector("select");
+    select.value = motion;
+    select.onchange = () => setMotion(select.value);
+  }
+}
 function slidePage(change) {
   /* da folha velha só se leva a folha: o cabeçalho fica quieto */
   const root = document.documentElement, sheet = main.getBoundingClientRect(), under = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
   const top = Math.max(under, sheet.top), right = Math.min(innerWidth, sheet.right + 14);
   root.style.setProperty("--folha", `inset(${top}px ${innerWidth - right}px 0 ${Math.max(0, sheet.left - 14)}px)`);
-  document.startViewTransition(change).ready.then(() => {
+  root.classList.add("deslizar");
+  document.getElementById("curl")?.remove();
+  const turn = document.startViewTransition(change);
+  turn.ready.then(() => {
     root.animate([{ transform: "none" }, { transform: `translateX(${-right - 40}px) rotate(-3deg)` }],
       { duration: SLIDE_MS, easing: "cubic-bezier(.45,0,.75,.5)", fill: "both", pseudoElement: "::view-transition-old(root)" });
   }).catch(() => {});
 }
 function curlPage(change) {
-  if (window.Android) return slidePage(change);
+  if (lightMotion()) return slidePage(change);
+  document.documentElement.classList.remove("deslizar");
   const sheet = main.getBoundingClientRect(), under = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
   const left = Math.max(0, sheet.left), top = Math.max(under, sheet.top), w = Math.min(innerWidth, sheet.right) - left, h = Math.min(innerHeight, sheet.bottom) - top;
   if (w < 50 || h < 50) return change();
@@ -74,11 +113,15 @@ function curlPage(change) {
       return { clipPath: `polygon(${left}px ${top}px, ${x(c.top.f)} ${top}px, ${x(c.bottom.f)} ${top + h}px, ${left}px ${top + h}px)` };
     });
     const clip = document.documentElement.animate(frames, { duration: CURL_MS, fill: "both", pseudoElement: "::view-transition-old(root)" });
-    const step = () => {
+    const gaps = [];
+    let last = null;
+    const step = now => {
       if (!cv.isConnected) return;
+      if (now !== undefined) { if (last !== null) gaps.push(now - last); last = now; }
       const t = Math.min(1, (clip.currentTime || 0) / CURL_MS);
       paintCurl(ctx, w, h, t);
       if (t < 1) requestAnimationFrame(step);
+      else if (!document.hidden) judgeTurn(gaps);
     };
     step();
   }).catch(() => {});

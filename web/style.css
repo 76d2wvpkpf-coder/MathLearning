@@ -598,11 +598,20 @@ font:400 2rem/1.15 -apple-system,system-ui,sans-serif;color:#111;filter:drop-sha
 .ponto-hover[hidden]{display:none}
 @keyframes a-ponto{from{scale:.75;opacity:.6}to{scale:1.15;opacity:1}}
 
+/* ---------- animações leves: a folha velha sai inteira, a deslizar ---------- */
+.deslizar::view-transition-group(root),.deslizar::view-transition-old(root){animation-duration:.45s}
+.deslizar::view-transition-old(root){clip-path:var(--folha,none)}
 /* ---------- Android: o mesmo aspeto, sem o que obriga a repintar o ecrã inteiro ---------- */
-.android::view-transition-group(root),.android::view-transition-old(root){animation-duration:.45s}
-.android::view-transition-old(root){clip-path:var(--folha,none)}
 /* o fundo fixo fica numa camada própria, em vez de ser repintado enquanto se desliza */
 @media (prefers-color-scheme:dark){
   .android:not([data-theme="light"]) body{background-attachment:scroll}
   .android:not([data-theme="light"]) body::before{content:"";position:fixed;inset:0;z-index:-1;will-change:transform;background:inherit}
+}
+/* no telemóvel há quatro botões no topo: o nome tem de continuar a caber inteiro */
+@media (max-width:440px){
+  header.top{gap:6px;padding-inline:8px}
+  .top .prefs{gap:3px}
+  .top .prefs .pref,.top .prefs .pref:last-child{width:36px;height:36px;border-radius:10px}
+  .top .brand{font-size:1.05rem;gap:5px;min-width:0}
+  .top .brand img{width:28px;height:28px}
 }

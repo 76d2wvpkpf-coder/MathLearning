@@ -19,7 +19,8 @@ const ICONS = {
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   idioma: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   letra: '<path d="M3 19 8.500 5 14 19M5 14h7M21 12v7M21 14c-4-3-6 1-5 3s4 2 5-1"/>',
-  lapis: '<path d="m3 21 2-6L16 4l4 4L9 19Zm11-15 4 4"/>'
+  lapis: '<path d="m3 21 2-6L16 4l4 4L9 19Zm11-15 4 4"/>',
+  animacoes: '<path d="M9 5l10 7-10 7ZM3 8h3M2 12h4M3 16h3"/>'
 };
 const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
@@ -43,7 +44,7 @@ function addIcons() {
     if (short) { b.classList.add("short"); b.title = text; b.setAttribute("aria-label", text); }
   });
   /* as escolhas do topo trocam a palavra pelo desenho */
-  [[".pref.lang", "idioma"], ["#letraBtn", "letra"], ["#speed", "lapis"]].forEach(([sel, name]) => {
+  [[".pref.lang", "idioma"], [".pref.anim", "animacoes"], ["#letraBtn", "letra"], ["#speed", "lapis"]].forEach(([sel, name]) => {
     let p = document.querySelector(sel); p = p && p.closest(".pref");
     if (!p || p.querySelector(":scope > svg.ic")) return;
     const word = p.querySelector(":scope > span[data-tr]");

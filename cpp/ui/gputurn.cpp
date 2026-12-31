@@ -1,4 +1,5 @@
 #include "gputurn.h"
+#include "writing.h"
 
 #include <QElapsedTimer>
 #include <QOffscreenSurface>
@@ -9,6 +10,7 @@
 #include <QOpenGLWidget>
 #include <QSurfaceFormat>
 #include <QTimer>
+#include <vector>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -139,6 +141,11 @@ public:
         setGeometry(sheet->rect());
         // cada quadro pede o seguinte: fica ao ritmo do ecrã (60 ou 120 por segundo)
         connect(this, &QOpenGLWidget::frameSwapped, this, [this] {
+            if (clock_.isValid()) {
+                const double now = clock_.nsecsElapsed() / 1e6;
+                if (last_ >= 0 && now <= duration + 100) gaps_.push_back(now - last_);
+                last_ = now;
+            }
             if (clock_.isValid() && clock_.elapsed() >= duration) deleteLater();
             else update();
         });
@@ -148,6 +155,7 @@ public:
     }
 
     ~GpuTurn() override {
+        judgeTurn(gaps_);
         if (!context()) return;
         makeCurrent();
         texture_.reset();
@@ -202,6 +210,8 @@ private:
     QColor card_;
     bool night_;
     QElapsedTimer clock_;
+    std::vector<double> gaps_;
+    double last_ = -1;
     std::unique_ptr<QOpenGLShaderProgram> program_;
     std::unique_ptr<QOpenGLTexture> texture_;
 };

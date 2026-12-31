@@ -37,7 +37,7 @@ private:
     QScrollArea* menuScroll_;
     QWidget* paper_ = nullptr;          // a folha, ao lado dos marcadores
     QPointer<QWidget> drawer_;          // o que se vê enquanto os marcadores deslizam
-    QComboBox *language_, *speed_;
+    QComboBox *language_, *speed_, *motion_;
     QPushButton* menuButton_;
     QString letterFamily_;
     QPushButton* letter_;

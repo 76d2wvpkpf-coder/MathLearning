@@ -98,6 +98,8 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     letter_->setCursor(Qt::PointingHandCursor);
     speed_ = new QComboBox;
     for (int i = 0; i < 3; ++i) speed_->addItem(QString());  // os nomes dependem do idioma
+    motion_ = new QComboBox;
+    for (int i = 0; i < 3; ++i) motion_->addItem(QString());
     night_ = new QPushButton;
     night_->setCheckable(true);
     night_->setCursor(Qt::PointingHandCursor);
@@ -114,6 +116,9 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     header->addSpacing(10);
     header->addWidget(headerIcon("exemplo"));
     header->addWidget(speed_);
+    header->addSpacing(10);
+    header->addWidget(headerIcon("animacoes"));
+    header->addWidget(motion_);
     header->addSpacing(10);
     header->addWidget(night_);
     layout->addWidget(cover);
@@ -235,6 +240,8 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
         QSettings().setValue("pencil", choice);
         setPencilSpeed(choice);
     });
+    motion_->setCurrentIndex(motionMode());
+    connect(motion_, &QComboBox::currentIndexChanged, this, [](int choice) { setMotion(choice); });
     changeLanguage(language);
 }
 
@@ -364,6 +371,12 @@ void MainWindow::rebuild() {
     speed_->setToolTip(QString::fromStdString(content_.lang().tr("Velocidade do lápis")));
     const char* const speeds[] = {"Devagar", "Normal", "Rápido"};
     for (int i = 0; i < 3; ++i) speed_->setItemText(i, QString::fromStdString(content_.lang().tr(speeds[i])));
+    const ml::Lang& words = content_.lang();
+    const auto say = [&words](const char* pt, const char* en, const char* es) { return QString::fromStdString(words.L(pt, en, es)); };
+    motion_->setToolTip(say("Animações", "Animations", "Animaciones"));
+    motion_->setItemText(0, say("Automáticas", "Automatic", "Automáticas"));
+    motion_->setItemText(1, say("Todas", "All", "Todas"));
+    motion_->setItemText(2, say("Leves", "Light", "Ligeras"));
     night_->setToolTip(content_.text("night"));
     night_->setIcon(icon("noite", night_->isChecked() ? theme().coral : theme().ink));
     const QStringList names{content_.text("intro"), content_.text("theory"), content_.text("explore"), content_.text("example"), content_.text("quiz")};
@@ -441,7 +454,7 @@ void MainWindow::open(const QString& topic, int tab) {
     current_ = topic;
     // a folha abre em branco e o lápis escreve-a, depois de a anterior se virar
     setGraphLanguage(content_.lang());
-    writePage(sheet, book_, turning ? 800 : 40);
+    writePage(sheet, book_, turning ? (lightMotion() ? 450 : 800) : 40);
     menu_->setCurrent(topic);
     menuScroll_->ensureVisible(0, menu_->currentTop() + 15, 0, 60);
     if (topic == "inicio") {

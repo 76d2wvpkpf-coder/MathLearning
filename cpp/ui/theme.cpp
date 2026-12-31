@@ -298,6 +298,7 @@ QIcon icon(const QString& name, const QColor& colour) {
         {"teoria", "M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5Zm0 0v14"},
         {"explorar", "M4 3v17h17M7 16c3-1 3-9 6-9s2 6 6 4"},
         {"exemplo", "m4 20 1-4L16 5l3 3L8 19Zm10-13 3 3"},
+        {"animacoes", "M9 5l10 7-10 7ZM3 8h3M2 12h4M3 16h3"},
         {"teste", "M9 4h6v3H9zM9 5.5H5V21h14V5.5h-4M8.5 14l2.5 2.5 4.5-5"},
         {"menu", "M4 7h16M4 12h16M4 17h16"},
         {"falar", "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9c1.3 1.6 1.3 4.4 0 6M18 6.5c2.8 3 2.8 8 0 11"},

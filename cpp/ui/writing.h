@@ -59,6 +59,14 @@ void whenPageWritten(QObject* context, std::function<void()> then);
 /// A borracha passa em ziguezague e o que está em `target` desaparece atrás dela; depois chama `done`.
 void erase(QScrollArea* page, const QList<QWidget*>& targets, std::function<void()> done);
 
+/// Animações: 0 automáticas, 1 todas, 2 leves (a folha sai a deslizar em vez de se enrolar).
+int motionMode();
+void setMotion(int mode);
+bool lightMotion();
+/// Os milissegundos entre os fotogramas de uma viragem. Em «automáticas», duas seguidas aos
+/// solavancos bastam para passar às leves neste aparelho.
+void judgeTurn(const std::vector<double>& gaps);
+
 /// Tira uma fotografia da folha como está; chamar `turnPage` depois de a mudar.
 void turnPage(QWidget* sheet, const QPixmap& before);
 

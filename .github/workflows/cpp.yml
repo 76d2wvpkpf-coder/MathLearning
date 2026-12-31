@@ -87,7 +87,9 @@ jobs:
           # um Ubuntu limpo, só com o que qualquer ambiente gráfico já traz
           docker run --rm -v "$PWD/dist:/app:ro" -e QT_QPA_PLATFORM=offscreen ubuntu:24.04 bash -c \
             'apt-get update -qq && apt-get install -y -qq libgl1 libegl1 libopengl0 libfontconfig1 libfreetype6 libx11-xcb1 >/dev/null && /app/MathLearning.sh --check-formulas'
-          mv dist MathLearning && tar czf MathLearning-Cpp-linux.tar.gz MathLearning
+          # (o repositório já tem uma pasta «MathLearning», da versão Swift)
+          mkdir pacote && cp -a dist pacote/MathLearning
+          tar czf MathLearning-Cpp-linux.tar.gz -C pacote MathLearning
 
       - name: Aplicação completa e assinada localmente (Mac)
         if: runner.os == 'macOS'

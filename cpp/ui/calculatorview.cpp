@@ -1,5 +1,7 @@
 #include "calculatorview.h"
 
+#include "flow.h"
+
 #include <QApplication>
 #include <QCheckBox>
 #include <QKeyEvent>
@@ -84,14 +86,13 @@ const std::pair<const char*, const char*> examples[] = {
     {"Integral", "int(x²; 0; 2)"},    {"Limite", "lim(sin(x)/x; 0)"},    {"Somatório", "sum(n²; 1; 5)"},
     {"Combinações", "C(5; 2) + 4!"}};
 
-/// Botões que passam para a linha de baixo quando não cabem.
+
 QWidget* rows(const QList<QWidget*>& widgets, int perRow) {
     auto* box = new QWidget;
-    auto* grid = new QGridLayout(box);
-    grid->setContentsMargins(0, 0, 0, 0);
-    grid->setSpacing(6);
-    for (int i = 0; i < widgets.size(); ++i) grid->addWidget(widgets[i], i / perRow, i % perRow);
-    grid->setColumnStretch(perRow, 1);
+    auto* flow = new Flow(perRow);
+    box->setLayout(flow);
+    flow->setContentsMargins(0, 0, 0, 0);
+    for (QWidget* widget : widgets) flow->addWidget(widget);
     return box;
 }
 
@@ -774,9 +775,10 @@ QWidget* makeCalculator(const Content& content) {
     auto* box = new QWidget;
     auto* layout = new QVBoxLayout(box);
     layout->setContentsMargins(0, 0, 0, 0);
-    auto* tabs = new QTabBar;
+    auto* tabs = new FittingTabs;
     tabs->setDrawBase(false);
     tabs->setExpanding(false);
+    tabs->setUsesScrollButtons(false);
     auto* pages = new QStackedWidget;
     for (const char* name : {"Expressão", "Polinómios", "Matrizes", "Vetores"}) tabs->addTab(qs(content.lang().tr(name)));
     tabs->addTab(qs(content.lang().L("Glossário", "Glossary", "Glosario")));
@@ -800,6 +802,7 @@ QWidget* makeCalculator(const Content& content) {
     title->setObjectName("title");
     layout->addWidget(title, 0, Qt::AlignLeft);
     layout->addWidget(tabs, 0, Qt::AlignLeft);
+    tabs->watch();
     layout->addWidget(pages, 1);
     QObject::connect(tabs, &QTabBar::currentChanged, pages, [pages](int index) {
         pages->setCurrentIndex(index);

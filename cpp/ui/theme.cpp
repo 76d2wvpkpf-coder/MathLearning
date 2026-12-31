@@ -140,12 +140,31 @@ public:
         fade_.setDuration(190);
         fade_.setEasingCurve(QEasingCurve::OutCubic);
         QObject::connect(&fade_, &QVariantAnimation::valueChanged, this, [this] { update(); });
+        slide_.setDuration(220);
+        slide_.setEasingCurve(QEasingCurve::OutCubic);
+        QObject::connect(&slide_, &QVariantAnimation::valueChanged, this,
+                         [this](const QVariant& area) { setGeometry(area.toRect()); });
         QObject::connect(&fade_, &QVariantAnimation::finished, this, [this] {
             if (fade_.endValue().toDouble() == 0) deleteLater();
         });
     }
 
+    /// Nos separadores o brilho desliza até ao novo, em vez de saltar; apagado, aparece logo lá.
+    void moveTo(const QRect& area) {
+        if (area == target_) return;
+        target_ = area;
+        slide_.stop();
+        if (value() < .05 || geometry().isEmpty()) return setGeometry(area);
+        slide_.setStartValue(geometry());
+        slide_.setEndValue(area);
+        slide_.start();
+    }
+
+    const QRect& target() const { return target_; }
+
     void go(double to) {
+        if (wanted_ == to) return;  // o rato a mexer no mesmo sítio não recomeça o brilho
+        wanted_ = to;
         const double from = value();
         fade_.stop();
         fade_.setStartValue(from);
@@ -172,7 +191,9 @@ protected:
 private:
     double value() const { return fade_.currentValue().isValid() ? fade_.currentValue().toDouble() : 0; }
 
-    QVariantAnimation fade_;
+    QVariantAnimation fade_, slide_;
+    QRect target_;
+    double wanted_ = -1;
 };
 
 class Hovering : public QObject {
@@ -181,7 +202,8 @@ public:
 
     bool eventFilter(QObject* object, QEvent* event) override {
         const auto type = event->type();
-        if (type != QEvent::Enter && type != QEvent::Leave && type != QEvent::HoverMove && type != QEvent::Resize) return false;
+        if (type != QEvent::Enter && type != QEvent::Leave && type != QEvent::HoverMove && type != QEvent::Resize &&
+            type != QEvent::MouseButtonRelease) return false;
         if (!object->isWidgetType()) return false;
         auto* widget = static_cast<QWidget*>(object);
         if (!clickable(widget)) return false;
@@ -194,9 +216,11 @@ public:
             return false;
         }
         if (type == QEvent::Resize) {
-            if (glow && !qobject_cast<QTabBar*>(widget)) glow->setGeometry(widget->rect());
+            if (glow && !qobject_cast<QTabBar*>(widget)) glow->moveTo(widget->rect());
             return false;
         }
+        // sem isto o QTabBar não avisa quando o rato passa de um separador para outro
+        if (type == QEvent::Enter && qobject_cast<QTabBar*>(widget)) widget->setAttribute(Qt::WA_Hover);
         QRect area = widget->rect();
         // nos separadores, só o que está debaixo do rato
         if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
@@ -207,17 +231,15 @@ public:
                 return false;
             }
             area = tabs->tabRect(index).adjusted(0, 0, -5, 0);
-        } else if (type == QEvent::HoverMove) {
+        } else if (type == QEvent::HoverMove || type == QEvent::MouseButtonRelease) {
             return false;
         }
         if (!glow) {
             glow = new Glow(widget);
-            glow->setGeometry(area);
+            glow->moveTo(area);
             glow->show();
-        } else if (glow->geometry() != area) {
-            glow->setGeometry(area);
-        } else if (type == QEvent::HoverMove) {
-            return false;
+        } else {
+            glow->moveTo(area);
         }
         glow->raise();
         glow->go(1);

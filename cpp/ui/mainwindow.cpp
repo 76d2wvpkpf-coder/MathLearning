@@ -1,5 +1,7 @@
 #include "speaking.h"
 #include "mainwindow.h"
+
+#include "flow.h"
 #ifdef ML_GPU
 #include "gputurn.h"
 #endif
@@ -156,7 +158,7 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     title_ = named("title");
     title_->setWordWrap(false);
     summary_ = named("sub");
-    tabs_ = new QTabBar;
+    tabs_ = new FittingTabs;
     tabs_->setDrawBase(false);
     tabs_->setExpanding(false);
     tabs_->setUsesScrollButtons(false);
@@ -176,6 +178,7 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     body->addSpacing(8);
     body->addWidget(tabs_, 0, Qt::AlignLeft);
     body->addWidget(rule);
+    static_cast<FittingTabs*>(tabs_)->watch();
     body->addWidget(pane_, 1);
     body->setSpacing(4);
     book_->addWidget(lesson);

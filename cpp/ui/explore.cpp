@@ -1,5 +1,7 @@
 #include "explore.h"
 
+#include "flow.h"
+
 #include <QHeaderView>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -47,7 +49,7 @@ QWidget* functionExplorer(const Function& function, const std::string& topic, co
     intro->setWordWrap(true);
     layout->addWidget(intro);
     // os três casos do discriminante, como na versão Swift
-    auto* cases = new QHBoxLayout;
+    auto* cases = new Flow;
     std::vector<QPushButton*> presets;
     if (parabola) {
         cases->addWidget(new QLabel(QString::fromStdString(lang.L("Experimenta:", "Try:", "Prueba:"))));
@@ -58,7 +60,6 @@ QWidget* functionExplorer(const Function& function, const std::string& topic, co
             presets.back()->setCursor(Qt::PointingHandCursor);
             cases->addWidget(presets.back());
         }
-        cases->addStretch();
         layout->addLayout(cases);
     }
     auto* graph = new Graph;

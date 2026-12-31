@@ -585,6 +585,8 @@ function reveal(root, { follow = true } = {}) {
   let timer, cancel = () => {};
   const stop = () => { clearTimeout(timer); cancel(); skip.remove(); };
   const showNode = n => n.classList.remove("pending");
+  /* aparece tudo de uma vez, já sem lápis */
+  const all = () => { stop(); queue.splice(0).forEach(showNode); root.querySelectorAll(".plot").forEach(g => g.plot?.finish()); };
   /* mostra um elemento: os gráficos traçam-se, as contas escrevem-se */
   const draw = (n, done) => {
     showNode(n);
@@ -598,9 +600,13 @@ function reveal(root, { follow = true } = {}) {
   const next = () => {
     if (!skip.isConnected) return stop();
     const n = queue.shift(); if (!n) return stop();
+    /* o lápis só escreve um ecrã, a contar do início da resolução (a folha ainda pode estar a
+       deslizar até lá); o que passa daí aparece logo */
+    showNode(n);
+    if (n.getBoundingClientRect().top - root.getBoundingClientRect().top >= innerHeight - 90) return all();
     cancel = draw(n, () => { timer = setTimeout(next, PACE * slow()); });
   };
-  skip.onclick = () => { stop(); queue.splice(0).forEach(showNode); root.querySelectorAll(".plot").forEach(g => g.plot?.finish()); };
+  skip.onclick = all;
   root.reveal = { stop };
   /* só depois do clique que pediu a resolução é que o lápis passa a ser seguido */
   setTimeout(() => { FOLLOW = follow; }, 60);

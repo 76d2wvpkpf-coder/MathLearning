@@ -9,6 +9,22 @@ if(MSVC)
   add_compile_options(/utf-8)
 endif()
 
+# nas versões finais, otimizar na ligação e deitar fora o código que ninguém usa (programa bem menor)
+set(CMAKE_POLICY_DEFAULT_CMP0069 NEW)
+include(CheckIPOSupported)
+check_ipo_supported(RESULT ML_IPO LANGUAGES CXX)
+if(ML_IPO)
+  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+endif()
+if(NOT MSVC)
+  add_compile_options($<$<CONFIG:Release>:-ffunction-sections> $<$<CONFIG:Release>:-fdata-sections>)
+  if(APPLE)
+    add_link_options($<$<CONFIG:Release>:LINKER:-dead_strip,-x>)
+  else()
+    add_link_options($<$<CONFIG:Release>:LINKER:--gc-sections,-s>)
+  endif()
+endif()
+
 option(ML_BUILD_APP "Compilar a interface (precisa de Qt 6)" ON)
 
 # ---- core: matemática e lógica em C++ puro, sem Qt ----

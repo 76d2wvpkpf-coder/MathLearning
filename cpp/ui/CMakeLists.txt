@@ -38,6 +38,10 @@ if(Qt6OpenGLWidgets_FOUND AND Qt6OpenGL_FOUND)
 endif()
 set_target_properties(mathlearning PROPERTIES WIN32_EXECUTABLE ON)
 
+if(WIN32)
+  target_sources(mathlearning PRIVATE ${PROJECT_SOURCE_DIR}/app/mathlearning.rc)
+endif()
+
 # as texturas do caderno são as mesmas da versão web e vão dentro do programa
 set(texturas ${PROJECT_SOURCE_DIR}/../web/texturas)
 file(GLOB desenhos ${texturas}/*.png)

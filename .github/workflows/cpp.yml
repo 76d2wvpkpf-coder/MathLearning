@@ -80,6 +80,22 @@ jobs:
           $p = Start-Process -FilePath "$PWD\dist\mathlearning.exe" -ArgumentList "--check-formulas" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "a aplicação empacotada não arrancou: $($p.ExitCode)" }
 
+      - name: Instalador (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DDist=$PWD\dist" cpp\instalador-windows.iss
+          if ($LASTEXITCODE -ne 0) { throw "o instalador não se compilou" }
+          # instala sem perguntas e confirma que o programa instalado arranca
+          $i = Start-Process -FilePath "$PWD\MathLearning-Cpp-windows-instalar.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($i.ExitCode -ne 0) { throw "a instalação falhou: $($i.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\MathLearning\mathlearning.exe"
+          $p = Start-Process -FilePath $app -ArgumentList "--check-formulas" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "a aplicação instalada não arrancou: $($p.ExitCode)" }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\MathLearning.lnk")) { throw "falta o atalho no ambiente de trabalho" }
+
       - name: Juntar o Qt e arrancar numa máquina sem ele (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -130,6 +146,12 @@ jobs:
           name: MathLearning-Windows
           path: dist
 
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: MathLearning-Windows-instalador
+          path: MathLearning-Cpp-windows-instalar.exe
+
       # num .tar.gz para não se perder a permissão de executar
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
@@ -165,11 +187,12 @@ jobs:
           cp artefactos/MathLearning-macOS/MathLearning-Cpp-mac.zip artefactos/MathLearning-Linux/*.tar.gz pacotes/
           mv artefactos/MathLearning-Windows pacotes/windows/MathLearning
           (cd pacotes/windows && zip -qr ../MathLearning-Cpp-windows.zip MathLearning)
+          cp artefactos/MathLearning-Windows-instalador/*.exe pacotes/
           # o que já lá estava e não sai daqui (a APK do Android) mantém-se
           git fetch -q origin transferir
           git checkout -q --orphan novo FETCH_HEAD
-          cp pacotes/*.zip pacotes/*.tar.gz .
-          git add ./*.zip ./*.tar.gz
+          cp pacotes/*.zip pacotes/*.tar.gz pacotes/*.exe .
+          git add ./*.zip ./*.tar.gz ./*.exe
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -qm "Pacotes da versão $GITHUB_SHA"
           git push -qf origin novo:transferir

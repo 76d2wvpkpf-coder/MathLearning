@@ -49,7 +49,7 @@ Não é preciso ter o Qt nem ferramentas de programação.
 |---|---|---|
 | Android 8 ou mais recente | [MathLearning.apk](https://github.com/76d2wvpkpf-coder/MathLearning/releases/latest/download/MathLearning.apk) | Abrir o ficheiro e autorizar a instalação |
 | Mac (Apple Silicon e Intel, macOS 13+) | [MathLearning-Cpp-mac.zip](https://github.com/76d2wvpkpf-coder/MathLearning/raw/transferir/MathLearning-Cpp-mac.zip) | Não vem assinada pela Apple: na primeira vez, Ajustes › Privacidade e Segurança › Abrir mesmo assim |
-| Windows 10/11 (64 bits) | [MathLearning-Cpp-windows.zip](https://github.com/76d2wvpkpf-coder/MathLearning/raw/transferir/MathLearning-Cpp-windows.zip) | Extrair a pasta e abrir `mathlearning.exe` |
+| Windows 10/11 (64 bits) | [MathLearning-Cpp-windows-instalar.exe](https://github.com/76d2wvpkpf-coder/MathLearning/raw/transferir/MathLearning-Cpp-windows-instalar.exe) | Abrir e seguir o instalador (cria o ícone no ambiente de trabalho). Sem instalar: [zip](https://github.com/76d2wvpkpf-coder/MathLearning/raw/transferir/MathLearning-Cpp-windows.zip) |
 | Linux (Ubuntu 24.04 ou equivalente, 64 bits) | [MathLearning-Cpp-linux.tar.gz](https://github.com/76d2wvpkpf-coder/MathLearning/raw/transferir/MathLearning-Cpp-linux.tar.gz) | Extrair e correr `MathLearning.sh` |
 
 ## Android (telemóvel e tablet)

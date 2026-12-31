@@ -86,7 +86,10 @@ QTableWidget { background: @card; color: @ink; border: 2px solid @line; gridline
 QHeaderView::section { background: @blueSoft; color: @ink; border: 1px solid @line; padding: 4px; }
 QSlider::groove:horizontal { height: 6px; background: @grid; border-radius: 3px; }
 QSlider::sub-page:horizontal { background: @blue; border-radius: 3px; }
-QSlider::handle:horizontal { background: @card; border: 2px solid @ink; width: 14px; height: 14px; margin: -6px 0; border-radius: 9px; }
+QSlider::handle:horizontal { background: @card; border: 2px solid @ink; width: 16px; height: 16px; margin: -7px 0; border-radius: 10px; }
+QSlider::handle:horizontal:hover { background: @marker; border-color: @blue; }
+QSlider::handle:horizontal:pressed { background: @marker; }
+QSlider:horizontal { min-height: 26px; }
 QScrollBar:vertical { background: transparent; width: 9px; margin: 0; }
 QScrollBar::handle:vertical { background: @line; border-radius: 4px; min-height: 30px; }
 QScrollBar:horizontal { background: transparent; height: 9px; margin: 0; }
@@ -216,7 +219,9 @@ public:
             return false;
         }
         if (type == QEvent::Resize) {
-            if (glow && !qobject_cast<QTabBar*>(widget)) glow->moveTo(widget->rect());
+            // nos separadores que mudaram de largura o brilho ficava no sítio antigo: apaga-se
+            if (glow && qobject_cast<QTabBar*>(widget)) glow->go(0);
+            else if (glow) glow->moveTo(widget->rect());
             return false;
         }
         // sem isto o QTabBar não avisa quando o rato passa de um separador para outro
@@ -249,7 +254,7 @@ public:
 private:
     static bool clickable(QWidget* widget) {
         if (!widget->isEnabled() || widget->objectName() == QLatin1String("glow") || widget->objectName() == QLatin1String("tile")) return false;
-        if (qobject_cast<QAbstractButton*>(widget) || qobject_cast<QComboBox*>(widget) || qobject_cast<QSlider*>(widget) || qobject_cast<QTabBar*>(widget))
+        if (qobject_cast<QAbstractButton*>(widget) || qobject_cast<QComboBox*>(widget) || qobject_cast<QTabBar*>(widget))
             return true;
         // títulos e cartões que também abrem com um clique (não o texto, que muda de cursor sozinho)
         return widget->testAttribute(Qt::WA_SetCursor) && widget->cursor().shape() == Qt::PointingHandCursor &&

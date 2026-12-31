@@ -43,7 +43,21 @@ function paintCurl(ctx, w, h, t) {
   /* o contorno da folha */
   ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 1; poly(a.back, a.edge, b.back, b.edge); ctx.stroke();
 }
+/* no Android redesenhar a dobra e recortar a folha a cada fotograma dá engasgos:
+   a folha velha sai inteira, a deslizar, o que a placa gráfica faz sozinha */
+const SLIDE_MS = 450;
+function slidePage(change) {
+  /* da folha velha só se leva a folha: o cabeçalho fica quieto */
+  const root = document.documentElement, sheet = main.getBoundingClientRect(), under = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
+  const top = Math.max(under, sheet.top), right = Math.min(innerWidth, sheet.right + 14);
+  root.style.setProperty("--folha", `inset(${top}px ${innerWidth - right}px 0 ${Math.max(0, sheet.left - 14)}px)`);
+  document.startViewTransition(change).ready.then(() => {
+    root.animate([{ transform: "none" }, { transform: `translateX(${-right - 40}px) rotate(-3deg)` }],
+      { duration: SLIDE_MS, easing: "cubic-bezier(.45,0,.75,.5)", fill: "both", pseudoElement: "::view-transition-old(root)" });
+  }).catch(() => {});
+}
 function curlPage(change) {
+  if (window.Android) return slidePage(change);
   const sheet = main.getBoundingClientRect(), under = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
   const left = Math.max(0, sheet.left), top = Math.max(under, sheet.top), w = Math.min(innerWidth, sheet.right) - left, h = Math.min(innerHeight, sheet.bottom) - top;
   if (w < 50 || h < 50) return change();

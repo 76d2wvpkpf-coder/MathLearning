@@ -600,10 +600,6 @@ function reveal(root, { follow = true } = {}) {
   const next = () => {
     if (!skip.isConnected) return stop();
     const n = queue.shift(); if (!n) return stop();
-    /* o lápis só escreve um ecrã, a contar do início da resolução (a folha ainda pode estar a
-       deslizar até lá); o que passa daí aparece logo */
-    showNode(n);
-    if (n.getBoundingClientRect().top - root.getBoundingClientRect().top >= innerHeight - 90) return all();
     cancel = draw(n, () => { timer = setTimeout(next, PACE * slow()); });
   };
   skip.onclick = all;

@@ -73,6 +73,11 @@ add_test(NAME formulas COMMAND mathlearning --check-formulas)
 set_tests_properties(formulas PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 install(TARGETS mathlearning BUNDLE DESTINATION . RUNTIME DESTINATION .)
+if(MSVC)
+  # o runtime do Visual C++ vai ao lado do programa: nem todos os PCs o têm instalado
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+  include(InstallRequiredSystemLibraries)
+endif()
 if(NOT APPLE)  # no Mac já vão dentro da aplicação
   install(DIRECTORY ${PROJECT_SOURCE_DIR}/content ${microtex_SOURCE_DIR}/res DESTINATION .)
 endif()

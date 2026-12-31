@@ -70,6 +70,25 @@ jobs:
           Copy-Item build/bin/Release/*.dll dist/
           windeployqt --release dist/mathlearning.exe
 
+      - name: Arrancar sem o Qt da máquina (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        run: |
+          Rename-Item $env:QT_ROOT_DIR "$env:QT_ROOT_DIR.escondido"
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $env:QT_PLUGIN_PATH = ""
+          $p = Start-Process -FilePath "$PWD\dist\mathlearning.exe" -ArgumentList "--check-formulas" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "a aplicação empacotada não arrancou: $($p.ExitCode)" }
+
+      - name: Juntar o Qt e arrancar numa máquina sem ele (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cpp/empacotar-linux.sh dist
+          # um Ubuntu limpo, só com o que qualquer ambiente gráfico já traz
+          docker run --rm -v "$PWD/dist:/app:ro" -e QT_QPA_PLATFORM=offscreen ubuntu:24.04 bash -c \
+            'apt-get update -qq && apt-get install -y -qq libgl1 libegl1 libopengl0 libfontconfig1 libfreetype6 libx11-xcb1 >/dev/null && /app/MathLearning.sh --check-formulas'
+          mv dist MathLearning && tar czf MathLearning-Cpp-linux.tar.gz MathLearning
+
       - name: Aplicação completa e assinada localmente (Mac)
         if: runner.os == 'macOS'
         run: |
@@ -104,10 +123,17 @@ jobs:
           ditto -c -k --keepParent "dist/MathLearning C++.app" MathLearning-Cpp-mac.zip
 
       - uses: actions/upload-artifact@v4
-        if: runner.os != 'macOS'
+        if: runner.os == 'Windows'
         with:
-          name: MathLearning-${{ runner.os }}
+          name: MathLearning-Windows
           path: dist
+
+      # num .tar.gz para não se perder a permissão de executar
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: MathLearning-Linux
+          path: MathLearning-Cpp-linux.tar.gz
 
       - uses: actions/upload-artifact@v4
         if: runner.os == 'macOS'
@@ -116,3 +142,32 @@ jobs:
           path: |
             MathLearning-Cpp-mac.zip
             mac.png
+
+  # Põe os pacotes no ramo «transferir», de onde qualquer pessoa os descarrega sem conta no GitHub.
+  # O ramo tem sempre um só commit, para o repositório não crescer a cada compilação.
+  transferir:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefactos
+      - name: Atualizar o ramo «transferir»
+        run: |
+          set -e
+          mkdir -p pacotes/windows
+          cp artefactos/MathLearning-macOS/MathLearning-Cpp-mac.zip artefactos/MathLearning-Linux/*.tar.gz pacotes/
+          mv artefactos/MathLearning-Windows pacotes/windows/MathLearning
+          (cd pacotes/windows && zip -qr ../MathLearning-Cpp-windows.zip MathLearning)
+          # o que já lá estava e não sai daqui (a APK do Android) mantém-se
+          git fetch -q origin transferir
+          git checkout -q --orphan novo FETCH_HEAD
+          cp pacotes/*.zip pacotes/*.tar.gz .
+          git add ./*.zip ./*.tar.gz
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Pacotes da versão $GITHUB_SHA"
+          git push -qf origin novo:transferir

@@ -44,7 +44,7 @@ bool lightMotion() { return motionMode() == 2 || (motionMode() == 0 && QSettings
 void judgeTurn(const std::vector<double>& gaps) {
     const double total = std::accumulate(gaps.begin(), gaps.end(), 0.0);
     if (motionMode() != 0 || total < 400) return;
-    const bool bad = total / gaps.size() > 38 || std::count_if(gaps.begin(), gaps.end(), [](double g) { return g > 45; }) >= 3;
+    const bool bad = total / gaps.size() > 36 || std::count_if(gaps.begin(), gaps.end(), [](double g) { return g > 45; }) >= 5;
     strikes = bad ? strikes + 1 : 0;
     if (strikes >= 2) QSettings().setValue("lento", true);
 }

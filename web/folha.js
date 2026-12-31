@@ -58,7 +58,7 @@ const lightMotion = () => motion === "leves" || (motion === "auto" && slowDevice
 function judgeTurn(gaps) {
   const total = gaps.reduce((s, g) => s + g, 0);
   if (motion !== "auto" || slowDevice || total < 400) return;
-  const bad = total / gaps.length > 38 || gaps.filter(g => g > 45).length >= 3;
+  const bad = total / gaps.length > 36 || gaps.filter(g => g > 45).length >= 5;
   strikes = bad ? strikes + 1 : 0;
   if (strikes < 2) return;
   slowDevice = true;

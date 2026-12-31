@@ -317,7 +317,13 @@ void Written::setProgress(double progress) {
 }
 
 void Written::hideEvent(QHideEvent* event) {
-    delete nib_;
+    // o lápis é filho da janela: apagá-lo já, enquanto o Qt esconde os filhos um a um
+    // (ao fechar um diálogo a meio da escrita), deitava a aplicação abaixo
+    if (nib_) {
+        nib_->hide();
+        nib_->deleteLater();
+        nib_ = nullptr;
+    }
     QLabel::hideEvent(event);
 }
 

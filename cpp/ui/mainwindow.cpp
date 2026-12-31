@@ -292,12 +292,16 @@ void MainWindow::showMenu(bool shown, bool animate) {
         menuScroll_->setVisible(open);
         host->layout()->activate();
     };
+    // a fotografia tira-se à secretária: a caixa da folha é transparente e sozinha sairia com o fundo claro
+    const auto grab = [this, host](const QRect& part) {
+        return centralWidget()->grab(QRect(host->mapTo(centralWidget(), part.topLeft()), part.size()));
+    };
     arrange(false);
     const QRect area = paper_->geometry();
-    const QPixmap closed = host->grab(area);
+    const QPixmap closed = grab(area);
     arrange(true);
-    const QPixmap menu = host->grab(menuScroll_->geometry());
-    const QPixmap open = host->grab(paper_->geometry());
+    const QPixmap menu = grab(menuScroll_->geometry());
+    const QPixmap open = grab(paper_->geometry());
     arrange(shown);
 
     auto* drawer = new Drawer(host, shown);

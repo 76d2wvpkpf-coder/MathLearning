@@ -7,6 +7,8 @@
 #include <QAbstractScrollArea>
 #include <QApplication>
 #include <QComboBox>
+#include <QDate>
+#include <QLocale>
 #include <QEvent>
 #include <QHoverEvent>
 #include <QSlider>
@@ -39,11 +41,12 @@ QMainWindow { background: @desk; }
 QWidget#desk { background-color: @desk; background-image: url(:/texturas/madeira.png); }
 QWidget#cover { background-color: @cover; background-image: url(:/texturas/couro.png); border-bottom: 2px dashed rgba(243,220,174,128); }
 QWidget#cover QLabel { color: #fff; }
+QWidget#cover QComboBox, QWidget#cover QPushButton#letter { font-size: 14px; color: @ink; padding-top: 2px; padding-bottom: 2px; }
 QPushButton#burger { margin: 0; background: transparent; border: 1px solid rgba(255,255,255,128); border-radius: 12px; padding: 0; }
-QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 34px; color: #fdf3d8; }
+QLabel#brand { font-family: Caveat; font-weight: bold; font-size: 35px; color: #fdf3d8; }
 QLabel { color: @ink; background: transparent; }
 QLabel#lesson, QLabel#sub, QLabel#hint { color: @muted; }
-QLabel#title { font-size: 32px; font-weight: bold; color: @coral; border-bottom: 5px double @coral; padding: 0 8px 2px 0; }
+QLabel#title { font-size: 35px; font-weight: bold; color: @coral; border-bottom: 5px double @coral; padding: 0 8px 2px 0; }
 QLabel#heading { font-size: 24px; font-weight: bold; color: @coral; }
 QLabel#note { background: @note; color: @ink; padding: 10px 14px; border-radius: 3px; }
 QWidget#clear, QStackedWidget, QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: 0; }
@@ -52,17 +55,20 @@ QFrame#card { background: @card; border: 2px solid @line; border-radius: 12px; m
 QTextBrowser#sheetText { background: @card; border: 2px solid @line; border-radius: 14px; padding: 10px; }
 QTabBar { background: transparent; }
 QTabBar::tab { background: @card; color: @ink; border: 2px solid @line; border-bottom: 0;
-  border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 7px 16px; margin-right: 5px; }
+  border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 10px 16px; margin-right: 6px; }
 QTabBar::tab:selected { background: @marker; border-color: @ink; }
 QFrame#rule { background: @line; max-height: 2px; min-height: 2px; }
 QPushButton { background: @card; color: @ink; border: 2px solid @ink; border-top-left-radius: 6px;
   border-bottom-right-radius: 5px; border-top-right-radius: 3px; border-bottom-left-radius: 3px; padding: 6px 14px; margin: 0 2px 2px 0; }
 QPushButton:pressed { margin: 1px 1px 1px 1px; }
-QLabel#heading { font-size: 19px; color: @coral; }
+QLabel#heading { font-size: 21px; color: @coral; }
+QLabel#group { font-size: 26px; font-weight: bold; color: @ink; padding-top: 4px; }
+QLabel#text { color: @ink; }
+QPushButton#calc { margin: 0 3px 3px 0; border: 0; border-radius: 4px; background: @note; }
 QLabel#error { color: @red; }
 QPushButton:hover { border-color: @blue; }
-QPushButton#fold { margin: 0; border: 0; background: transparent; text-align: left; font-size: 19px; color: @coral; padding: 2px; }
-QLineEdit#expression { font-size: 20px; }
+QPushButton#fold { margin: 0; border: 0; background: transparent; text-align: left; font-size: 23px; color: @coral; padding: 2px; }
+QLineEdit#expression { font-size: 22px; }
 QPushButton#primary { background: @blue; color: @card; }
 QPushButton#falar { margin: 0; padding: 0; border: 1px solid @line; border-radius: 13px; background: @card; }
 QPushButton#falar[speaking="true"] { background: @blueSoft; border: 2px solid @blue; }
@@ -252,6 +258,11 @@ void applyTheme(bool night) {
     if (!hovering) qApp->installEventFilter(hovering = new Hovering(qApp));
     installNativeScrolling();
     qApp->setStyleSheet(styleSheet(current));
+}
+
+QString longDate(const QString& language) {
+    const QString format = language.startsWith("en") ? "MMMM d, yyyy" : "d 'de' MMMM 'de' yyyy";
+    return QLocale(language).toString(QDate::currentDate(), format);
 }
 
 QIcon icon(const QString& name, const QColor& colour) {

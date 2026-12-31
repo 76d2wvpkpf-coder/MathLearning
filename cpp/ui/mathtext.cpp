@@ -33,7 +33,7 @@ QHash<qint64, QString>& sources() {
 
 QImage draw(const QString& formula, qreal ratio) {
     std::unique_ptr<tex::TeXRender> render(
-        tex::LaTeX::parse(formula.toStdWString(), 720, 19, 6, theme().ink.rgba()));
+        tex::LaTeX::parse(formula.toStdWString(), 720, 22, 7, theme().ink.rgba()));
     QImage image(QSize(render->getWidth() + 2, render->getHeight() + 2) * ratio, QImage::Format_ARGB32_Premultiplied);
     image.setDevicePixelRatio(ratio);
     image.fill(Qt::transparent);

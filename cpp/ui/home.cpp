@@ -3,6 +3,7 @@
 #include <QAbstractButton>
 #include <QGridLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QPainter>
 #include <QPainterPath>
 #include <QResizeEvent>
@@ -20,7 +21,7 @@ namespace {
 class Tile : public QAbstractButton {
 public:
     explicit Tile(const Topic& topic) : topic_(topic) {
-        setFixedHeight(158);
+        setFixedHeight(236);
         setMinimumWidth(180);
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
@@ -47,11 +48,11 @@ protected:
         p.fillPath(shape, t.card);
         p.save();
         p.setClipPath(shape);
-        const QRectF picture(book.left() + 9, book.top(), book.width() - 9, 90);
+        const QRectF picture(book.left() + 9, book.top(), book.width() - 9, 97);
         if (topic_.thumb.isEmpty()) {
             p.fillRect(picture, t.note);
             QFont f = font();
-            f.setPixelSize(36);
+            f.setPixelSize(48);
             f.setBold(true);
             p.setFont(f);
             p.setPen(t.blue);
@@ -88,18 +89,19 @@ protected:
         p.setPen(QPen(over ? t.blue : t.ink, 2));
         p.drawPath(shape);
         p.drawLine(QPointF(book.left() + 9, picture.bottom()), QPointF(book.right(), picture.bottom()));
+        // o nome e a descrição, até duas linhas cada, como na versão Swift
         QFont f = font();
-        f.setPixelSize(15);
         p.setFont(f);
         p.setPen(t.ink);
-        p.drawText(QRectF(book.left() + 18, picture.bottom() + 4, book.width() - 24, 24), Qt::AlignVCenter,
-                   QFontMetrics(f).elidedText(topic_.title, Qt::ElideRight, int(book.width()) - 24));
-        f.setPixelSize(12);
+        const QRectF name(book.left() + 21, picture.bottom() + 8, book.width() - 30, 62);
+        QRectF used;
+        p.drawText(name, Qt::TextWordWrap | Qt::AlignTop | Qt::AlignLeft, topic_.title, &used);
+        f.setPixelSize(std::max(11, f.pixelSize() - 3));
         p.setFont(f);
         p.setPen(t.muted);
-        p.drawText(QRectF(book.left() + 18, picture.bottom() + 28, book.width() - 24, 20), Qt::AlignVCenter,
-                   QFontMetrics(f).elidedText(bestScore(topic_.id) < 0 ? topic_.sub : QString("%1% · %2").arg(bestScore(topic_.id)).arg(topic_.sub),
-                                             Qt::ElideRight, int(book.width()) - 24));
+        const double from = std::min(used.bottom(), name.bottom()) + 2;
+        p.drawText(QRectF(name.left(), from, name.width(), book.bottom() - from - 4), Qt::TextWordWrap | Qt::AlignTop | Qt::AlignLeft,
+                   bestScore(topic_.id) < 0 ? topic_.sub : QString("%1% · %2").arg(bestScore(topic_.id)).arg(topic_.sub));
     }
 
 private:
@@ -120,7 +122,7 @@ class Tiles : public QWidget {
 public:
     explicit Tiles(QWidget* parent = nullptr) : QWidget(parent), layout_(new QGridLayout(this)) {
         layout_->setContentsMargins(0, 0, 0, 0);
-        layout_->setSpacing(10);
+        layout_->setSpacing(12);
     }
     void add(QWidget* tile) {
         tiles_.push_back(tile);
@@ -132,7 +134,7 @@ protected:
 
 private:
     void place() {
-        const int columns = std::max(1, width() / 200);
+        const int columns = std::max(1, (width() + 12) / 202);
         for (int i = 0; i < tiles_.size(); ++i) layout_->addWidget(tiles_[i], i / columns, i % columns);
         for (int i = 0; i < 8; ++i) layout_->setColumnStretch(i, i < columns);
     }
@@ -156,24 +158,47 @@ QWidget* makeHome(const Content& content, std::function<void(const QString&)> ch
     auto* page = new QWidget;
     auto* layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 14, 20);
-    layout->addWidget(label(content.text("notebook"), "lesson"));
+    auto* top = new QHBoxLayout;
+    top->addWidget(label(content.text("notebook"), "lesson"), 1);
+    top->addWidget(new QLabel(longDate(QString::fromStdString(content.lang().code))));
+    top->itemAt(1)->widget()->setObjectName("lesson");
+    layout->addLayout(top);
     auto* title = label(content.text("homeTitle"), "title");
     title->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
     title->setWordWrap(false);
     layout->addWidget(title, 0, Qt::AlignLeft);
-    layout->addWidget(label(content.text("homeText"), "sub"));
     int done = 0;
     for (const Topic& topic : content.topics()) done += bestScore(topic.id) >= 70;
     const std::string passed = content.lang().L("Testes concluídos com 70% ou mais:", "Tests passed with 70% or more:", "Tests superados con 70% o más:");
     const std::string of = content.lang().L("de", "of", "de");
-    layout->addWidget(label(QString("%1 %2 %3 %4.").arg(QString::fromStdString(passed)).arg(done).arg(QString::fromStdString(of)).arg(content.topics().size()), "sub"));
+    auto* about = label(content.text("homeText") + " " + QString("%1 %2 %3 %4.").arg(QString::fromStdString(passed)).arg(done).arg(QString::fromStdString(of)).arg(content.topics().size()), "text");
+    about->setMaximumWidth(840);  // a mesma medida de linha da versão Swift
+    layout->addWidget(about);
+    // o cartão amarelo que leva à calculadora, como na versão Swift
+    auto* calc = new QPushButton;
+    calc->setObjectName("calc");
+    calc->setCursor(Qt::PointingHandCursor);
+    calc->setMinimumHeight(112);
+    auto* inside = new QVBoxLayout(calc);
+    inside->setContentsMargins(18, 14, 18, 14);
+    for (const auto& [text, name] : {std::pair{content.lang().L("Calcular expressão", "Calculate expression", "Calcular expresión"), "heading"},
+                                     std::pair{content.lang().L("Escreve uma função ou equação e vê a resolução passo a passo e o gráfico.",
+                                                                "Write a function or equation and see the step-by-step solution and the graph.",
+                                                                "Escribe una función o ecuación y mira la resolución paso a paso y el gráfico."), "text"}}) {
+        QLabel* line = label(QString::fromStdString(text), name);
+        line->setAttribute(Qt::WA_TransparentForMouseEvents);
+        inside->addWidget(line);
+    }
+    QObject::connect(calc, &QPushButton::clicked, area, [chosen] { chosen("laboratorio"); }, Qt::QueuedConnection);
+    layout->addSpacing(6);
+    layout->addWidget(calc);
     QString group;
     Tiles* tiles = nullptr;
     for (const Topic& topic : content.topics()) {
         if (topic.group != group) {
             group = topic.group;
             layout->addSpacing(10);
-            layout->addWidget(label(group, "heading"));
+            layout->addWidget(label(group, "group"));
             layout->addWidget(tiles = new Tiles);
         }
         auto* tile = new Tile(topic);

@@ -1,6 +1,8 @@
 #include "explore.h"
 
 #include <QHeaderView>
+#include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -10,7 +12,9 @@
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <array>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <random>
 
@@ -25,13 +29,45 @@ namespace {
 
 QWidget* functionExplorer(const Function& function, const std::string& topic, const ml::Lang& lang) {
     const bool parabola = topic == "grau2";
+    // com o gráfico à altura da versão Swift, a folha desliza quando a janela é baixa
+    auto* scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->viewport()->setAutoFillBackground(false);
     auto* page = new QWidget;
+    scroll->setWidget(page);
+    page->setAutoFillBackground(false);
     auto* layout = new QVBoxLayout(page);
     auto* formula = new QLabel("y = " + QString(function.expression).replace("^2", "²").replace("^3", "³").remove('*'));
     formula->setObjectName("note");
+    auto* intro = new QLabel(QString::fromStdString(lang.L(
+        "Varia os parâmetros e analisa o efeito no gráfico. O gráfico pode ser arrastado e ampliado; o cursor indica as coordenadas.",
+        "Change the parameters and study the effect on the graph. The graph can be dragged and zoomed; the cursor shows the coordinates.",
+        "Varía los parámetros y analiza el efecto en la gráfica. La gráfica se puede arrastrar y ampliar; el cursor indica las coordenadas.")));
+    intro->setWordWrap(true);
+    layout->addWidget(intro);
+    // os três casos do discriminante, como na versão Swift
+    auto* cases = new QHBoxLayout;
+    std::vector<QPushButton*> presets;
+    if (parabola) {
+        cases->addWidget(new QLabel(QString::fromStdString(lang.L("Experimenta:", "Try:", "Prueba:"))));
+        for (const std::string& text : {lang.L("Δ > 0 (dois zeros)", "Δ > 0 (two zeros)", "Δ > 0 (dos ceros)"),
+                                        lang.L("Δ = 0 (um zero)", "Δ = 0 (one zero)", "Δ = 0 (un cero)"),
+                                        lang.L("Δ < 0 (nenhum zero real)", "Δ < 0 (no real zeros)", "Δ < 0 (ningún cero real)")}) {
+            presets.push_back(new QPushButton(QString::fromStdString(text)));
+            presets.back()->setCursor(Qt::PointingHandCursor);
+            cases->addWidget(presets.back());
+        }
+        cases->addStretch();
+        layout->addLayout(cases);
+    }
     auto* graph = new Graph;
     graph->offerDetails();
     layout->addWidget(formula);
+    auto* controls = new QGridLayout;
+    controls->setHorizontalSpacing(18);
+    layout->addLayout(controls);
+    graph->setMinimumHeight(380);  // a altura do gráfico da versão Swift
     layout->addWidget(graph, 1);
     // no logaritmo a inversa (a exponencial, a azul) faz parte da matéria e está sempre à vista
     if (topic == "logaritmo") graph->setInverse(ml::Branch::Last, 1);
@@ -43,28 +79,60 @@ QWidget* functionExplorer(const Function& function, const std::string& topic, co
         graph->plot(expression, *values);
         if (!parabola) return;
         const double a = (*values)["a"], b = (*values)["b"], c = (*values)["c"];
+        // a fórmula com os valores de agora
+        QString terms;
+        const std::pair<double, const char*> parts[] = {{a, "x^2"}, {b, "x"}, {c, ""}};
+        for (const auto& [k, x] : parts) {
+            if (k == 0) continue;
+            const QString size = std::fabs(k) == 1 && *x ? QString() : QString::number(std::fabs(k));
+            terms += terms.isEmpty() ? (k < 0 ? "-" : "") : (k < 0 ? " - " : " + ");
+            terms += size + x;
+        }
+        formula->setPixmap(MathText::picture("$f(x)=" + (terms.isEmpty() ? QString("0") : terms) + "$", 660));
         std::optional<QPointF> vertex;
         if (a != 0) vertex = QPointF(-b / (2 * a), c - b * b / (4 * a));
         graph->setVertex(vertex);
     };
+    std::map<std::string, std::pair<QSlider*, Parameter>> sliders;
+    int index = 0;
     for (const Parameter& p : function.params) {
         (*values)[p.name.toStdString()] = p.value;
         auto* label = new QLabel;
         auto* slider = new QSlider(Qt::Horizontal);
         slider->setRange(0, static_cast<int>(std::lround((p.max - p.min) / p.step)));
         slider->setValue(static_cast<int>(std::lround((p.value - p.min) / p.step)));
-        const auto show = [=] { label->setText(QString("%1 = %2").arg(p.name).arg((*values)[p.name.toStdString()])); };
+        auto* amount = new QLabel;
+        label->setText(p.name);
+        const auto show = [=] { amount->setText(QString::number((*values)[p.name.toStdString()])); };
         QObject::connect(slider, &QSlider::valueChanged, page, [=](int step) {
             (*values)[p.name.toStdString()] = p.min + step * p.step;
             show();
             draw();
         });
         show();
-        layout->addWidget(label);
-        layout->addWidget(slider);
+        const int at = index++;
+        sliders.emplace(p.name.toStdString(), std::pair{slider, p});
+        auto* head = new QHBoxLayout;
+        head->addWidget(label);
+        head->addStretch();
+        head->addWidget(amount);
+        controls->addLayout(head, (at / 3) * 2, at % 3);
+        controls->addWidget(slider, (at / 3) * 2 + 1, at % 3);
+    }
+    for (std::size_t i = 0; i < presets.size(); ++i) {
+        const double chosen[3][3] = {{1, -2, -3}, {1, -4, 4}, {1, -2, 5}};
+        const std::array<double, 3> v{chosen[i][0], chosen[i][1], chosen[i][2]};
+        QObject::connect(presets[i], &QPushButton::clicked, page, [sliders, v] {
+            const char* names[] = {"a", "b", "c"};
+            for (int k = 0; k < 3; ++k)
+                if (const auto it = sliders.find(names[k]); it != sliders.end()) {
+                    const auto& [slider, p] = it->second;
+                    slider->setValue(static_cast<int>(std::lround((v[k] - p.min) / p.step)));
+                }
+        });
     }
     draw();
-    return page;
+    return scroll;
 }
 
 QWidget* truthTableExplorer(const Content& content) {

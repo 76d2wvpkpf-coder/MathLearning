@@ -44,6 +44,7 @@ private:
     QPushButton* night_;
     QStackedWidget *book_, *pane_;
     QLabel *lesson_, *title_, *summary_;
+    QLabel* date_ = nullptr;
     bool building_ = false;  // a montar a folha de um tema
     QTabBar* tabs_;
     QWidget* introPage_;  // o texto da introdução e os botões para continuar

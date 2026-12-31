@@ -235,11 +235,31 @@ void Graph::offerDetails() {
     more_->move(width() - more_->width() - 8, height() - more_->height() - 8);
     connect(more_, &QPushButton::clicked, this, [this] { showDetails(this, *language); });
     if (isVisible()) more_->show();
+    for (const char* sign : {"+", "−", "⟲"}) {
+        auto* button = new QPushButton(QString::fromUtf8(sign), this);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setFocusPolicy(Qt::NoFocus);
+        button->setStyleSheet("padding: 0; margin: 0; font-size: 18px; min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px;");
+        zoom_.push_back(button);
+        if (isVisible()) button->show();
+    }
+    for (int i = 0; i < 3; ++i)
+        connect(zoom_[i], &QPushButton::clicked, this, [this, i] {
+            pencil_.stop();
+            progress_ = 1;
+            unfocus();
+            if (i == 2) fly(start_, home_, 420);
+            else fly(centre_, std::clamp(span_ * (i ? 1 / 0.6 : 0.6), 0.05, 1000.0), 280);
+        });
+    placeButtons();
 }
 
-void Graph::resizeEvent(QResizeEvent*) {
+void Graph::placeButtons() {
     if (more_) more_->move(width() - more_->width() - 8, height() - more_->height() - 8);
+    for (int i = 0; i < static_cast<int>(zoom_.size()); ++i) zoom_[i]->move(width() - 8 - (3 - i) * 38, 8);
 }
+
+void Graph::resizeEvent(QResizeEvent*) { placeButtons(); }
 
 void Graph::mirror(const Graph& other) {
     sketch_ = other.sketch_;

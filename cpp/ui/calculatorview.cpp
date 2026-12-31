@@ -793,7 +793,7 @@ QWidget* makeCalculator(const Content& content) {
     for (int i = 0; i < 5; ++i) tabs->setTabIcon(i, icon(pictures[i], theme().ink));
     // como na Swift: a data e o título por cima dos separadores
     auto* lesson = new QLabel(qs(content.lang().tr("Exercícios")) + "   ·   " +
-                              QLocale(qs(content.lang().code)).toString(QDate::currentDate(), QLocale::LongFormat));
+                              longDate(qs(content.lang().code)));
     lesson->setObjectName("lesson");
     layout->addWidget(lesson);
     auto* title = new QLabel(qs(content.lang().tr("Calcular expressão")));

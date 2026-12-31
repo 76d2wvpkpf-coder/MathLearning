@@ -116,10 +116,16 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     header->addWidget(night_);
     layout->addWidget(cover);
 
-    auto* shell = new QHBoxLayout;
+    auto* centred = new QHBoxLayout;
+    auto* limited = new QWidget;
+    limited->setMaximumWidth(1248);
+    centred->addStretch(1);
+    centred->addWidget(limited, 1000);
+    centred->addStretch(1);
+    layout->addLayout(centred, 1);
+    auto* shell = new QHBoxLayout(limited);
     shell->setContentsMargins(0, 6, 0, 0);
     shell->setSpacing(0);
-    layout->addLayout(shell, 1);
     menu_ = new Bookmarks;
     menu_->chosen = [this](const QString& id) { open(id, 0); };
     menuScroll_ = new QScrollArea;
@@ -137,7 +143,7 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     auto* sheet = new Sheet;
     paper_ = sheet;
     auto* paper = new QVBoxLayout(sheet);
-    paper->setContentsMargins(94, 28, 36, 30);
+    paper->setContentsMargins(98, 30, 46, 30);
     book_ = new QStackedWidget;
     paper->addWidget(book_);
     shell->addWidget(sheet, 1);
@@ -154,11 +160,17 @@ MainWindow::MainWindow(Content& content, const QString& language) : content_(con
     tabs_->setDrawBase(false);
     tabs_->setExpanding(false);
     tabs_->setUsesScrollButtons(false);
+    tabs_->setIconSize({20, 20});
     for (int i = 0; i < 5; ++i) tabs_->addTab(QString());
     auto* rule = new QFrame;
     rule->setObjectName("rule");
     pane_ = new QStackedWidget;
-    body->addWidget(lesson_);
+    auto* top = new QHBoxLayout;
+    top->addWidget(lesson_);
+    top->addStretch();
+    date_ = named("lesson");
+    top->addWidget(date_);
+    body->addLayout(top);
     body->addWidget(title_, 0, Qt::AlignLeft);
     body->addWidget(summary_);
     body->addSpacing(8);
@@ -321,7 +333,7 @@ void MainWindow::changeLetter(const QString& family) {
     QFont font;
     font.setFamilies({family, "Delius", "DejaVu Sans"});  // os últimos têm os símbolos que faltem
     // as cursivas de escola são muito largas: ficam um pouco menores
-    font.setPixelSize(family.startsWith("Playwrite") ? 13 : 15);
+    font.setPixelSize(family.startsWith("Playwrite") ? 15 : 18);
     QApplication::setFont(font);
     applyTheme(theme().night);  // a folha de estilos volta a herdar a letra
 }
@@ -443,8 +455,8 @@ void MainWindow::showTopic(const QString& id, int tab) {
     for (const Topic& topic : content_.topics()) {
         ++number;
         if (topic.id != id) continue;
-        lesson_->setText(content_.text("lesson", {{"n", QString::number(number)}}) + "   ·   " +
-                         QLocale(language_->currentData().toString()).toString(QDate::currentDate(), QLocale::LongFormat));
+        lesson_->setText(content_.text("lesson", {{"n", QString::number(number)}}));
+        date_->setText(longDate(language_->currentData().toString()));
         title_->setText(topic.title);
         summary_->setText(content_.text("summaryLine", {{"sub", topic.sub}}));
         intro_->setContent(topic.intro);

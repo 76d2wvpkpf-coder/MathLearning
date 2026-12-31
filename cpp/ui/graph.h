@@ -5,6 +5,7 @@
 #include <QWidget>
 #include <functional>
 #include <optional>
+#include <vector>
 
 #include "ml/expr.h"
 #include "ml/inverse.h"
@@ -67,6 +68,8 @@ private:
         QString label;
     };
     void fly(QPointF centre, double span, int ms);
+    void placeButtons();
+    std::vector<QPushButton*> zoom_;  // + − ⟲, como na versão Swift
     void stopMoving();
     void unfocus();
     void leaveSpot();  // volta à vista de antes de escolher o ponto

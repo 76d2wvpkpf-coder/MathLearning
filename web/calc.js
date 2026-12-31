@@ -169,11 +169,12 @@ function calculator() {
   <p class="hint">Escreve como no caderno: <b>/</b> ou <b>a⁄b</b> abre uma fração, <b>^</b> sobe para o expoente e <b>→</b> sai de lá.</p>
   <div id="kb">${KEYS.map(g => `<div class="kgroup ${g.cls || ""}"><h3>${g.title}</h3><div class="keys">${g.keys.map(([label, ins, desc]) => `<button type="button" data-ins="${(ins ?? label).replace(/</g, "&lt;")}" ${desc ? `aria-label="${desc}" title="${desc}"` : ""}>${label.replace(/</g, "&lt;").replace("⁻¹", "<sup>−1</sup>")}</button>`).join("")}</div></div>`).join("")}</div>
   <div class="row chips"><span>Exemplos:</span></div></div>
-  <div id="out" aria-live="polite"></div><div id="hist"></div>`;
+  <div id="out" aria-live="polite"></div>`;
   main.querySelector(".hint").textContent = L("Escreve e a caixa transforma logo: x^3, raiz(x), 1/x, sen(x), x ao quadrado… Apagar recua pela ordem em que escreveste. Num expoente ou denominador com várias partes, usa parênteses. Vê tudo no Glossário.",
     "Type and the box turns it into notation: x^3, sqrt(x), 1/x, sin(x)… Delete steps back in the order you typed. For a longer exponent or denominator, use brackets. See the Glossary.",
     "Escribe y la caja lo transforma: x^3, raiz(x), 1/x, sen(x)… Borrar retrocede en el orden en que escribiste. En un exponente o denominador largo, usa paréntesis. Mira el Glosario.");
-  /* os separadores entram fora do tr: a chave da tradução não muda */
+  /* o histórico e os separadores entram fora do tr: a chave da tradução não muda */
+  main.querySelector("#out").insertAdjacentHTML("afterend", `<div id="hist"></div>`);
   main.querySelector("h1").insertAdjacentHTML("afterend", ABAS.bar(""));
   ABAS.wire();
   const $ = s => main.querySelector(s), rows = $("#rows"), out = $("#out");

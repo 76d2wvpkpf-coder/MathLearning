@@ -40,3 +40,9 @@ No Xcode, escolher o aparelho (ligado por cabo, com o Modo de programador ativo 
 ## Versão C++ (Windows e Linux)
 
 Em construção, na pasta [`cpp/`](cpp/README.md).
+
+## Android (telemóvel e tablet)
+
+A pasta `android/` mostra a mesma `web/` num ecrã inteiro, com a leitura em voz alta e o ditado do Android
+(Android 8 ou mais recente; funciona sem internet). Para gerar o APK: `android/compilar.sh` (ver o início do
+script). Fotografar fórmulas só existe no iPhone e no iPad.

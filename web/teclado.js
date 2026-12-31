@@ -81,7 +81,7 @@
     /* por cima, como a barra do iOS: as setas e o OK */
     const setas = (tipo === "mat" ? [ESQ, DIR, CIMA, BAIXO] : [ESQ, DIR]).map(k => { const b = botao(k); b.className = "seta"; return b; });
     const esconder = botao([L("OK", "Done", "OK"), "@esconder"]); esconder.className = "fechar";
-    if (tipo === "mat") { const sys = botao(["⌨︎", "@sistema", L("Teclado do iPhone", "iPhone keyboard", "Teclado del iPhone")]); sys.className = "seta"; setas.push(sys); }
+    if (tipo === "mat") { const sys = botao(["⌨︎", "@sistema", (/Android/.test(navigator.userAgent) ? L("Teclado do Android", "Android keyboard", "Teclado de Android") : L("Teclado do iPhone", "iPhone keyboard", "Teclado del iPhone"))]); sys.className = "seta"; setas.push(sys); }
     const grelha = fila("grelha", ...p.teclas.map(botao));
     grelha.style.setProperty("--cols", p.cols);
     const abas = layout.length > 1 ? layout.map((q, i) => { const b = botao([q.nome, `@pagina${i}`]); b.className = i === aberta ? "aba sel" : "aba"; return b; }) : [folga()];

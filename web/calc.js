@@ -273,7 +273,7 @@ function calculator() {
       return b;
     };
     const items = [];
-    if (touch) items.push(button("modo", system() ? "ƒx" : "⌨︎", system() ? L("Teclado de expressões", "Expression keyboard", "Teclado de expresiones") : L("Teclado do iPhone", "iPhone keyboard", "Teclado del iPhone"), () => switchKeyboard()));
+    if (touch) items.push(button("modo", system() ? "ƒx" : "⌨︎", system() ? L("Teclado de expressões", "Expression keyboard", "Teclado de expresiones") : (/Android/.test(navigator.userAgent) ? L("Teclado do Android", "Android keyboard", "Teclado de Android") : L("Teclado do iPhone", "iPhone keyboard", "Teclado del iPhone")), () => switchKeyboard()));
     if (VOZ.available()) items.push(button(mic ? "mic ouve" : "mic", mic ? "■" : "🎤", L("Ditar a expressão", "Dictate the expression", "Dictar la expresión"), () => dictate(mf)));
     /* fotografar a fórmula: na app do iPhone e do iPad */
     if (FOTO.available()) {

@@ -173,7 +173,7 @@ function render() {
 /* os cartões surgem à medida que se desliza a folha */
 const riser = window.IntersectionObserver && new IntersectionObserver(seen => seen.filter(s => s.isIntersecting).forEach((s, i) => { s.target.style.transitionDelay = i * 45 + "ms"; s.target.classList.add("seen"); setTimeout(() => { s.target.classList.remove("wait", "seen"); s.target.style.transitionDelay = ""; }, 900); riser.unobserve(s.target); }));
 function rise(nodes) {
-  if (!riser || CALM.matches) return;
+  if (!riser || CALM.matches || lighten("folha")) return;
   nodes.forEach(n => { n.classList.add("wait"); riser.observe(n); });
 }
 let lastId = "";

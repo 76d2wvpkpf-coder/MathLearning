@@ -44,29 +44,30 @@ function paintCurl(ctx, w, h, t) {
   ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 1; poly(a.back, a.edge, b.back, b.edge); ctx.stroke();
 }
 /* ---------- aparelhos fracos ----------
-   Redesenhar a dobra e recortar a folha a cada fotograma pede muito do processador. Em vez de o
-   adivinhar pelo modelo, medem-se as próprias viragens: duas seguidas aos solavancos e a folha passa
-   a sair inteira, a deslizar, o que a placa gráfica faz sozinha. */
-const MOTION_KEY = "mathlearning.anim", SLOW_KEY = "mathlearning.lento", SLIDE_MS = 450;
-let motion = "auto", slowDevice = false, strikes = 0;
+   Só sai o que engasga: a folha a enrolar ("folha") e a página a ser escrita a lápis ("lapis").
+   Em «automáticas» cada uma é medida à parte: duas vezes seguidas aos solavancos e desliga-se essa.
+   Em «leves» saem as duas. As escritas pequenas (respostas, resoluções, gráficos) ficam sempre. */
+const MOTION_KEY = "mathlearning.anim", SLOW_KEY = "mathlearning.lento";
+let motion = "auto", slow_ = [], strikes = {};
 try {
   if (["todas", "leves"].includes(localStorage.getItem(MOTION_KEY))) motion = localStorage.getItem(MOTION_KEY);
-  slowDevice = localStorage.getItem(SLOW_KEY) === "1";
+  slow_ = (localStorage.getItem(SLOW_KEY) || "").split(",").filter(Boolean);
 } catch (e) {}
-const lightMotion = () => motion === "leves" || (motion === "auto" && slowDevice);
-/* `gaps`: os milissegundos entre os fotogramas de uma viragem (a 60 por segundo, uns 17) */
-function judgeTurn(gaps) {
+function lighten(what) { return motion === "leves" || (motion === "auto" && slow_.includes(what)); }
+/* `gaps`: os milissegundos entre os fotogramas (a 60 por segundo, uns 17) */
+function judgeMotion(what, gaps) {
   const total = gaps.reduce((s, g) => s + g, 0);
-  if (motion !== "auto" || slowDevice || total < 400) return;
+  if (motion !== "auto" || slow_.includes(what) || total < 400) return;
   const bad = total / gaps.length > 36 || gaps.filter(g => g > 45).length >= 5;
-  strikes = bad ? strikes + 1 : 0;
-  if (strikes < 2) return;
-  slowDevice = true;
-  try { localStorage.setItem(SLOW_KEY, "1"); } catch (e) {}
+  strikes[what] = bad ? (strikes[what] || 0) + 1 : 0;
+  if (strikes[what] < 2) return;
+  slow_.push(what);
+  try { localStorage.setItem(SLOW_KEY, slow_.join(",")); } catch (e) {}
 }
 function setMotion(mode) {
-  motion = mode; strikes = 0; slowDevice = false;  // em «automáticas» volta a medir-se
+  motion = mode; strikes = {}; slow_ = [];  // em «automáticas» volta a medir-se
   try { localStorage.setItem(MOTION_KEY, mode); localStorage.removeItem(SLOW_KEY); } catch (e) {}
+  if (lighten("lapis")) PAGE.end?.();
 }
 /* a escolha no topo, ao lado da velocidade do lápis */
 {
@@ -81,22 +82,8 @@ function setMotion(mode) {
     select.onchange = () => setMotion(select.value);
   }
 }
-function slidePage(change) {
-  /* da folha velha só se leva a folha: o cabeçalho fica quieto */
-  const root = document.documentElement, sheet = main.getBoundingClientRect(), under = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
-  const top = Math.max(under, sheet.top), right = Math.min(innerWidth, sheet.right + 14);
-  root.style.setProperty("--folha", `inset(${top}px ${innerWidth - right}px 0 ${Math.max(0, sheet.left - 14)}px)`);
-  root.classList.add("deslizar");
-  document.getElementById("curl")?.remove();
-  const turn = document.startViewTransition(change);
-  turn.ready.then(() => {
-    root.animate([{ transform: "none" }, { transform: `translateX(${-right - 40}px) rotate(-3deg)` }],
-      { duration: SLIDE_MS, easing: "cubic-bezier(.45,0,.75,.5)", fill: "both", pseudoElement: "::view-transition-old(root)" });
-  }).catch(() => {});
-}
 function curlPage(change) {
-  if (lightMotion()) return slidePage(change);
-  document.documentElement.classList.remove("deslizar");
+  if (lighten("folha")) return change();  // a página nova aparece logo
   const sheet = main.getBoundingClientRect(), under = document.querySelector("header.top")?.getBoundingClientRect().bottom || 0;
   const left = Math.max(0, sheet.left), top = Math.max(under, sheet.top), w = Math.min(innerWidth, sheet.right) - left, h = Math.min(innerHeight, sheet.bottom) - top;
   if (w < 50 || h < 50) return change();
@@ -121,7 +108,7 @@ function curlPage(change) {
       const t = Math.min(1, (clip.currentTime || 0) / CURL_MS);
       paintCurl(ctx, w, h, t);
       if (t < 1) requestAnimationFrame(step);
-      else if (!document.hidden) judgeTurn(gaps);
+      else if (!document.hidden) judgeMotion("folha", gaps);
     };
     step();
   }).catch(() => {});

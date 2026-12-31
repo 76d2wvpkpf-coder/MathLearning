@@ -332,7 +332,7 @@ const PAGE = {
     return () => { const i = this.waiting.indexOf(f); if (i >= 0) this.waiting.splice(i, 1); };
   },
   /* antes de montar a página: o que ela pedir para animar fica à espera */
-  hold() { this.end?.(false); this.waiting = []; this.busy = !CALM.matches; }
+  hold() { this.end?.(false); this.waiting = []; this.busy = !CALM.matches && !(typeof lighten === "function" && lighten("lapis")); }
 };
 /* onde há texto, em linhas, só no que está à vista */
 function textLines(root) {
@@ -360,7 +360,8 @@ function writePage(root) {
   const parts = [...root.children];
   const hide = () => parts.forEach(p => { p.style.clipPath = "inset(0 0 100% 0)"; });
   hide();
-  let raf = 0, pen = null;
+  let raf = 0, pen = null, last = null;
+  const gaps = [];
   const skip = () => PAGE.end?.();
   const events = ["pointerdown", "wheel", "touchmove", "keydown"];
   const timer = setTimeout(() => {
@@ -373,6 +374,8 @@ function writePage(root) {
     const frame = now => {
       if (!root.isConnected) return skip();
       start ??= now;
+      if (last !== null) gaps.push(now - last);
+      last = now;
       const at = Math.min(1, (now - start) / time) * lines.length, i = Math.min(lines.length - 1, at | 0), f = Math.min(1, at - i), l = lines[i];
       const top = i ? lines[i - 1].bottom : -40, bottom = l.bottom + 3, x = l.left + (l.right - l.left) * f;
       const r = root.getBoundingClientRect();
@@ -382,7 +385,7 @@ function writePage(root) {
       }
       const wave = Math.abs((x / 9) % 2 - 1);
       pen.at(r.left + scrollX + x, r.top + scrollY + l.top + (l.bottom - l.top) * (.35 + .4 * wave));
-      if (at >= lines.length) return skip();
+      if (at >= lines.length) { if (!document.hidden) judgeMotion("lapis", gaps); return skip(); }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);

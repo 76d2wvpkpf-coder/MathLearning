@@ -155,7 +155,7 @@ public:
     }
 
     ~GpuTurn() override {
-        judgeTurn(gaps_);
+        judgeMotion("folha", gaps_);
         if (!context()) return;
         makeCurrent();
         texture_.reset();

@@ -1,3 +1,4 @@
+#include <map>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QTimer>
@@ -28,25 +29,29 @@
 namespace app {
 namespace {
 double slow = 1.8;
-int strikes = 0;
+std::map<QString, int> strikes;
 }
 
 int motionMode() { return std::clamp(QSettings().value("anim", 0).toInt(), 0, 2); }
 
 void setMotion(int mode) {
-    strikes = 0;
+    strikes.clear();
     QSettings().setValue("anim", mode);
-    QSettings().remove("lento");  // em «automáticas» volta a medir-se
+    QSettings().remove("lento-folha");  // em «automáticas» volta a medir-se
+    QSettings().remove("lento-lapis");
 }
 
-bool lightMotion() { return motionMode() == 2 || (motionMode() == 0 && QSettings().value("lento", false).toBool()); }
+bool lighten(const char* what) {
+    return motionMode() == 2 || (motionMode() == 0 && QSettings().value(QString("lento-") + what, false).toBool());
+}
 
-void judgeTurn(const std::vector<double>& gaps) {
+void judgeMotion(const char* what, const std::vector<double>& gaps) {
     const double total = std::accumulate(gaps.begin(), gaps.end(), 0.0);
     if (motionMode() != 0 || total < 400) return;
     const bool bad = total / gaps.size() > 36 || std::count_if(gaps.begin(), gaps.end(), [](double g) { return g > 45; }) >= 5;
-    strikes = bad ? strikes + 1 : 0;
-    if (strikes >= 2) QSettings().setValue("lento", true);
+    int& seen = strikes[what];
+    seen = bad ? seen + 1 : 0;
+    if (seen >= 2) QSettings().setValue(QString("lento-") + what, true);
 }
 
 double pencilSlow() { return slow; }
@@ -461,7 +466,7 @@ public:
         raise();
     }
 
-    ~PageTurn() override { judgeTurn(gaps_); }
+    ~PageTurn() override { judgeMotion("folha", gaps_); }
 
 protected:
     void paintEvent(QPaintEvent*) override {
@@ -584,54 +589,8 @@ private:
 
 }  // namespace
 
-namespace {
-
-/// A viragem leve: a folha velha sai inteira, a deslizar. É só copiar uma imagem por fotograma.
-class PageSlide : public QWidget {
-public:
-    PageSlide(QWidget* sheet, const QPixmap& before) : QWidget(sheet), before_(before) {
-        setAttribute(Qt::WA_TransparentForMouseEvents);
-        setGeometry(sheet->rect());
-        show();
-        raise();
-        auto* animation = new QVariantAnimation(this);
-        animation->setStartValue(0.0);
-        animation->setEndValue(1.0);
-        animation->setDuration(450);
-        animation->setEasingCurve(QEasingCurve::InQuad);
-        connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
-            gone_ = v.toDouble();
-            update();
-        });
-        connect(animation, &QVariantAnimation::finished, this, &QObject::deleteLater);
-        animation->start();
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override {
-        const QRectF page = sheetPage(rect());
-        QPainter p(this);
-        p.setRenderHint(QPainter::SmoothPixmapTransform);
-        const QPointF middle = page.center();
-        p.translate(middle.x() - (page.right() + 40) * gone_, middle.y());
-        p.rotate(-3 * gone_);
-        p.translate(-middle);
-        p.setClipRect(page);
-        p.drawPixmap(0, 0, before_);
-    }
-
-private:
-    QPixmap before_;
-    double gone_ = 0;
-};
-
-}  // namespace
-
 void turnPage(QWidget* sheet, const QPixmap& before) {
-    if (lightMotion()) {
-        new PageSlide(sheet, before);
-        return;
-    }
+    if (lighten("folha")) return;  // a página nova aparece logo
 #ifdef ML_GPU
     if (turnPageOnGpu(sheet, before, sheetPage(sheet->rect()), theme().card, theme().night)) return;
 #endif
@@ -656,11 +615,16 @@ public:
         animation_.setStartValue(0.0);
         animation_.setEndValue(1.0);
         connect(&animation_, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) {
+            if (frame_.isValid()) gaps_.push_back(frame_.nsecsElapsed() / 1e6);
+            frame_.start();
             const QRect before = touched();
             progress_ = v.toDouble();
             update(before | touched());
         });
-        connect(&animation_, &QVariantAnimation::finished, this, [this] { finish(); });
+        connect(&animation_, &QVariantAnimation::finished, this, [this] {
+            judgeMotion("lapis", gaps_);
+            finish();
+        });
         QTimer::singleShot(delay, this, [this] { start(); });
     }
 
@@ -724,6 +688,9 @@ protected:
     }
 
 private:
+    QElapsedTimer frame_;
+    std::vector<double> gaps_;
+
     struct Line {
         int top, bottom, left, right;
     };
@@ -824,6 +791,14 @@ private:
 
 void writePage(QWidget* sheet, QWidget* region, int delay) {
     if (writingNow) writingNow->abandon();
+    if (lighten("lapis")) {  // sem lápis: mostra-se tudo, e quem esperava avança
+        writingNow = nullptr;
+        const auto list = std::move(waiting);
+        waiting.clear();
+        for (const auto& [context, then] : list)
+            if (context) then();
+        return;
+    }
     writingNow = new PageWriting(sheet, region, delay);
 }
 

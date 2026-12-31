@@ -454,7 +454,7 @@ void MainWindow::open(const QString& topic, int tab) {
     current_ = topic;
     // a folha abre em branco e o lápis escreve-a, depois de a anterior se virar
     setGraphLanguage(content_.lang());
-    writePage(sheet, book_, turning ? (lightMotion() ? 450 : 800) : 40);
+    writePage(sheet, book_, turning && !lighten("folha") ? 800 : 40);
     menu_->setCurrent(topic);
     menuScroll_->ensureVisible(0, menu_->currentTop() + 15, 0, 60);
     if (topic == "inicio") {
